@@ -1,4 +1,5 @@
-import { Lobby } from "./lobby.tsx";
+import { Lobby, Art } from "./lobby.tsx";
+import { Campaign } from "./campaign.tsx";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -171,7 +172,7 @@ function Portrait({ i }: { i: number }) {
     />
   ) : null;
 }
-const online = /^https?:$/.test(location.protocol);
+const online = false;
 let invite = "",
   duoMatch = false;
 function share(text: string) {
@@ -218,7 +219,7 @@ function Panels({ income }: { income: number }) {
     setCode("");
   }
   return (
-    <section className="panel">
+    <section className={`panel premium-panel ${mode === "campaign" ? "campaign-panel" : ""}`}>
       <article>
         <button className="exit" onClick={home} aria-label="Fechar">
           ×
@@ -253,27 +254,20 @@ function Panels({ income }: { income: number }) {
           <>
             <small>CAMPANHA</small>
             <h2>Escolha o território</h2>
-            {names.map((name, i) => (
-              <button
-                key={name}
-                disabled={i > saved.level}
-                className={"zone " + (stage === i ? "chosen" : "")}
-                onClick={() => {
-                  stage = i;
-                  saved.stage = i;
-                  persist();
-                  home();
-                }}
-              >
-                0{i + 1}　{name}
-                {i > saved.level ? " • Bloqueado" : ""}
-              </button>
-            ))}
+            <Campaign level={saved.level} stage={stage} onChoose={(i) => { stage=i; saved.stage=i; persist(); home(); }}/>
             <p>Vença a fase anterior para abrir o próximo território.</p>
             <button className="go" onClick={play}>
               Batalhar na fase {stage + 1}
             </button>
           </>
+        ) : mode === "store" ? (
+          <><small>MERCADO DO JARDIM</small><h2>Loja de mutação</h2><p className="feature-notice">Economia em aprovação. Ouro, gemas e novas recompensas ainda não estão ativos. Nenhuma cobrança será realizada.</p><div className="market-feature"><Art id={0}/><div><h3>Baús & recursos</h3><p>Pacotes, ofertas diárias e baús aguardam valores aprovados.</p><button disabled>Compras não ativadas</button></div></div><h3>Conheça sua coleção</h3><p>Estas espécies já fazem parte do jogo. Explore atributos e monte sua equipe no laboratório, sem compra.</p><div className="plant-catalog">{seeds.slice(0,20).map((plant,i)=><button key={plant[0]} onClick={()=>{info=i;mode="lab"}}><span className="plant-token" style={{backgroundColor:colors[i]}}>{plant[1].slice(0,1)}</span><b>{plant[1]}</b><small>{plant[2]} energia</small><span>{plant[8]}</span></button>)}</div><button className="go" onClick={()=>go("lab")}>Montar equipe</button></>
+        ) : mode === "missions" ? (
+          <><small>DIÁRIO DO GUARDIÃO</small><h2>Missões da campanha</h2><p>Três territórios, uma última colheita. Seu avanço acompanha a campanha solo original.</p>{names.map((name,i)=><div className={`mission-entry ${i<=saved.level?'available':''}`} key={name}><Art id={i===0?1:i===1?4:5}/><div><small>TERRITÓRIO {i+1} · {i>saved.level?'BLOQUEADO':i<saved.level?'SUPERADO':'DISPONÍVEL'}</small><h3>{name}</h3><p>{i===0?'Proteja o núcleo e aprenda a combinar sua equipe.':i===1?'Use a energia da Lua para resistir à noite.':'Sobreviva ao frio e enfrente Paciente Zero.'}</p><span>Vitória solo: +2 DNA</span></div><button disabled={i>saved.level} onClick={()=>{stage=i;play()}}>Batalhar</button></div>)}<p>{saved.wins} vitórias solo registradas neste dispositivo.</p></>
+        ) : mode === "events" ? (
+          <><small>ESTAÇÃO DA COLHEITA</small><h2>Eventos do jardim</h2><div className="event-illustration"><Art id={3}/></div><p>Nenhum evento com data ou prêmio foi configurado. Não há contagem regressiva nem recompensa fictícia.</p><h3>Enquanto o próximo evento não chega</h3><p>Jogue os territórios disponíveis ou colete a produção real da sua estufa.</p><button className="go" onClick={()=>go("campaign")}>Explorar campanha</button><button onClick={()=>go("green")}>Visitar estufa</button></>
+        ) : mode === "invites" ? (
+          <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share("Jogue Mutant Garden comigo! https://battle-bloom-pause-play.lovable.app • Minha equipe: "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
         ) : mode === "green" ? (
           <>
             <small>ESTUFA</small>
@@ -327,8 +321,7 @@ function Panels({ income }: { income: number }) {
               </>
             ) : (
               <p>
-                Para jogar em dupla, abra o jogo pelo servidor do projeto. Aqui
-                você pode trocar equipes com amigos.
+                Duplas online aguardam um servidor compatível. Aqui você pode trocar equipes com amigos; a agenda é local e não verifica identidade Telegram.
               </p>
             )}
             <hr />
@@ -413,8 +406,11 @@ function UI() {
         "settings",
         "lab",
         "wait",
+        "store", "missions", "events", "invites",
       ].includes(mode) && (
         <Lobby
+          level={saved.level}
+          wins={saved.wins}
           name={saved.nick}
           income={income}
           dna={saved.dna}
@@ -429,6 +425,7 @@ function UI() {
           "profile",
           "campaign",
           "green",
+          "store", "missions", "events", "invites",
         ].includes(mode) ? (
         <Panels key={mode} income={income} />
       ) : playing && !g.end ? (
