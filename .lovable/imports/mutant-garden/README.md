@@ -4,7 +4,7 @@ Abra Mutant-Garden-03.html no navegador com WebGL 2. O HTML contém o jogo solo 
 
 ## Como jogar
 
-Escolha Defender. Arraste uma semente para plantar ou use dois toques. Selecione Brasa e plante à esquerda na fileira central. A seta vermelha à direita antecipa a próxima entrada. Distribua atacantes, plante Lótus para obter energia e coloque Raiz à frente. Cada infectado que passa custa uma vida. O último, Paciente Zero, derruba o núcleo inteiro. Pulso atinge uma fileira e recarrega em 35 segundos. Retirar devolve um quarto do custo.
+Escolha Defender. Arraste uma semente para plantar ou use dois toques. Selecione Brasa e plante à esquerda na fileira central. A seta vermelha à direita antecipa a próxima entrada, e o painel identifica o tipo de infectado que está chegando. Distribua atacantes, plante Lótus para obter energia e coloque Raiz à frente. Cada infectado que passa custa uma vida. O último, Paciente Zero, derruba o núcleo inteiro. Pulso atinge uma fileira e recarrega em 35 segundos. Retirar devolve um quarto do custo.
 
 O laboratório permite tocar numa espécie selecionada para removê-la e tocar em outra para ocupar a vaga. Após duas vitórias, pesquise Vapor ou Plasma. Os cruzamentos são receitas instantâneas de 3 DNA. A estufa acumula um DNA por hora até oito. A Lua é mais produtiva na segunda missão.
 
@@ -16,7 +16,7 @@ Para validar em homologação, configure BOT_TOKEN, DATABASE_URL para PostgreSQL
 
 ## Limites desta edição
 
-Três missões com variações ambientais no mesmo tabuleiro. Seis tipos de adversário com chefe simples. Modelagem procedural, animação por componentes, efeitos sonoros sintetizados. Sem GLB, rig esquelético, base navegável, evolução em três estágios, campanha completa, torneios, PvP, alianças, pagamentos, painel administrativo, reconexão ou economia persistida no servidor. A qualidade ajusta resolução e limite de quadros. Faltam validação em celulares, testes de carga, Telegram e PostgreSQL reais. Não usar em produção com recompensas de valor.
+Três missões com variações ambientais no mesmo tabuleiro. Nove tipos de adversário com chefe simples, incluindo Blindado, Escudo e Policial. O escudo absorve dano até quebrar; a blindagem reduz o dano enquanto estiver ativa; o policial avança mais rápido e golpeia com mais força. Modelagem procedural, animação por componentes, efeitos sonoros sintetizados. Sem GLB, rig esquelético, base navegável, evolução em três estágios, campanha completa, torneios, PvP, alianças, pagamentos, painel administrativo, reconexão ou economia persistida no servidor. A qualidade ajusta resolução e limite de quadros. Faltam validação em celulares, testes de carga, Telegram e PostgreSQL reais. Não usar em produção com recompensas de valor.
 
 ## Arte e controles da versão 0.2
 

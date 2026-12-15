@@ -10,6 +10,9 @@ import {
   seeds,
   count,
   lane,
+  enemies,
+  enemyKind,
+  spawn,
   type Game,
 } from "./game.ts";
 import { garden, colors } from "./garden.ts";
@@ -434,7 +437,9 @@ function UI() {
             <small>{names[g.stage]}</small>
             <div>
               {g.n < count(g)
-                ? "Próxima entrada • Fileira " + (lane(g.n) + 1)
+                ? enemies[enemyKind(g.n, count(g))]!.name +
+                  " • Fileira " +
+                  (lane(g.n) + 1)
                 : "Última onda"}
             </div>
           </div>
@@ -678,5 +683,24 @@ function frame(t: number) {
     root.render(<UI />);
     ui = t;
   }
+}
+if (
+  ["localhost", "127.0.0.1"].includes(location.hostname) &&
+  new URLSearchParams(location.search).has("debug")
+) {
+  Object.assign(window, {
+    __game: {
+      get state() {
+        return g;
+      },
+      spawn(kind: number, x: number, y: number) {
+        spawn(g, kind);
+        Object.assign(g.e[g.e.length - 1]!, { x, y });
+      },
+      sim(seconds: number) {
+        for (let i = 0; i < seconds * 20 && !g.end; i++) tick(g);
+      },
+    },
+  });
 }
 requestAnimationFrame(frame);

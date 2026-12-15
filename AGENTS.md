@@ -33,4 +33,5 @@ use the editor.
 - Serve the supplied standalone Mutant Garden runtime in `public/mutant-garden.html` through the home page iframe, isolating its canvas, React runtime and global CSS from TanStack SSR.
 - Keep the extracted editable source in `.lovable/imports/mutant-garden`; use the asset pointers in `src/assets` when regenerating its illustrations instead of embedding media bytes.
 - Regenerate the standalone runtime by running `bun build.mjs` from `.lovable/imports/mutant-garden`; it writes `public/mutant-garden.html` and resolves the CDN asset pointers.
+- On localhost only, `/mutant-garden.html?debug` exposes `window.__game.state`, `spawn(kind, x, y)` and `sim(seconds)` for deterministic browser checks of the imported game.
 - Keep online room controls unavailable until a compatible authenticated game server is configured; the imported Node WebSocket server must not run as a public unauthenticated test service.
