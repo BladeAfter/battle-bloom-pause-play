@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Imported game
+- Serve the supplied standalone Mutant Garden runtime in `public/mutant-garden.html` through the home page iframe, isolating its canvas, React runtime and global CSS from TanStack SSR.
+- Keep the extracted editable source in `.lovable/imports/mutant-garden`; use the asset pointers in `src/assets` when regenerating its illustrations instead of embedding media bytes.
+- Keep online room controls unavailable until a compatible authenticated game server is configured; the imported Node WebSocket server must not run as a public unauthenticated test service.

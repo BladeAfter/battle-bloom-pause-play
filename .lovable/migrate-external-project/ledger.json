@@ -1,0 +1,42 @@
+{
+  "source": "Mutant-Garden-03-Projeto.zip",
+  "capabilities": [
+    {
+      "capability": "solo game and original visual assets",
+      "source": "Mutant-Garden-03.html",
+      "outcome": "Serve the supplied standalone game inside the home page without changing its simulation",
+      "status": "verified",
+      "next_action": null,
+      "verification": "Browser verified original lobby, campaign, battle, Brasa planting, pause and resume; no page errors. App routing test passes and build OK."
+    },
+    {
+      "capability": "original local training profile",
+      "source": "main.tsx mg1",
+      "outcome": "Preserve the supplied offline practice behavior; no competitive or server account data",
+      "status": "verified",
+      "next_action": null,
+      "verification": "Original profile screen and nickname field open in browser. Imported local practice storage behavior is unchanged; cross-device persistence is not provided."
+    },
+    {
+      "capability": "cooperative rooms and matchmaking",
+      "source": "server.ts WebSocketServer",
+      "outcome": "Requires a separate compatible WebSocket game server; do not expose unauthenticated development server",
+      "status": "pending",
+      "next_action": "User to provide a deployed game server URL"
+    },
+    {
+      "capability": "Telegram verification and cooperative wins",
+      "source": "server.ts BOT_TOKEN DATABASE_URL ORIGIN",
+      "outcome": "Not active in standalone edition; no credentials or player exports supplied",
+      "status": "pending",
+      "next_action": "Requires approved multiplayer deployment, Telegram configuration and data migration"
+    },
+    {
+      "capability": "external providers, callbacks, payments and schedules",
+      "source": "Inspected source call sites",
+      "outcome": "None beyond the Telegram cooperative server above",
+      "status": "not_applicable",
+      "next_action": null
+    }
+  ]
+}
