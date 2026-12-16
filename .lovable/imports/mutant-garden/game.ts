@@ -1,3 +1,4 @@
+import { applyStatus, advanceStatus, HZ, type StatusEffects } from "./status-effects.ts";
 import { getStageConfig, type StageRules } from "./stages.ts";
 import { emptyGenetics, plantStats, type GeneticSnapshot } from "./genetics.ts";
 import { baseStats, BASE_DEFENSE_INTERVAL, enemyBaseDamage, enemyBaseInterval } from "./base.ts";
@@ -13,10 +14,10 @@ export const seeds: [
   number,
   string,
 ][] = [
-  ["Inferno Bloom", "Brasa", 60, 4, 105, 9, 1.25, 24, "Fogo de longo alcance"],
-  ["Frost Orchid", "Geada", 80, 5, 90, 9, 1.6, 18, "Reduz o avanço em 60%"],
-  ["Thunder Cactus", "Raio", 110, 7, 130, 7, 2, 32, "Salta para dois vizinhos"],
-  ["Iron Root", "Raiz", 40, 6, 540, 0, 0, 0, "Bloqueia o corredor"],
+  ["Inferno Bloom", "Brasa", 60, 4, 105, 9, 1.25, 20, "20 de dano + 5/s por 4 s. Renova sem acumular."],
+  ["Frost Orchid", "Geada", 80, 5, 90, 9, 1.6, 15, "15 de dano. −40% de velocidade por 5 s. Cada 5º disparo congela por 2 s."],
+  ["Thunder Cactus", "Raio", 110, 7, 130, 7, 2, 35, "35 de dano em cadeia, até 3 alvos. −30% por salto. 20% de paralisar por 1 s."],
+  ["Iron Root", "Raiz", 40, 6, 500, 0, 0, 0, "500 de vida. Bloqueia inimigos e recupera 10 de vida a cada 5 s."],
   ["Toxic Mushroom", "Esporo", 75, 6, 120, 3, 2, 14, "Envenena uma área"],
   [
     "Solar Lotus",
@@ -25,12 +26,12 @@ export const seeds: [
     6,
     85,
     0,
-    10,
+    12,
     0,
-    "Gera 25 de energia a cada 10 s",
+    "Gera 25 de energia a cada 12 s",
   ],
   ["Devourer", "Presa", 85, 8, 180, 1, 10, 350, "Devora de perto"],
-  ["Nuclear Rose", "Nova", 135, 9, 75, 9, 4, 85, "Explosão entre fileiras"],
+  ["Nuclear Rose", "Nova", 135, 9, 75, 9, 4, 60, "60 de dano no alvo e 30 nos inimigos próximos."],
   ["Shadow Vine", "Sombra", 70, 5, 95, 6, 2.4, 13, "Prende por 1,3 s"],
   ["Dragon Bloom", "Dragão", 115, 8, 140, 3, 0.8, 21, "Queima em linha"],
   [
@@ -123,6 +124,8 @@ export function start(
     genetics: { growth: [...genetics.growth], rarity: [...genetics.rarity], implant: [...genetics.implant] },
     t: 0,
     step: 0,
+    randomState: (stage + 1) >>> 0,
+    bursts: [] as {kind:"gold"|"arcane"|"electric"; x:number; y:number; at:number; dx:number; dy:number}[],
     power: 220,
     base: { ...baseState, hp: baseState.maxHp, hit: 0, pulse: 0, defenseAt: 1, collapsedAt: 0 },
     cd: seeds.map(() => 0),
@@ -134,14 +137,14 @@ export function start(
     bossIntro: 0,
     bossDefeated: "",
     bossCast: null as null | { row: number; until: number; skill: string },
-    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; tox: number }[],
+    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; shots?: number; regenAt?:number; tox: number }[],
     e: [] as {
       x: number;
       y: number;
       k: number;
       h: number;
       m: number;
-      ice: number;
+      effects: StatusEffects; ice: number;
       root: number;
       tox: number;
       hit: number;
@@ -154,7 +157,7 @@ export function start(
       attackAt: number;
       strike: number;
     }[],
-    b: [] as { x: number; y: number; i: number }[],
+    b: [] as { freeze?:boolean; x: number; y: number; i: number }[],
     fallen: [] as { k: number; x: number; y: number; at: number }[],
   };
 }
@@ -199,6 +202,7 @@ export function act(g: Game, i: number, x: number, y: number) {
     h: stats.hp,
     m: stats.hp,
     a: g.t + (s[5] ? 0.3 : stats.interval),
+    regenAt: i === 3 ? g.step + 5 * HZ : undefined,
     tox: 0,
   });
 }
@@ -218,7 +222,7 @@ export function spawn(g: Game, k: number, n = g.n) {
     k: kind,
     h,
     m: h,
-    ice: 0,
+    effects: {}, ice: 0,
     root: 0,
     tox: 0,
     hit: 0,
@@ -258,10 +262,40 @@ export function damageBase(g: Game, rawDamage: number) {
   }
   return damage;
 }
+type Enemy = Game["e"][number];
+function chain(g: Game, first: Enemy) {
+  const targets = [first];
+  while (targets.length < 3) {
+    const from = targets[targets.length - 1]!;
+    let best: Enemy | undefined,
+      distance = 1.55 ** 2;
+    for (const e of g.e) {
+      if (e.h <= 0 || targets.includes(e)) continue;
+      const d = (from.x - e.x) ** 2 + (from.y - e.y) ** 2;
+      if (d < distance) {
+        distance = d;
+        best = e;
+      }
+    }
+    if (!best) break;
+    targets.push(best);
+  }
+  return targets;
+}
+function shockRoll(g: Game) {
+  // Seeded once per match so replays reproduce each independent stun roll.
+  g.randomState = (Math.imul(g.randomState, 1664525) + 1013904223) >>> 0;
+  return g.randomState / 4294967296 < 0.2;
+}
+function burst(g: Game, kind: Game["bursts"][number]["kind"], from: { x: number; y: number }, to = from) {
+  g.bursts.push({ kind, x: from.x, y: from.y, dx: to.x - from.x, dy: to.y - from.y, at: g.step });
+}
 export function tick(g: Game) {
   if (g.end) return;
   g.step++;
-  const t = (g.t += 0.05);
+  const t = (g.t = g.step / HZ);
+  if (g.bursts.length) g.bursts = g.bursts.filter((b) => g.step - b.at < 12);
+  for (const e of g.e) e.h -= advanceStatus(e.effects, g.step);
   g.power = Math.min(999, g.power + 0.25);
   if (g.n < count(g) && t >= 5 + (g.n * 175) / count(g)) {
     const n = g.n++;
@@ -277,50 +311,58 @@ export function tick(g: Game) {
     const s = seeds[p.i]!;
     const stats = plantStats(g.genetics, p.i, s[4], s[6]);
     if (p.tox > t) p.h -= 0.3;
-    if (!s[6] || t < p.a) continue;
+    if (p.h <= 0) continue;
+    if (p.i === 3 && g.step >= (p.regenAt ?? Infinity)) {
+      p.h = Math.min(p.m, p.h + 10);
+      p.regenAt = g.step + 5 * HZ;
+    }
+    if (!s[6] || t + 1e-8 < p.a) continue;
     if (p.i === 5 || p.i === 17) {
       const baseEnergy = p.i === 5 ? 25 : g.config.night ? 40 : 15;
-      g.power += Math.round(baseEnergy * stats.ability);
+      g.power = Math.min(999, g.power + Math.round(baseEnergy * stats.ability));
+      if (p.i === 5) burst(g, "gold", p);
     } else if (p.i === 14) {
       for (const q of g.p)
-        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5)
-          q.h = Math.min(q.m, q.h + 22 * stats.ability);
-    } else if (
-      g.e.some((a) => a.y === p.y && a.x >= p.x - 0.1 && a.x <= p.x + s[5])
-    )
-      g.b.push({ x: p.x + 0.15, y: p.y, i: p.i });
-    else continue;
+        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5) q.h = Math.min(q.m, q.h + 22 * stats.ability);
+    } else if (g.e.some((a) => a.h > 0 && a.y === p.y && a.x >= p.x - 0.1 && a.x <= p.x + s[5])) {
+      p.shots = (p.shots ?? 0) + 1;
+      g.b.push({ x: p.x + 0.15, y: p.y, i: p.i, freeze: p.i === 1 && p.shots % 5 === 0 });
+    } else continue;
     p.a = t + stats.interval;
   }
   g.b = g.b.filter((b) => {
     const i = b.i;
     const stats = plantStats(g.genetics, i, seeds[i]![4], seeds[i]![6]);
     b.x += 0.24;
-    const a = g.e
-      .filter((a) => a.y === b.y && a.x >= b.x - 0.32 && a.x <= b.x + 0.18)
-      .sort((a, b) => a.x - b.x)[0];
+    let a: Enemy | undefined;
+    for (const e of g.e)
+      if (e.h > 0 && e.y === b.y && e.x >= b.x - 0.32 && e.x <= b.x + 0.18 && (!a || e.x < a.x)) a = e;
     if (!a) return b.x < 9.4;
-    const near = g.e.filter(
-      (e) => e !== a && Math.hypot(e.x - a.x, e.y - a.y) < 1.55,
-    );
-    const targets = [
-      a,
-      ...([2, 21].includes(i)
-        ? near.slice(0, 2)
-        : [4, 7, 19, 20].includes(i)
-          ? near
-          : [9, 11, 13].includes(i)
-            ? g.e.filter(
-                (e) =>
-                  e !== a &&
-                  e.y === a.y &&
-                  e.x >= a.x &&
-                  e.x - a.x < seeds[i]![5],
-              )
-            : []),
-    ];
-    for (const e of targets) {
+    const targets = i === 2 ? chain(g, a) : [a];
+    if ([4, 7, 19, 20, 21, 9, 11, 13].includes(i)) {
+      for (const other of g.e) {
+        if (other === a || other.h <= 0) continue;
+        const dx = other.x - a.x,
+          dy = other.y - a.y;
+        if ([9, 11, 13].includes(i) ? dy === 0 && dx >= 0 && dx < seeds[i]![5] : dx * dx + dy * dy < 1.55 ** 2)
+          targets.push(other);
+        if (i === 21 && targets.length === 3) break;
+      }
+    }
+    if (i === 7) burst(g, "arcane", a);
+    for (const [jump, e] of targets.entries()) {
       let amount = seeds[i]![7] * stats.damage;
+      if (i === 7 && jump) amount *= 0.5;
+      if (i === 2) {
+        amount *= 0.7 ** jump;
+        burst(g, "electric", targets[Math.max(0, jump - 1)]!, e);
+        if (shockRoll(g)) applyStatus(e.effects, g.step, "stun", 1);
+      }
+      if (i === 0) applyStatus(e.effects, g.step, "burn", 4, 5);
+      if (i === 1) {
+        applyStatus(e.effects, g.step, "slow", 5, 0.4);
+        if (b.freeze) applyStatus(e.effects, g.step, "freeze", 2);
+      }
       if (e.k === 9 && i === 15) amount *= 1.35;
       if (e.k === 10 && i === 0) {
         amount *= 1.3;
@@ -336,7 +378,7 @@ export function tick(g: Game) {
       if (e.k === 18 && (i === 15 || i === 7)) amount *= 1.3;
       wound(e, amount, i === 15, i === 7 || i === 19);
       e.hit = t + 0.14;
-      if (i === 1 || i === 20) e.ice = t + 2 * stats.ability;
+      if (i === 20) e.ice = t + 2 * stats.ability;
       if ([4, 18, 21].includes(i)) e.tox = t + 4 * stats.ability;
       if (i === 8) e.root = t + 1.3 * stats.ability;
       if (i === 19) e.x = Math.min(9, e.x + 0.5 * stats.ability);
@@ -346,7 +388,7 @@ export function tick(g: Game) {
   for (const e of g.e) {
     if (e.tox > t) e.h -= 0.6;
     if (e.k === 14 && e.tox <= t && e.h > 0) e.h = Math.min(e.m, e.h + 0.25);
-    if (e.h <= 0 || e.root > t) continue;
+    if (e.h <= 0 || e.root > t || e.effects.freeze || e.effects.stun) continue;
     if (e.k >= 9 && e.phase === 0 && e.h < e.m * 0.5) {
       e.phase = 1;
       e.ability = t + 1;
@@ -364,12 +406,9 @@ export function tick(g: Game) {
       )[0]!;
       if (boss === 0 || boss === 4 || boss === 9)
         g.bossCast = { row, until: t + 1.2, skill: boss === 4 ? "Erupção" : "Impacto de raízes" };
-      if (boss === 1 || boss === 9)
-        for (const p of g.p) p.tox = t + 4 + e.phase;
-      if (boss === 2 || boss === 8)
-        for (const p of g.p) if (p.y === row) p.a += 1.5 + e.phase * 0.5;
-      if (boss === 3)
-        for (const p of g.p) p.h -= 3 + e.phase * 2;
+      if (boss === 1 || boss === 9) for (const p of g.p) p.tox = t + 4 + e.phase;
+      if (boss === 2 || boss === 8) for (const p of g.p) if (p.y === row) p.a += 1.5 + e.phase * 0.5;
+      if (boss === 3) for (const p of g.p) p.h -= 3 + e.phase * 2;
       if (boss === 5 || boss === 7) {
         spawn(g, boss === 7 ? 1 : 4);
         const minion = g.e[g.e.length - 1]!;
@@ -381,12 +420,12 @@ export function tick(g: Game) {
         e.shield += 60;
         e.armor = true;
       }
-      if (boss === 8 && e.ice <= t) e.x = Math.min(9, e.x + 0.8);
+      if (boss === 8 && !e.effects.slow && e.ice <= t) e.x = Math.min(9, e.x + 0.8);
       e.ability = t + (e.phase ? 4.5 : 7.5);
       e.hit = t + 0.35;
     }
     const p = g.p.find((p) => p.y === e.y && e.x - p.x >= 0 && e.x - p.x < 0.56);
-    if (p && e.jump) {
+    if (p && e.jump && p.i !== 3) {
       e.x -= 1;
       e.jump = false;
     } else if (p) {
@@ -402,12 +441,15 @@ export function tick(g: Game) {
         e.attackAt = t + enemyBaseInterval(e.k);
       }
     } else if (e.k < 9 || g.bossIntro <= t) {
-      e.x -= enemies[e.k]!.speed * (e.phase ? 1.25 : 1) * 0.05 * (e.ice > t ? 0.4 : 1);
+      e.x -=
+        enemies[e.k]!.speed *
+        (e.phase ? 1.25 : 1) *
+        0.05 *
+        (e.ice > t ? 0.4 : 1 - (e.effects.slow?.reduction ?? 0));
     }
     if (e.k === 4)
       for (const q of g.e)
-        if (q !== e && q.h > 0 && Math.hypot(q.x - e.x, q.y - e.y) < 1.6)
-          q.h = Math.min(q.m, q.h + 0.32);
+        if (q !== e && q.h > 0 && Math.hypot(q.x - e.x, q.y - e.y) < 1.6) q.h = Math.min(q.m, q.h + 0.32);
   }
   if (!g.end && t >= g.base.defenseAt) {
     const target = g.e.filter((e) => e.h > 0 && e.x <= -0.45).sort((a, b) => b.h - a.h)[0];
@@ -422,6 +464,7 @@ export function tick(g: Game) {
   g.p = g.p.filter((p) => p.h > 0);
   g.e = g.e.filter((e) => {
     if (e.h <= 0) {
+      e.effects = {};
       if (e.k === 7) g.fallen.push({ k: e.k, x: e.x, y: e.y, at: t });
       g.kills++;
       g.power += 8;

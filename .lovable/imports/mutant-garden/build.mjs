@@ -11,7 +11,7 @@ const result = await build({
 const output = result.outputFiles[0];
 if (!output) throw new Error("O jogo não gerou o JavaScript esperado.");
 
-const world = asset("mutant-premium-world.webp");
+const world = "./bloom/haven.webp";
 const icons = asset("mutant-premium-icons.webp");
 const html =
   '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="theme-color" content="#102f27"><title>Mutant Garden • The Last Harvest</title><link rel="preload" as="image" href="' +
@@ -26,8 +26,7 @@ const html =
     .replaceAll("ICONS_URL", icons) +
   '</style></head><body><div id="lawn"></div><canvas></canvas><div id="root"></div><script>' +
   output.text
-    .replaceAll("WORLD_URL", world)
-    .replaceAll("GUARDIAN_URL", asset("mutant-premium-guardian.webp"))
+    .replaceAll("ICONS_URL", icons)
     .replaceAll("CAMPAIGN_URL", asset("mutant-premium-campaign.webp"))
     .replaceAll("</script", "<\\/script") +
   "</script></body></html>";

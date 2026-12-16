@@ -1,6 +1,37 @@
 import * as T from "three";
 import type { PlantFx } from "./plant-anatomy.ts";
 
+// Eye centers and radii in 160-unit sprite cells, measured from the top left.
+// Each lid uses its species' face pigment rather than flattening the portrait.
+const eyelids = [
+  [93, 73, 12, 8, 119, 69, 5, 8, 0xff8035],
+  [254, 65, 12, 7, 282, 61, 5, 7, 0xb6dafa],
+  [418, 64, 13, 8, 445, 59, 5, 7, 0xe6ed41],
+  [575, 63, 10, 6, 600, 61, 5, 6, 0xc99154],
+  [737, 83, 12, 7, 760, 82, 4, 6, 0xd387d6],
+  [885, 67, 11, 9, 911, 62, 5, 8, 0xffce62],
+  [96, 201, 12, 6, 123, 198, 4, 5, 0xb3d744],
+  [251, 227, 11, 7, 278, 222, 5, 7, 0xfca6d7],
+  [430, 240, 11, 8, 454, 236, 4, 7, 0xa34aaf],
+  [587, 228, 12, 8, 608, 220, 4, 5, 0xf98733],
+  [746, 240, 11, 8, 770, 237, 4, 7, 0x8fe2dd],
+  [900, 243, 13, 9, 926, 237, 5, 9, 0xff8121],
+  [92, 401, 10, 6, 112, 398, 4, 6, 0xc7df47],
+  [259, 403, 12, 8, 283, 400, 4, 7, 0xd1d6ff],
+  [421, 404, 11, 8, 444, 400, 4, 7, 0xc5df51],
+  [584, 399, 11, 8, 607, 395, 4, 7, 0xe0ee48],
+  [741, 393, 10, 7, 763, 389, 4, 6, 0xd39958],
+  [894, 396, 12, 7, 917, 391, 4, 7, 0x9aa8ef],
+  [109, 553, 12, 8, 133, 549, 4, 7, 0xf36fa1],
+  [262, 551, 12, 8, 286, 546, 4, 7, 0xcb89f2],
+  [416, 555, 12, 8, 438, 551, 4, 7, 0xffcb67],
+  [580, 554, 12, 8, 604, 550, 4, 7, 0xda8ded],
+].map(([a, b, c, d, e, f, g, h, color]) => ({
+  left: new T.Vector4(a % 160, b % 160, c, d),
+  right: new T.Vector4(e % 160, f % 160, g, h),
+  color: new T.Color(color),
+}));
+
 // The card grid and the battlefield share the same row-major seed order.
 export function blooms(scene: T.Scene) {
   const map = new T.TextureLoader().load("./bloom/plants.webp");
@@ -14,6 +45,9 @@ export function blooms(scene: T.Scene) {
       depthWrite: false,
       uniforms: {
         atlas: { value: map },
+        leftEye: { value: null },
+        rightEye: { value: null },
+        pigment: { value: null },
         cell: { value: new T.Vector2() },
         motion: { value: new T.Vector4() },
         light: { value: new T.Vector4() },
@@ -43,9 +77,21 @@ export function blooms(scene: T.Scene) {
  uniform vec4 motion;
  varying vec2 local;
  varying vec2 tex;
+ uniform vec4 leftEye, rightEye;
+ uniform vec3 pigment;
+ void closeEye(inout vec3 rgb, vec4 eye){
+ vec2 p=(vec2(local.x,1.-local.y)*160.-eye.xy)/eye.zw;
+ float rim=1.-smoothstep(.92,1.14,length(p));
+ float edge=mix(-1.3,.24,light.w)-.34*p.x*p.x;
+ float lid=1.-smoothstep(edge-.08,edge+.08,p.y);
+ float lash=1.-smoothstep(.11,.31,abs(p.y-edge));
+ vec3 skin=pigment*(.78-.32*p.y);
+ rgb=mix(rgb,mix(skin,vec3(.035,.009,.018),lash),rim*max(max(lid,lash),smoothstep(.65,1.,light.w)));
+ }
  void main(){
  vec4 ink=texture2D(atlas,tex);
  float id=light.x,t=light.y;
+ if(light.w>0.){closeEye(ink.rgb,leftEye);closeEye(ink.rgb,rightEye);}
  ink.rgb*=1.+light.z+.35*motion.z;
  ink.rgb=mix(ink.rgb,vec3(1.,.24,.09),motion.y*.48);
  if(id==2.) ink.rgb+=vec3(.35,.38,.04)*pow(max(0.,sin(t*8.-local.y*5.)),5.)*ink.g;
@@ -94,7 +140,14 @@ export function blooms(scene: T.Scene) {
       const phase = t * (2.1 + (i % 5) * 0.17) + x * 5 + i + z;
       const progress = kick;
       uniforms.motion!.value.set(phase, fx.hurt ?? 0, Math.sin(Math.PI * progress), fx.fade ?? 0);
-      uniforms.light!.value.set(i, t + x + z, 0.025 * rank, 0);
+      const eyes = eyelids[i]!;
+      uniforms.leftEye!.value = eyes.left;
+      uniforms.rightEye!.value = eyes.right;
+      uniforms.pigment!.value = eyes.color;
+      const offset = Math.abs(Math.sin(x * 12.9898 + z * 3.7 + i * 8.3));
+      const elapsed = (t + offset * 3.1) % (3.4 + offset * 1.6);
+      const blink = Math.max(0, Math.min(1, elapsed / 0.075, (0.23 - elapsed) / 0.11));
+      uniforms.light!.value.set(i, t + x + z, 0.025 * rank, blink);
     },
   };
 }

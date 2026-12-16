@@ -683,13 +683,60 @@ export function garden() {
         z = e.y * 1.65 + 0.16,
         a = u * (e.k >= 9 ? 1.28 : e.k === 5 ? 1.43 : 1);
       shadow(x, y, z, a);
-      const visual = { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t };
+      const { burn, slow, freeze, stun } = e.effects;
+      const front = z + 1.02;
+      if (burn)
+        for (let j = -1; j <= 1; j++) {
+          const wave = sin(g.t * 19 + j * 4);
+          const flameY = y + a * (0.85 + 0.09 * wave - 0.13 * Math.abs(j));
+          f("#ff5413", x + j * 0.16 * a, flameY, front, 0.13 * a, (0.22 + 0.05 * wave) * a, 0.06, wave * 0.23, 14);
+          if (q)
+            f(
+              "#ffdf37",
+              x + j * 0.16 * a,
+              flameY - 0.06 * a,
+              front + 0.08,
+              0.08 * a,
+              0.14 * a,
+              0.03,
+              wave * 0.23,
+              14,
+            );
+        }
+      if (slow || freeze || e.ice > g.t)
+        for (let j = -1; j <= 1; j++)
+          f(
+            j ? "#6ce4ff" : "#ccfaff",
+            x + j * 0.19 * a,
+            y + a * (freeze ? 0.38 : 0.15),
+            front + 0.04,
+            0.11 * a,
+            (freeze ? 0.46 : 0.17) * a,
+            0.06,
+            -j * 0.4,
+            6,
+          );
+      if (stun)
+        for (let j = 0; j < 3; j++) {
+          const angle = g.t * 8 + j * 2.094;
+          f(
+            "#fff253",
+            x + 0.32 * a * cos(angle),
+            y + a * (1.12 + 0.1 * sin(angle)),
+            front + 0.1,
+            0.09 * a,
+            0.12 * a,
+            0.04,
+            angle,
+            13,
+          );
+        }
+      const visual = { ...e, hit: e.hit - g.t, ice: slow || freeze ? 1 : e.ice - g.t, tox: e.tox - g.t };
       const biting = e.strike > g.t || g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56);
-      if (e.k >= 9) aberration(visual, x, y, z, t, a, biting);
-      else infected(visual, x, y, z, t, a, biting);
+      if (e.k >= 9) aberration(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
+      else infected(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
       hp(x, y - 0.065 * u, z, e.h / e.m, "#ff5832");
-      if (e.shieldMax > 0)
-        hp(x, y - 0.018 * u, z, e.shield / e.shieldMax, "#67e7ff");
+      if (e.shieldMax > 0) hp(x, y - 0.018 * u, z, e.shield / e.shieldMax, "#67e7ff");
       if (e.hit > g.t)
         for (let j = 0; j < 7; j++)
           f(
@@ -703,6 +750,58 @@ export function garden() {
             (-j * 6.28) / 7,
             1,
           );
+    }
+    // Short-lived bursts use the existing instanced meshes, never a DOM node per particle.
+    for (const b of g.bursts) {
+      const age = (g.step - b.at) / 12,
+        x = b.x - 4,
+        y = (1.6 - b.y) * v + 0.57 * u;
+      const z = Math.max(b.y, b.y + b.dy) * 1.65 + 1.1;
+      if (b.kind === "electric") {
+        if (age > 0.5) continue;
+        let px = x,
+          py = y;
+        for (let j = 1; j <= 6; j++) {
+          const wobble = j === 6 ? 0 : 0.08 * sin(j * 4 + g.step);
+          const tx = x + (b.dx * j) / 6 + wobble,
+            ty = y - (b.dy * v * j) / 6 + wobble;
+          const angle = Math.atan2(ty - py, tx - px);
+          f(
+            "#fcff76",
+            (tx + px) / 2,
+            (ty + py) / 2,
+            z,
+            Math.hypot(tx - px, ty - py) / 2 + 0.012,
+            0.018,
+            0.018,
+            angle,
+            2,
+          );
+          px = tx;
+          py = ty;
+        }
+        f("#feff88", x, y, z, 0.19 * (1 - age), 0.26 * (1 - age), 0.04, g.step, 13);
+        continue;
+      }
+      const gold = b.kind === "gold",
+        n = q ? 12 : 6,
+        radius = (gold ? 0.47 : 1.55) * Math.sqrt(age);
+      if (!gold) f("#ed86ff", x, y, z, radius * 1.35, radius * v * 1.35, 0.015, 0, 10);
+      for (let j = 0; j < n; j++) {
+        const angle = (j * 2 * PI) / n;
+        const size = (1 - age) * 0.09;
+        f(
+          gold ? "#ffe458" : j % 2 ? "#fa93ff" : "#bc79ff",
+          x + radius * cos(angle),
+          y + radius * sin(angle) * v + (gold ? age * 0.9 : 0),
+          z + 0.02,
+          size,
+          size * 1.6,
+          0.03,
+          angle + age * 4,
+          13,
+        );
+      }
     }
     for (let b of g.b) {
       const bx = b.x - 4,

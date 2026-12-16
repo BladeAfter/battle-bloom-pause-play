@@ -9,31 +9,196 @@ const paths = {
   dna: "M4 2C4 14 20 10 20 22M20 2C20 14 4 10 4 22M5 5h14M5 19h14M8 8h8M8 16h8",
   play: "M6 3L21 12 6 21Z",
 };
-export function Icon({id}:{id:keyof typeof paths}) {
- return <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" fill={id==='play'?'currentColor':'none'}><path d={paths[id]}/></svg>;
+export function Icon({ id }: { id: keyof typeof paths }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      fill={id === "play" ? "currentColor" : "none"}
+    >
+      <path d={paths[id]} />
+    </svg>
+  );
 }
-export function Art({id}:{id:number}) {
- return <span aria-hidden="true" className="game-art" style={{backgroundPosition:`${(id%4)*100/3}% ${Math.floor(id/4)*50}%`}}/>;
+const iconCheck = new Image();
+iconCheck.onerror = () => document.documentElement.classList.add("missing-icons");
+iconCheck.src = "ICONS_URL";
+export function Art({ id }: { id: number }) {
+  return (
+    <span
+      data-fallback={["🛒", "🗺️", "📜", "🎁", "⚗️", "🌱", "👥", "✉️", "🪙", "🧬", "💎", "⚙️"][id]}
+      aria-hidden="true"
+      className="game-art"
+      style={{ backgroundPosition: `${((id % 4) * 100) / 3}% ${Math.floor(id / 4) * 50}%` }}
+    />
+  );
 }
-export function Lobby({go,name,dna,income,stage,title,low,level,wins,account,coins,crystals}:{go:(v:string)=>void;name:string;dna:number;income:number;stage:number;title:string;low:boolean;level:number;wins:number;account:boolean;coins:number;crystals:number}) {
- const [motion,setMotion]=React.useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
- const [greeting,setGreeting]=React.useState(false);
- return <main className={`lobby premium-lobby ${motion&&!low?'world-moving':'world-still'}`}>
-  <img className="world-picture" src="WORLD_URL" width="1672" height="941" fetchPriority="high" alt=""/>
-  <div className="world-shade"/>
-  <div className="sunbeam"/>
-  {motion&&!low&&<div className="pollen" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{left:((i*47)%100)+'%',animationDelay:-i*1.21+'s',animationDuration:5+i%6+'s'}}/>)}</div>}
-  <div className="status premium-status">
-   <button className="user" onClick={()=>go('profile')} aria-label="Meu perfil"><span className="face"/><div><b>{name}</b><small>Fase {level+1} · {wins} vitórias</small><span className="profile-track"><i style={{width:`${Math.min(100,(level%10+1)*10)}%`}}/></span></div></button>
-   <div className="resources"><button className={`resource ${account?'':'unconfigured'}`} onClick={()=>go('store')} aria-label="Biomoedas"><Art id={8}/><b>{account?coins.toLocaleString('pt-BR'):'—'}</b><small>BIOMOEDAS</small></button><button className="resource" onClick={()=>go('green')} aria-label={`${dna} DNA`}><Art id={9}/><b>{dna}</b><small>DNA</small></button><button className={`resource ${account?'':'unconfigured'}`} onClick={()=>go('store')} aria-label="Cristais de Mutação"><Art id={10}/><b>{account?crystals:'—'}</b><small>CRISTAIS</small></button></div>
-   <button className="settings-orb" aria-label="Ajustes" onClick={()=>go('settings')}><Art id={11}/></button>
-   <button className="account-entry" onClick={()=>go('account')}>{account?'LABORATÓRIO':'ENTRAR'}</button>
-  </div>
-  <div className="world-title"><small>THE LAST HARVEST</small><div>MUTANT <em>GARDEN</em></div><span>Um jardim. Uma última esperança.</span></div>
-  <nav className="side-menu side-left" aria-label="Exploração">{[[0,'Loja','store'],[1,'Campanha','campaign'],[2,'Missões','missions'],[3,'Eventos','events']].map(([id,label,target])=><button key={String(target)} className="world-shortcut" onClick={()=>go(String(target))}><Art id={Number(id)}/><span>{String(label)}</span></button>)}</nav>
-  <div className="guardian-stage"><button className={`guardian-touch ${greeting?'guardian-greeting':''}`} onClick={()=>setGreeting(!greeting)} aria-label="Cumprimentar Brasa"><img src="GUARDIAN_URL" width="1349" height="1166" alt="Brasa, guardião do jardim" fetchPriority="high"/></button>{greeting&&<div className="guardian-speech">O jardim conta com você!</div>}<span className="guardian-name">BRASA <small>GUARDIÃO DO JARDIM</small></span></div>
-  <nav className="side-menu side-right" aria-label="Seu jardim">{[[4,'Laboratório','lab'],[5,'Estufa','green'],[6,'Amigos','friends'],[7,'Convites','invites']].map(([id,label,target])=><button key={String(target)} className="world-shortcut" onClick={()=>go(String(target))}><Art id={Number(id)}/><span>{String(label)}</span>{target==='green'&&income>0&&<sup>{income}</sup>}</button>)}</nav>
-  <div className="launch premium-launch"><button onClick={()=>go('campaign')} className="chapter-select"><small>CAMPANHA · FASE {stage+1} · SETOR {Math.floor(stage/10)+1}</small><strong>{title}</strong><span className="chapter-track">{Array.from({length:10},(_,i)=><i key={i} className={Math.floor(stage/10)*10+i<=level?'unlocked':''}/>)}</span></button><button className="fight" onClick={()=>go('play')}><Icon id="play"/> BATALHAR</button><div className="battle-reward"><Art id={9}/><span>{account?'Vitória validada':'Vitória solo'} <b>{account?'+ recursos':'+2 DNA'}</b></span><span className="solo-label">{account?'CONTA GENÉTICA':'EDIÇÃO SOLO'}</span></div></div>
-  <button className="motion-switch" onClick={()=>setMotion(!motion)} aria-pressed={motion}>{motion?'Pausar cenário':'Animar cenário'}</button>
- </main>;
+export function Lobby({
+  go,
+  name,
+  dna,
+  income,
+  stage,
+  title,
+  low,
+  level,
+  wins,
+  account,
+  coins,
+  crystals,
+}: {
+  go: (v: string) => void;
+  name: string;
+  dna: number;
+  income: number;
+  stage: number;
+  title: string;
+  low: boolean;
+  level: number;
+  wins: number;
+  account: boolean;
+  coins: number;
+  crystals: number;
+}) {
+  const [motion, setMotion] = React.useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [greeting, setGreeting] = React.useState(false);
+  const [more, setMore] = React.useState(false);
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  React.useEffect(() => {
+    if (more) dialog.current?.showModal();
+  }, [more]);
+  const moving = motion && !low;
+  const navigate = (key: string) => {
+    setMore(false);
+    go(key);
+  };
+  const shortcuts = [
+    ["store", "Loja"],
+    ["campaign", "Campanha"],
+    ["missions", "Missões"],
+    ["events", "Eventos"],
+    ["lab", "Laboratório"],
+    ["green", "Estufa"],
+    ["friends", "Amigos"],
+    ["invites", "Convites"],
+  ] as const;
+  function shortcut(i: number) {
+    const [target, label] = shortcuts[i]!;
+    return (
+      <button key={target} onClick={() => navigate(target)}>
+        <Art id={i} />
+        {label}
+        {target === "green" && income > 0 && <sup>{income}</sup>}
+      </button>
+    );
+  }
+  return (
+    <main className={"haven " + (moving ? "alive" : "")}>
+      <div className="vista">
+        <img src="./bloom/haven.webp" fetchPriority="high" alt="" />
+        <svg preserveAspectRatio="none" viewBox="0 0 1672 941" aria-hidden="true">
+          <defs>
+            <linearGradient id="lid" x2="0" y2="1">
+              <stop stopColor="#ffd16c" />
+              <stop offset="1" stopColor="#ed7520" />
+            </linearGradient>
+          </defs>
+          <g className="wink" fill="url(#lid)">
+            <path d="M755 391Q766 373 791 383L805 396Q814 429 783 430Q760 430 755 391M839 389Q850 368 867 369Q881 374 877 398Q871 421 845 414Z" />
+            <path
+              d="M756 400Q780 420 805 400M841 396Q865 405 876 385"
+              fill="none"
+              stroke="#512414"
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+          </g>
+        </svg>
+      </div>
+      {moving && (
+        <div className="pollen">
+          {Array.from({ length: 16 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: ((i * 47) % 100) + "%",
+                animationDelay: -i * 1.21 + "s",
+                animationDuration: 5 + (i % 6) + "s",
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <div className="haven-bar">
+        <button onClick={() => go("profile")} aria-label={name + " · " + wins + " vitórias"}>
+          <span className="portrait" />
+          <span>
+            {name}
+            <small>FASE {level + 1}</small>
+          </span>
+        </button>
+        {account && (
+          <button onClick={() => go("store")} aria-label="Biomoedas e cristais">
+            <Art id={8} />
+            {coins}
+            <Art id={10} />
+            {crystals}
+          </button>
+        )}
+        <button onClick={() => go("green")} aria-label="DNA">
+          <Art id={9} />
+          {dna}
+        </button>
+        {!account && <button onClick={() => go("account")}>Entrar</button>}
+        <button aria-label="Ajustes" onClick={() => go("settings")}>
+          <Icon id="gear" />
+        </button>
+      </div>
+      <img className="haven-title" src="./bloom/title.webp" alt="Mutant Garden" />
+      <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
+        {greeting && <span>O jardim conta com você!</span>}
+      </button>
+      <div className="adventure">
+        <button onClick={() => go("campaign")}>
+          <small>◆ FASE {stage + 1} ◆</small>
+          {title}
+        </button>
+        <button className="embark" onClick={() => go("play")}>
+          <Icon id="play" />
+          BATALHAR
+        </button>
+      </div>
+      <nav aria-label="Jardim">
+        {[0, 4, 5, 2].map(shortcut)}
+        <button onClick={() => setMore(true)}>
+          <span aria-hidden="true" className="more-glyph">
+            •••
+          </span>
+          Mais
+        </button>
+      </nav>
+      {more && (
+        <dialog ref={dialog} onClose={() => setMore(false)} aria-label="Mais opções">
+          <button onClick={() => setMore(false)} aria-label="Fechar">
+            ✕
+          </button>
+          <h2>Meu jardim</h2>
+          <div>{[1, 3, 6, 7].map(shortcut)}</div>
+          {account && <button onClick={() => navigate("account")}>Laboratório genético</button>}
+          <p>
+            Setor {Math.floor(stage / 10) + 1} · {account ? "Vitória validada + recursos" : "Vitória solo +2 DNA"}
+          </p>
+          <button disabled={low} onClick={() => setMotion(!motion)}>
+            {low ? "Animações reduzidas" : motion ? "Pausar cenário" : "Animar cenário"}
+          </button>
+        </dialog>
+      )}
+    </main>
+  );
 }

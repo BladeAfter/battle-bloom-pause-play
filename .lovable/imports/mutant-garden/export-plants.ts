@@ -65,14 +65,9 @@ function animation(species: number, name: string, bones: T.Bone[]) {
 async function buildSpecies(species: number) {
   const pieces: T.BufferGeometry[] = [];
   let partCount = 0;
-  renderPlant(species, 0, 0, 4, 6, (hex, x, y, z, w, h = w, d = w, angle = 0, kind = 0, pitch = 0) => {
+  renderPlant(species, 0, 0, 4, 6, (hex, kind, matrix) => {
     const source = forms[kind] ?? forms[0]!;
     let geometry = source.clone();
-    const matrix = new T.Matrix4().compose(
-      new T.Vector3(x, y, z),
-      new T.Quaternion().setFromEuler(new T.Euler(pitch, 0.14, angle, "YXZ")),
-      new T.Vector3(w, h, d),
-    );
     geometry.applyMatrix4(matrix);
     if (geometry.index) {
       const expanded = geometry.toNonIndexed();

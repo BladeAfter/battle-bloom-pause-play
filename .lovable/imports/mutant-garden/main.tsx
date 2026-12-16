@@ -139,6 +139,7 @@ function home() {
 }
 function play() {
   home();
+  acc = 0;
   matchId = crypto.randomUUID();
   recordedActions = [];
   victoryState = "";
@@ -235,6 +236,7 @@ function share(text: string) {
 function go(v: string) {
   tone(480);
   const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/incubacao", base: "/base" };
+  if (v === "account" && !cloud()) return note("Entre pela página principal para conectar sua conta.");
   if (paths[v] && cloud()) {
     cloud()!.go(account ? paths[v]! : "/auth");
     return;
@@ -765,7 +767,7 @@ function frame(t: number) {
   }
   last = t;
   if (t - render >= 1000 / (saved.q < 2 ? 30 : 60) - 1) {
-    view.draw(g, t / 1000, saved.q, !["lab", "play", "pause"].includes(mode));
+    view.draw(g, mode === "lab" ? t / 1000 : g.t + (ws ? 0 : acc / 1000), saved.q, !["lab", "play", "pause"].includes(mode));
     render = t;
   }
   if (t - ui > 65) {
