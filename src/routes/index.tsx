@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
+import { connected } from "@/lib/telegram";
 import { getGeneticStateFn, recordVictoryFn } from "@/lib/genetic.functions";
 import type { victoryInputSchema } from "@/lib/genetic";
 import type { z } from "zod";
@@ -34,8 +34,7 @@ function Index() {
     Object.assign(target, {
       mutantCloud: {
         getState: async () => {
-          const { data: { user } } = await supabase.auth.getUser();
-          return user ? getState() : null;
+          return await connected() ? getState() : null;
         },
         recordVictory: async (input: z.infer<typeof victoryInputSchema>) => {
           const result = await recordVictory({ data: input });
@@ -43,7 +42,7 @@ function Index() {
           await queryClient.invalidateQueries({ queryKey: ["genetic-leaderboard"] });
           return result;
         },
-        go: (path: "/auth" | "/incubacao" | "/colecao" | "/metamorfose" | "/cultivo" | "/base") => navigate({ to: path }),
+        go: (path: "/perfil" | "/loja" | "/missoes" | "/incubacao" | "/colecao" | "/metamorfose" | "/cultivo" | "/base") => navigate({ to: path }),
       },
     });
     target.dispatchEvent(new Event("mutant-cloud-ready"));

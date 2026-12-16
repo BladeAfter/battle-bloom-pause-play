@@ -1,0 +1,63 @@
+import { z } from "zod";
+// Telegram Mini Apps third-party validation, production Ed25519 public key.
+const publicKey = "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d";
+export async function verifyLaunch(
+  raw: string,
+  bot: string,
+  key = Uint8Array.from(publicKey.match(/../g)!, (v) => parseInt(v, 16)),
+) {
+  const params = new URLSearchParams(raw);
+  const date = Number(params.get("auth_date")),
+    now = Date.now() / 1000;
+  const sig = params.get("signature");
+  if (
+    !/^\d+$/.test(bot) ||
+    !sig ||
+    !Number.isSafeInteger(date) ||
+    date < now - 300 ||
+    date > now + 30 ||
+    new Set(params.keys()).size !== params.size
+  )
+    throw Error("Reabra o jogo pelo bot.");
+  params.delete("hash");
+  params.delete("signature");
+  params.sort();
+  const message = bot + ":WebAppData\n" + Array.from(params, ([k, v]) => k + "=" + v).join("\n");
+  const signature = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const publicKeyObject = await crypto.subtle.importKey("raw", key, "Ed25519", false, ["verify"]);
+  if (!(await crypto.subtle.verify("Ed25519", publicKeyObject, signature, new TextEncoder().encode(message))))
+    throw Error("Abertura do Telegram inválida.");
+  return z
+    .object({
+      id: z.number().int().positive().safe(),
+      username: z.string().max(64).optional(),
+      first_name: z.string(),
+    })
+    .parse(JSON.parse(params.get("user") ?? "null"));
+}
+export async function telegramLogin(raw: string) {
+  const bot = process.env["TELEGRAM_BOT_ID"]?.trim();
+  if (!bot) return null;
+  const tg = await verifyLaunch(raw, bot);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin.auth.admin;
+  const email = "tg-" + tg.id + "@players.invalid";
+  const name = (tg.username || tg.first_name).trim().slice(0, 24);
+  const meta = { telegram_id: String(tg.id), telegram_username: tg.username ?? null };
+  const creation = await admin.createUser({
+    email,
+    email_confirm: true,
+    app_metadata: meta,
+    user_metadata: { name: name.length >= 2 ? name : "Guardião" },
+  });
+  if (creation.error && !["email_exists", "user_already_exists"].includes(creation.error.code ?? ""))
+    throw Error("Não foi possível preparar a conta.");
+  const { data, error } = await admin.generateLink({ type: "magiclink", email });
+  if (error || data.user.app_metadata["telegram_id"] !== meta.telegram_id)
+    throw Error("Identidade indisponível.");
+  if (data.user.app_metadata["telegram_username"] !== meta.telegram_username) {
+    const update = await admin.updateUserById(data.user.id, { app_metadata: meta });
+    if (update.error) throw Error("Não foi possível atualizar o nome.");
+  }
+  return data.properties.hashed_token;
+}

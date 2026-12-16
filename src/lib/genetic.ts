@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const rarityNames = ["Natural", "Híbrida", "Evoluída", "Mutante", "Primordial", "Ômega", "Singularidade"] as const;
+import {rarities} from "../../.lovable/imports/mutant-garden/genetics.ts";
+export const rarityNames=rarities.map(r=>r.name);
 export const stageNames = ["Germinação", "Desenvolvimento", "Adaptação", "Metamorfose", "Ascensão Genética"] as const;
 export type GeneticProfile = {
   userId: string;
@@ -21,6 +22,7 @@ export type GeneticProfile = {
   lastFreeIncubation: string | null;
 };
 export type CollectedPlant = {
+ locked:boolean; representative:boolean;
   id: string;
   species: number;
   rarity: number;
@@ -42,6 +44,7 @@ export type GeneticState = {
   plants: CollectedPlant[];
   discoveries: Discovery[];
   claims: CultivationClaim[];
+  ascensionReady:boolean;
   probabilities: number[];
   cultivationRates: number[];
   evolutionCosts: { dna: number[]; bioenergy: number[]; cores: number[] };
@@ -52,8 +55,8 @@ export type GeneticState = {
   isAdmin: boolean;
   serverTime: string;
 };
-export type IncubationDrop = { species: number; rarity: number; duplicate: boolean; dnaGain: number };
-export type IncubationResult = { results: IncubationDrop[]; dnaGain: number; pity: number; reference: string };
+export type IncubationDrop = {id:string; species: number; rarity: number; duplicate: boolean; dnaGain: number };
+export type IncubationResult = { results: IncubationDrop[]; dnaGain: number; reference: string };
 export type VictoryAction = { tick: number; seq: number; i: number; x: number; y: number };
 export const victoryActionSchema = z.object({
   tick: z.number().int().min(0).max(12_000),
@@ -70,6 +73,6 @@ export const victoryInputSchema = z.object({
 });
 export type VictoryInput = z.infer<typeof victoryInputSchema>;
 export const configSchema = z.object({
-  key: z.enum(["rarity_probabilities", "cultivation_rates", "evolution_costs", "difficulty", "incubation_limits"]),
+  key: z.enum(["cultivation_rates", "evolution_costs", "difficulty", "incubation_limits"]),
   value: z.unknown(),
 });

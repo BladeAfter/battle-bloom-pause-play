@@ -22,7 +22,7 @@ const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
   profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
-  plants: { species: number; rarity: number; geneticStage: number; bioimplant: number }[];
+  plants: { representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
 type CloudBridge = { getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
@@ -35,6 +35,7 @@ const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
 function battleGenetics(): GeneticSnapshot {
   const snapshot: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
   for (const plant of account?.plants ?? []) {
+    if(plant.representative===false)continue;
     snapshot.growth[plant.species] = plant.geneticStage;
     snapshot.rarity[plant.species] = plant.rarity;
     snapshot.implant[plant.species] = plant.bioimplant;
@@ -42,7 +43,10 @@ function battleGenetics(): GeneticSnapshot {
   return snapshot;
 }
 const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty, account?.profile.baseLevel ?? 1);
+let syncing=false;
 async function syncCloud() {
+  if(syncing||mode==="play"||mode==="pause")return;
+  syncing=true;
   try {
     account = (await cloud()?.getState()) ?? null;
     if (account) {
@@ -55,7 +59,8 @@ async function syncCloud() {
     }
   } catch {
     account = null;
-  }
+    note("Sincronização indisponível. Modo solo ativo.");
+  }finally{syncing=false}
 }
 window.addEventListener("mutant-cloud-ready", syncCloud);
 if (cloud()) queueMicrotask(syncCloud);
@@ -75,6 +80,7 @@ try {
   Object.assign(saved, JSON.parse(localStorage.mg1 || "{}"));
 } catch {}
 function persist() {
+  if(account)return;
   try {
     localStorage.mg1 = JSON.stringify({
       ...saved,
@@ -235,10 +241,10 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
-  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/incubacao", base: "/base" };
-  if (v === "account" && !cloud()) return note("Entre pela página principal para conectar sua conta.");
-  if (paths[v] && cloud()) {
-    cloud()!.go(account ? paths[v]! : "/auth");
+  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/perfil", base: "/base" };
+  if(syncing&&(paths[v]||v==="play"))return note("Sincronizando o jardim…");
+  if (paths[v] && account && cloud()) {
+    cloud()!.go(paths[v]!);
     return;
   }
   if (v === "play") play();
@@ -553,7 +559,7 @@ function UI() {
                 return (
                   <button
                     key={i}
-                    style={{ borderTopColor: colors[i] || "#fff" }}
+                    style={{ borderColor: i<0?"#fff":rarities[g.genetics.rarity[i]??0]!.color }}
                     className={"seed " + (sel === i ? "chosen" : "")}
                     onPointerDown={(e) => dragSeed(e, i)}
                     onClick={(e) => {
@@ -561,6 +567,7 @@ function UI() {
                     }}
                   >
                     <Portrait i={i} />
+                    {i>=0&&<span className="card-tier" style={{color:rarities[g.genetics.rarity[i]??0]!.color}}>{rarities[g.genetics.rarity[i]??0]!.name} · {(g.genetics.growth[i]??0)+1}</span>}
                     {i === -1 ? "Pulso" : i === -2 ? "Retirar" : seeds[i][1]}
                     <strong>
                       {cd > 0 ? cd + "s" : i < 0 ? "—" : seeds[i][2]}

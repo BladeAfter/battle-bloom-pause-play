@@ -1,3 +1,4 @@
+import {burst,damagePlant,fields,impact,pulse,roll,type Field} from "./ascension.ts";
 import { applyStatus, advanceStatus, HZ, type StatusEffects } from "./status-effects.ts";
 import { getStageConfig, type StageRules } from "./stages.ts";
 import { emptyGenetics, plantStats, type GeneticSnapshot } from "./genetics.ts";
@@ -125,7 +126,8 @@ export function start(
     t: 0,
     step: 0,
     randomState: (stage + 1) >>> 0,
-    bursts: [] as {kind:"gold"|"arcane"|"electric"; x:number; y:number; at:number; dx:number; dy:number}[],
+    fields: [] as Field[],
+    bursts: [] as {kind:"gold"|"arcane"|"electric"|"meteor"|"earth"|"fire"|"storm"|"ice"; x:number; y:number; at:number; dx:number; dy:number}[],
     power: 220,
     base: { ...baseState, hp: baseState.maxHp, hit: 0, pulse: 0, defenseAt: 1, collapsedAt: 0 },
     cd: seeds.map(() => 0),
@@ -137,14 +139,14 @@ export function start(
     bossIntro: 0,
     bossDefeated: "",
     bossCast: null as null | { row: number; until: number; skill: string },
-    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; shots?: number; regenAt?:number; tox: number }[],
+    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; shots?: number; regenAt?:number|undefined; barrier?:number; radiance?:number; vigor?:number; pulseAt?:number; ultimateAt?:number; tox: number }[],
     e: [] as {
       x: number;
       y: number;
       k: number;
       h: number;
       m: number;
-      effects: StatusEffects; ice: number;
+      vulnerable?:number; effects: StatusEffects; ice: number;
       root: number;
       tox: number;
       hit: number;
@@ -157,7 +159,7 @@ export function start(
       attackAt: number;
       strike: number;
     }[],
-    b: [] as { freeze?:boolean; x: number; y: number; i: number }[],
+    b: [] as { freeze?:boolean; extra?:boolean; boosted?:boolean; x: number; y: number; i: number }[],
     fallen: [] as { k: number; x: number; y: number; at: number }[],
   };
 }
@@ -202,6 +204,7 @@ export function act(g: Game, i: number, x: number, y: number) {
     h: stats.hp,
     m: stats.hp,
     a: g.t + (s[5] ? 0.3 : stats.interval),
+    pulseAt:g.step+HZ*(i===3?6:i===1||i===2?10:15),
     regenAt: i === 3 ? g.step + 5 * HZ : undefined,
     tox: 0,
   });
@@ -263,12 +266,12 @@ export function damageBase(g: Game, rawDamage: number) {
   return damage;
 }
 type Enemy = Game["e"][number];
-function chain(g: Game, first: Enemy) {
+function chain(g: Game, first: Enemy, rank:number) {
   const targets = [first];
-  while (targets.length < 3) {
+  while (targets.length < (rank>=2?4:3)) {
     const from = targets[targets.length - 1]!;
     let best: Enemy | undefined,
-      distance = 1.55 ** 2;
+      distance = (rank>=3?2.4:1.55) ** 2;
     for (const e of g.e) {
       if (e.h <= 0 || targets.includes(e)) continue;
       const d = (from.x - e.x) ** 2 + (from.y - e.y) ** 2;
@@ -282,20 +285,13 @@ function chain(g: Game, first: Enemy) {
   }
   return targets;
 }
-function shockRoll(g: Game) {
-  // Seeded once per match so replays reproduce each independent stun roll.
-  g.randomState = (Math.imul(g.randomState, 1664525) + 1013904223) >>> 0;
-  return g.randomState / 4294967296 < 0.2;
-}
-function burst(g: Game, kind: Game["bursts"][number]["kind"], from: { x: number; y: number }, to = from) {
-  g.bursts.push({ kind, x: from.x, y: from.y, dx: to.x - from.x, dy: to.y - from.y, at: g.step });
-}
 export function tick(g: Game) {
   if (g.end) return;
   g.step++;
   const t = (g.t = g.step / HZ);
   if (g.bursts.length) g.bursts = g.bursts.filter((b) => g.step - b.at < 12);
   for (const e of g.e) e.h -= advanceStatus(e.effects, g.step);
+  fields(g,wound);
   g.power = Math.min(999, g.power + 0.25);
   if (g.n < count(g) && t >= 5 + (g.n * 175) / count(g)) {
     const n = g.n++;
@@ -304,47 +300,50 @@ export function tick(g: Game) {
   const cast = g.bossCast;
   if (cast && t >= cast.until) {
     const damage = cast.skill === "Erupção" ? 22 : 15;
-    for (const p of g.p) if (p.y === cast.row) p.h -= damage;
+    for (const p of g.p) if (p.y === cast.row) damagePlant(p,damage);
     g.bossCast = null;
   }
   for (const p of g.p) {
     const s = seeds[p.i]!;
     const stats = plantStats(g.genetics, p.i, s[4], s[6]);
-    if (p.tox > t) p.h -= 0.3;
+    if (p.tox > t) damagePlant(p,.3);
     if (p.h <= 0) continue;
+    pulse(g,p,stats,wound);
     if (p.i === 3 && g.step >= (p.regenAt ?? Infinity)) {
-      p.h = Math.min(p.m, p.h + 10);
+      p.h = Math.min(p.m, p.h + (stats.rank?20:10));
       p.regenAt = g.step + 5 * HZ;
     }
     if (!s[6] || t + 1e-8 < p.a) continue;
     if (p.i === 5 || p.i === 17) {
       const baseEnergy = p.i === 5 ? 25 : g.config.night ? 40 : 15;
-      g.power = Math.min(999, g.power + Math.round(baseEnergy * stats.ability));
+      g.power = Math.min(999, g.power + Math.round((baseEnergy+(p.i===5 && stats.rank>=2 && roll(g,.25)?15:0))*stats.ability*((p.radiance??0)>g.step?1.5:1)));
       if (p.i === 5) burst(g, "gold", p);
     } else if (p.i === 14) {
       for (const q of g.p)
-        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5) q.h = Math.min(q.m, q.h + 22 * stats.ability);
+        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5) q.h = Math.min(q.m, q.h + 22*stats.ability * stats.ability);
     } else if (g.e.some((a) => a.h > 0 && a.y === p.y && a.x >= p.x - 0.1 && a.x <= p.x + s[5])) {
       p.shots = (p.shots ?? 0) + 1;
-      g.b.push({ x: p.x + 0.15, y: p.y, i: p.i, freeze: p.i === 1 && p.shots % 5 === 0 });
+      g.b.push({ x: p.x + 0.15, y: p.y, i: p.i, freeze: p.i === 1 && p.shots % (stats.rank>=2?3:5) === 0,boosted:(p.vigor??0)>g.step });
+      if(p.i===0&&stats.rank>=5)for(const offset of [.28,.56])g.b.push({x:p.x+.15-offset,y:p.y,i:0,extra:true,boosted:(p.vigor??0)>g.step});
     } else continue;
     p.a = t + stats.interval;
   }
   g.b = g.b.filter((b) => {
     const i = b.i;
     const stats = plantStats(g.genetics, i, seeds[i]![4], seeds[i]![6]);
+    if(b.boosted)stats.damage*=1.25;
     b.x += 0.24;
     let a: Enemy | undefined;
     for (const e of g.e)
       if (e.h > 0 && e.y === b.y && e.x >= b.x - 0.32 && e.x <= b.x + 0.18 && (!a || e.x < a.x)) a = e;
     if (!a) return b.x < 9.4;
-    const targets = i === 2 ? chain(g, a) : [a];
+    const targets = i === 2 ? chain(g, a,stats.rank) : [a];
     if ([4, 7, 19, 20, 21, 9, 11, 13].includes(i)) {
       for (const other of g.e) {
         if (other === a || other.h <= 0) continue;
         const dx = other.x - a.x,
           dy = other.y - a.y;
-        if ([9, 11, 13].includes(i) ? dy === 0 && dx >= 0 && dx < seeds[i]![5] : dx * dx + dy * dy < 1.55 ** 2)
+        if ([9, 11, 13].includes(i) ? dy === 0 && dx >= 0 && dx < seeds[i]![5] : dx * dx + dy * dy < (i===7 && stats.rank>=1?1.9:1.55) ** 2)
           targets.push(other);
         if (i === 21 && targets.length === 3) break;
       }
@@ -352,16 +351,18 @@ export function tick(g: Game) {
     if (i === 7) burst(g, "arcane", a);
     for (const [jump, e] of targets.entries()) {
       let amount = seeds[i]![7] * stats.damage;
+      if (b.extra)amount*=.4;
+      if ((e.vulnerable??0)>g.step)amount*=1.2;
       if (i === 7 && jump) amount *= 0.5;
       if (i === 2) {
         amount *= 0.7 ** jump;
         burst(g, "electric", targets[Math.max(0, jump - 1)]!, e);
-        if (shockRoll(g)) applyStatus(e.effects, g.step, "stun", 1);
+        if (roll(g,stats.rank>=1?.3:.2)) applyStatus(e.effects, g.step, "stun", 1);
       }
-      if (i === 0) applyStatus(e.effects, g.step, "burn", 4, 5);
+      if (i === 0) applyStatus(e.effects, g.step, "burn",stats.rank>=1?6:4,5*stats.damage);
       if (i === 1) {
-        applyStatus(e.effects, g.step, "slow", 5, 0.4);
-        if (b.freeze) applyStatus(e.effects, g.step, "freeze", 2);
+        applyStatus(e.effects, g.step, "slow", Math.min(8,5*stats.duration), 0.4);
+        if (b.freeze) applyStatus(e.effects, g.step, "freeze",Math.min(3,2*stats.duration));
       }
       if (e.k === 9 && i === 15) amount *= 1.35;
       if (e.k === 10 && i === 0) {
@@ -377,12 +378,14 @@ export function tick(g: Game) {
       if (e.k === 17 && i === 19) amount *= 1.4;
       if (e.k === 18 && (i === 15 || i === 7)) amount *= 1.3;
       wound(e, amount, i === 15, i === 7 || i === 19);
+      if(i===7&&stats.rank>=2)e.vulnerable=g.step+60;
       e.hit = t + 0.14;
-      if (i === 20) e.ice = t + 2 * stats.ability;
+      if (i === 20) e.ice = t + Math.min(6,2 * stats.ability);
       if ([4, 18, 21].includes(i)) e.tox = t + 4 * stats.ability;
-      if (i === 8) e.root = t + 1.3 * stats.ability;
-      if (i === 19) e.x = Math.min(9, e.x + 0.5 * stats.ability);
+      if (i === 8) e.root = Math.max(e.root,t + Math.min(2.2,1.3 * stats.ability));
+      if (i === 19) e.x = Math.min(9, e.x + Math.min(1.25,0.5 * stats.ability));
     }
+    impact(g,i,a,stats,wound,!b.extra);
     return false;
   });
   for (const e of g.e) {
@@ -408,7 +411,7 @@ export function tick(g: Game) {
         g.bossCast = { row, until: t + 1.2, skill: boss === 4 ? "Erupção" : "Impacto de raízes" };
       if (boss === 1 || boss === 9) for (const p of g.p) p.tox = t + 4 + e.phase;
       if (boss === 2 || boss === 8) for (const p of g.p) if (p.y === row) p.a += 1.5 + e.phase * 0.5;
-      if (boss === 3) for (const p of g.p) p.h -= 3 + e.phase * 2;
+      if (boss === 3) for (const p of g.p) damagePlant(p,3+e.phase*2);
       if (boss === 5 || boss === 7) {
         spawn(g, boss === 7 ? 1 : 4);
         const minion = g.e[g.e.length - 1]!;
@@ -430,8 +433,10 @@ export function tick(g: Game) {
       e.jump = false;
     } else if (p) {
       const d = enemies[e.k]!.damage;
-      p.h -= d;
-      if (p.i === 10) e.h -= d * 0.5;
+      const rank=g.genetics.rarity[p.i]??0;
+      damagePlant(p,p.i===3&&rank>=2?d*.75:d);
+      if(p.i===3&&rank>=3)wound(e,d*.35);
+      if (p.i === 10) e.h -= d * 0.5 * plantStats(g.genetics,10,310,0).factor;
     } else if (e.x <= -0.45) {
       e.x = -0.45;
       if (e.attackAt === 0) e.attackAt = t + 0.3;

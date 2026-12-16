@@ -1,5 +1,11 @@
 import React from "react";
 const paths = {
+  store: "M4 10v11h16V10M2 10l3-7h14l3 7Q20 14 17 10Q15 14 12 10Q9 14 7 10Q4 14 2 10ZM9 21v-6h6v6",
+  scroll: "M6 3h14q3 0 2 5h-4M6 3q-2 0-2 3v12H2q0 3 3 3h11q2 0 2-3V6q0-3 2-3M4 18h10q0 3 2 3M8 8h6M8 12h5",
+  gift: "M3 12v9h18v-9M2 7h20v5H2ZM12 7v14M12 7C0 7 8-4 12 7C24 7 16-4 12 7",
+  mail: "M2 5h20v14H2ZM2 5l10 9 10-9",
+  coin: "M12 2a10 10 0 1 0 .01 0M12 6l4 6-4 6-4-6Z",
+  gem: "M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21L8 9l4-6 4 6Z",
   profile: "M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M3 22v-3Q3 14 12 14T21 19v3Z",
   lab: "M8 2h8M10 2v7L3 20q0 2 2 2h14q2 0 2-2L14 9V2M7 14h10M10 18h1",
   friends: "M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2Q2 14 9 14T16 19v2H2M16 4a4 4 0 0 1 0 8M18 15q5 0 4 6h-3",
@@ -32,11 +38,31 @@ iconCheck.src = "ICONS_URL";
 export function Art({ id }: { id: number }) {
   return (
     <span
-      data-fallback={["🛒", "🗺️", "📜", "🎁", "⚗️", "🌱", "👥", "✉️", "🪙", "🧬", "💎", "⚙️"][id]}
       aria-hidden="true"
       className="game-art"
       style={{ backgroundPosition: `${((id % 4) * 100) / 3}% ${Math.floor(id / 4) * 50}%` }}
-    />
+    >
+      <Icon
+        id={
+          (
+            [
+              "store",
+              "map",
+              "scroll",
+              "gift",
+              "lab",
+              "leaf",
+              "friends",
+              "mail",
+              "coin",
+              "dna",
+              "gem",
+              "gear",
+            ] as const
+          )[id] ?? "leaf"
+        }
+      />
+    </span>
   );
 }
 export function Lobby({
@@ -66,7 +92,9 @@ export function Lobby({
   coins: number;
   crystals: number;
 }) {
-  const [motion, setMotion] = React.useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [motion, setMotion] = React.useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const [greeting, setGreeting] = React.useState(false);
   const [more, setMore] = React.useState(false);
   const dialog = React.useRef<HTMLDialogElement>(null);
@@ -155,7 +183,6 @@ export function Lobby({
           <Art id={9} />
           {dna}
         </button>
-        {!account && <button onClick={() => go("account")}>Entrar</button>}
         <button aria-label="Ajustes" onClick={() => go("settings")}>
           <Icon id="gear" />
         </button>

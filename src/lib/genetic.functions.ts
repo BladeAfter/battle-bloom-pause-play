@@ -11,14 +11,25 @@ export const getGeneticStateFn = createServerFn({ method: "GET" })
     return readGeneticState(context.supabase, context.userId);
   });
 
-export const incubateGeneticFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ amount: z.union([z.literal(1), z.literal(10)]), free: z.boolean() }))
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ data, context }) => {
-    const { data: result, error } = await context.supabase.rpc("incubate_genetic", { p_amount: data.amount, p_free: data.free });
-    if (error) throw new Error(error.message);
-    return result as unknown as IncubationResult;
-  });
+// The Lovable-generated database types predate the elemental RPC.
+type Action = "summon"|"select"|"lock"|"unlock"|"fuse";
+async function elemental(db:import("./genetic.server").Db, request:string, action:Action,ids:string[],amount=0,free=false){
+ const rpc=db.rpc.bind(db) as unknown as (name:"elemental_action",args:{p_request:string;p_action:Action;p_ids:string[];p_amount:number;p_free:boolean})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
+ const {data,error}=await rpc("elemental_action",{p_request:request,p_action:action,p_ids:ids,p_amount:amount,p_free:free});
+ if(error)throw Error(error.code==="PGRST202"?"O servidor ainda não recebeu a atualização de Ascensão Elemental.":error.message)
+ return data;
+}
+export const incubateGeneticFn=createServerFn({method:"POST"})
+.inputValidator(z.object({request:z.string().uuid(),amount:z.union([z.literal(1),z.literal(10)]),free:z.boolean()}))
+.middleware([requireSupabaseAuth])
+.handler(async({data,context})=>await elemental(context.supabase,data.request,"summon",[],data.amount,data.free) as IncubationResult);
+export const ascendFn=createServerFn({method:"POST"})
+.inputValidator(z.object({request:z.string().uuid(),action:z.enum(["select","lock","unlock","fuse"]),ids:z.array(z.string().uuid()).min(1).max(3)}))
+.middleware([requireSupabaseAuth])
+.handler(async({data,context})=>{
+ if(data.ids.length!==(data.action==="fuse"?3:1)||new Set(data.ids).size!==data.ids.length)throw Error("Seleção inválida");
+ return z.object({id:z.string().uuid()}).parse(await elemental(context.supabase,data.request,data.action,data.ids));
+});
 
 export const metamorphoseGeneticFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ collectionId: z.string().uuid() }))
@@ -79,10 +90,7 @@ export const updateGameConfigFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: allowed, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (roleError || !allowed) throw new Error("Acesso administrativo necessário");
-    if (data.key === "rarity_probabilities") {
-      const values = z.array(z.number().finite().min(0).max(100)).length(7).parse(data.value);
-      if (Math.abs(values.reduce((sum, value) => sum + value, 0) - 100) > 0.0001) throw new Error("As probabilidades devem totalizar 100%");
-    }
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("game_config").update({ value: data.value as NonNullable<Json>, updated_by: context.userId, updated_at: new Date().toISOString() }).eq("key", data.key);
     if (error) throw new Error(error.message);

@@ -31,10 +31,19 @@ const baseUpgradeSchema = z.object({
   defensePerLevel: z.number().int().min(1),
 });
 
+async function inventory(db:Db,userId:string){
+ const data:(Database["public"]["Tables"]["plant_collection"]["Row"] & {locked?:boolean;representative?:boolean})[]=[];
+ for(let start=0;;start+=500){
+ const page=await db.from("plant_collection").select("*").eq("user_id",userId).order("species").order("id").range(start,start+499);
+ if(page.error)throw new Error(page.error.message)
+ data.push(...page.data)
+ if(page.data.length<500)return {data,error:null};
+ }
+}
 export async function readGeneticState(db: Db, userId: string): Promise<GeneticState> {
   const [profileResult, plantsResult, discoveriesResult, claimsResult, configResult, adminResult] = await Promise.all([
     db.from("profiles").select("*").eq("user_id", userId).single(),
-    db.from("plant_collection").select("*").eq("user_id", userId).order("species"),
+    inventory(db,userId),
     db.from("discovery_history").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
     db.from("cultivation_claims").select("*").eq("user_id", userId).order("claimed_at", { ascending: false }).limit(10),
     db.from("game_config").select("key,value"),
@@ -75,7 +84,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       lastFreeIncubation: profile.last_free_incubation,
     },
     plants: (plantsResult.data ?? []).map((plant) => ({
-      id: plant.id,
+      id: plant.id,locked:plant.locked??false,representative:plant.representative??true,
       species: plant.species,
       rarity: plant.rarity,
       geneticStage: plant.genetic_stage,
@@ -97,6 +106,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       amount: row.amount,
       claimedAt: row.claimed_at,
     })),
+    ascensionReady:plantsResult.data.some(p=>typeof p.representative==="boolean"),
     probabilities,
     cultivationRates,
     evolutionCosts,
@@ -141,14 +151,15 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
 export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
   const [profileResult, plantsResult, configResult] = await Promise.all([
     db.from("profiles").select("highest_stage,selected_deck,base_level").eq("user_id", userId).single(),
-    db.from("plant_collection").select("species,rarity,genetic_stage,bioimplant").eq("user_id", userId),
+    inventory(db,userId),
     db.from("game_config").select("key,value").eq("key", "difficulty").single(),
   ]);
   if (profileResult.error || plantsResult.error || configResult.error) throw new Error("Não foi possível validar a formação");
-  const owned = new Map((plantsResult.data ?? []).map((plant) => [plant.species, plant]));
+  const roster=plantsResult.data.filter(p=>p.representative!==false);
+  const owned = new Map(roster.map((plant) => [plant.species, plant]));
   if (deck.some((species) => !owned.has(species))) throw new Error("A equipe contém espécies não descobertas");
   const genetics: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
-  for (const plant of plantsResult.data ?? []) {
+  for (const plant of roster) {
     genetics.growth[plant.species] = plant.genetic_stage;
     genetics.rarity[plant.species] = plant.rarity;
     genetics.implant[plant.species] = plant.bioimplant;

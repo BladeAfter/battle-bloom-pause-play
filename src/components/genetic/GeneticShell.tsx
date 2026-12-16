@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { Link } from "@tanstack/react-router";
 import type { GeneticState } from "@/lib/genetic";
 import lobbyArt from "@/assets/mutant-premium-world.webp.asset.json";
 import { PlantPortrait } from "./PlantPortrait";
 
 const avatarSpecies = { brasa: 0, geada: 1, raio: 2, nova: 7 };
 const navigation = [
-  { to: "/incubacao", label: "Incubação" },
+  { to: "/incubacao", label: "Invocação" },
   { to: "/colecao", label: "Coleção" },
   { to: "/metamorfose", label: "Metamorfose" },
   { to: "/cultivo", label: "Cultivo" },
@@ -19,14 +17,6 @@ const navigation = [
 ] as const;
 
 export function GeneticShell({ state, active, children }: { state: GeneticState; active: string; children: ReactNode }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  async function signOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    await navigate({ to: "/auth", replace: true });
-  }
   const profile = state.profile;
   const avatar = avatarSpecies[profile.avatar as keyof typeof avatarSpecies] ?? 0;
   return (
@@ -46,7 +36,7 @@ export function GeneticShell({ state, active, children }: { state: GeneticState;
       <nav className="lab-navigation" aria-label="Laboratório genético">
         {navigation.map((item) => <Link key={item.to} to={item.to} className={active === item.label ? "active" : ""}>{item.label}</Link>)}
         {state.isAdmin && <Link to="/admin" className={active === "Admin" ? "active" : ""}>Admin</Link>}
-        <button onClick={signOut}>Sair</button>
+        <Link to="/">Jardim</Link>
       </nav>
       <div className="lab-content">{children}</div>
       <footer className="lab-footer"><span>Ciclo genético</span> Incubar → fortalecer → defender → derrotar Alfa → cultivar</footer>
