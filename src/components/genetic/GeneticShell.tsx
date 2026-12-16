@@ -12,6 +12,7 @@ const navigation = [
   { to: "/colecao", label: "Coleção" },
   { to: "/metamorfose", label: "Metamorfose" },
   { to: "/cultivo", label: "Cultivo" },
+  { to: "/base", label: "Base" },
   { to: "/loja", label: "Loja" },
   { to: "/missoes", label: "Missões" },
   { to: "/ranking", label: "Ranking" },

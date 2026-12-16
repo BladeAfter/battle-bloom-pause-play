@@ -7,13 +7,16 @@ import {
   spawn,
   wound,
   enemyKind,
+  damageBase,
 } from "./game.ts";
+import { baseStats, enemyBaseDamage } from "./base.ts";
 import assert from "node:assert/strict";
 import { getStageConfig, alphaNames } from "./stages.ts";
 import { plantStats, emptyGenetics } from "./genetics.ts";
 let g = start();
 for (let i = 0; i < 5000; i++) tick(g);
-assert.equal(g.end, "Núcleo perdido");
+assert.equal(g.end, "Base destruída");
+assert.equal(g.base.hp, 0);
 g = start();
 act(g, 19, 0, 0);
 act(g, 1, 9, 0);
@@ -101,6 +104,49 @@ const beforePhase = g.e.length;
 tick(g);
 assert.equal(e.phase, 1);
 assert.ok(g.e.length >= beforePhase + 2);
+
+assert.deepEqual(baseStats(1), { level: 1, maxHp: 1000, resistance: 0, defense: 8 });
+assert.equal(baseStats(2).maxHp, 1250);
+assert.equal(baseStats(2).resistance, 0.03);
+assert.equal(baseStats(2).defense, 14);
+assert.ok(enemyBaseDamage(enemyKind(9, 10, 9), true) > 0);
+
+g = start();
+g.n = count(g);
+spawn(g, 0, 0);
+e = g.e[0]!;
+e.x = -0.45;
+e.y = 0;
+for (let i = 0; i < 7; i++) tick(g);
+assert.equal(g.e.length, 1);
+assert.ok(g.base.hp < 1000);
+const afterFirstStrike = g.base.hp;
+for (let i = 0; i < 10; i++) tick(g);
+assert.equal(g.base.hp, afterFirstStrike);
+
+g = start();
+g.n = count(g);
+spawn(g, 0, 0);
+spawn(g, 0, 1);
+for (const attacker of g.e) attacker.x = -0.45;
+for (let i = 0; i < 7; i++) tick(g);
+assert.equal(g.e.length, 2);
+assert.equal(g.base.hp, 950);
+
+g = start(undefined, 0, emptyGenetics(), undefined, 2);
+assert.equal(damageBase(g, 100), 97);
+assert.equal(g.base.hp, 1153);
+damageBase(g, 10000);
+assert.equal(g.base.hp, 0);
+assert.equal(g.end, "Base destruída");
+
+g = start();
+g.n = count(g);
+spawn(g, 0, 0);
+e = g.e[0]!;
+e.x = -0.45;
+for (let i = 0; i < 20; i++) tick(g);
+assert.ok(e.h < e.m);
 
 for (let level = 0; level < 3; level++) {
   g = start(undefined, level);

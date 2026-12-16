@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedBaseRouteImport } from './routes/_authenticated/base'
 import { Route as AuthenticatedColecaoRouteImport } from './routes/_authenticated/colecao'
 import { Route as AuthenticatedCultivoRouteImport } from './routes/_authenticated/cultivo'
 import { Route as AuthenticatedIncubacaoRouteImport } from './routes/_authenticated/incubacao'
@@ -45,6 +46,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBaseRoute = AuthenticatedBaseRouteImport.update({
+  id: '/base',
+  path: '/base',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedColecaoRoute = AuthenticatedColecaoRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/base': typeof AuthenticatedBaseRoute
   '/colecao': typeof AuthenticatedColecaoRoute
   '/cultivo': typeof AuthenticatedCultivoRoute
   '/incubacao': typeof AuthenticatedIncubacaoRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/base': typeof AuthenticatedBaseRoute
   '/colecao': typeof AuthenticatedColecaoRoute
   '/cultivo': typeof AuthenticatedCultivoRoute
   '/incubacao': typeof AuthenticatedIncubacaoRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/base': typeof AuthenticatedBaseRoute
   '/_authenticated/colecao': typeof AuthenticatedColecaoRoute
   '/_authenticated/cultivo': typeof AuthenticatedCultivoRoute
   '/_authenticated/incubacao': typeof AuthenticatedIncubacaoRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/base'
     | '/colecao'
     | '/cultivo'
     | '/incubacao'
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/base'
     | '/colecao'
     | '/cultivo'
     | '/incubacao'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/base'
     | '/_authenticated/colecao'
     | '/_authenticated/cultivo'
     | '/_authenticated/incubacao'
@@ -221,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/base': {
+      id: '/_authenticated/base'
+      path: '/base'
+      fullPath: '/base'
+      preLoaderRoute: typeof AuthenticatedBaseRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/colecao': {
@@ -284,6 +303,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedBaseRoute: typeof AuthenticatedBaseRoute
   AuthenticatedColecaoRoute: typeof AuthenticatedColecaoRoute
   AuthenticatedCultivoRoute: typeof AuthenticatedCultivoRoute
   AuthenticatedIncubacaoRoute: typeof AuthenticatedIncubacaoRoute
@@ -296,6 +316,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedBaseRoute: AuthenticatedBaseRoute,
   AuthenticatedColecaoRoute: AuthenticatedColecaoRoute,
   AuthenticatedCultivoRoute: AuthenticatedCultivoRoute,
   AuthenticatedIncubacaoRoute: AuthenticatedIncubacaoRoute,

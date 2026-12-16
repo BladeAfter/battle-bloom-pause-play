@@ -712,6 +712,11 @@ export function garden() {
     sx = Math.min(w / 11.61, h / 6.32);
     sy = Math.min(h / 7.87, sx * 1.16);
     center = h * (h > w * 1.36 ? 0.419 : 0.481);
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--base-left", `${w / 2 - 5.8 * sx}px`);
+    rootStyle.setProperty("--base-top", `${center - 3.77 * sy}px`);
+    rootStyle.setProperty("--base-width", `${1.34 * sx}px`);
+    rootStyle.setProperty("--base-height", `${4.45 * sy}px`);
     let ratio = Math.min(devicePixelRatio, [0.85, 1.25, 1.6, 2][q]);
     if (
       canvas.width !== Math.floor(w * ratio) ||
@@ -778,6 +783,26 @@ export function garden() {
       if (g.config.environment === 2 || g.config.environment === 8 || g.config.environment === 9)
         f(environmentColor, ex - 0.09, ey + height * 1.8, ez + 0.1, 0.045, 0.045, 0.045, 0, 4);
     }
+    const baseRatio = g.base.hp / g.base.maxHp;
+    const fortification = Math.min(6, g.base.level);
+    for (let j = 0; j < fortification; j++) {
+      const y = (1.8 - j * 0.68) * v;
+      f(g.base.level >= 3 ? "#b8c9a0" : "#9a6a36", -4.93, y, 0.45, 0.07, 0.28 * u, 0.06, j % 2 ? 0.08 : -0.08, 2);
+      f(g.base.level >= 5 ? "#d8ef77" : "#dfbd68", -4.93, y + 0.24 * u, 0.49, 0.09, 0.045, 0.07, 0, 2);
+    }
+    if (g.base.hit > g.t)
+      for (let j = 0; j < 12; j++) {
+        const a = j * 2.4;
+        f(j % 2 ? "#ffcb68" : "#fff1ad", -4.75 + sin(a) * 0.25, cos(a) * 0.38, 1.1, 0.035, 0.12, 0.025, a, 1);
+      }
+    if (g.base.pulse > g.t)
+      for (let j = 0; j < 9; j++)
+        f("#c9f06b", -4.82 + j * 0.055, -0.2 + sin(j * 2.1) * 0.4, 1.15, 0.035, 0.16, 0.03, -1.1 + j * 0.2, 1);
+    if (baseRatio <= 0.25)
+      for (let j = 0; j < 5; j++) {
+        const drift = (t * 0.22 + j * 0.17) % 1;
+        f(j % 2 ? "#3c453d" : "#596057", -5.15 + sin(j * 4.2) * 0.18, 1.2 + drift * 1.4, 0.2, (0.09 + drift * 0.13) * u, (0.08 + drift * 0.12) * u, 0.07, j, 4);
+      }
     if (g.bossCast)
       for (let j = 0; j < 9; j++)
         f(
@@ -816,7 +841,7 @@ export function garden() {
         a = u * (e.k >= 9 ? 1.28 : e.k === 5 ? 1.43 : 1);
       shadow(x, y, z, a);
       const visual = { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t };
-      const biting = g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56);
+      const biting = e.strike > g.t || g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56);
       if (e.k >= 9) aberration(visual, x, y, z, t, a, biting);
       else infected(visual, x, y, z, t, a, biting);
       hp(x, y - 0.065 * u, z, e.h / e.m, "#ff5832");

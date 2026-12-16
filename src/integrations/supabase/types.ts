@@ -196,6 +196,7 @@ export type Database = {
         Row: {
           alpha_cores: number
           avatar: string
+          base_level: number
           bioenergia: number
           bioimplants: number
           biomoedas: number
@@ -217,6 +218,7 @@ export type Database = {
         Insert: {
           alpha_cores?: number
           avatar?: string
+          base_level?: number
           bioenergia?: number
           bioimplants?: number
           biomoedas?: number
@@ -237,6 +239,7 @@ export type Database = {
         Update: {
           alpha_cores?: number
           avatar?: string
+          base_level?: number
           bioenergia?: number
           bioimplants?: number
           biomoedas?: number
@@ -352,6 +355,7 @@ export type Database = {
         Args: { p_avatar: string; p_nickname: string }
         Returns: Json
       }
+      upgrade_base: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

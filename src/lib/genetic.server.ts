@@ -23,6 +23,13 @@ const storePricesSchema = z.object({
   seed_pack_crystal: z.number().int().min(0),
   bioimplant: z.number().int().min(0),
 });
+const baseUpgradeSchema = z.object({
+  biomoedas: z.number().int().min(0),
+  alphaCores: z.number().int().min(0),
+  hpPerLevel: z.number().int().min(1),
+  resistancePerLevel: z.number().min(0).max(0.45),
+  defensePerLevel: z.number().int().min(1),
+});
 
 export async function readGeneticState(db: Db, userId: string): Promise<GeneticState> {
   const [profileResult, plantsResult, discoveriesResult, claimsResult, configResult, adminResult] = await Promise.all([
@@ -43,6 +50,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
   const evolutionCosts = costsSchema.parse(config.get("evolution_costs"));
   const difficulty = difficultySchema.parse(config.get("difficulty"));
   const storePrices = storePricesSchema.parse(config.get("store_prices"));
+  const baseUpgrade = baseUpgradeSchema.parse(config.get("base_upgrade"));
   const bossIndex = profile.last_boss >= 10 ? Math.min(9, Math.floor(profile.last_boss / 10) - 1) : -1;
   const rate = bossIndex >= 0 ? (cultivationRates[bossIndex] ?? 0) : 0;
   const now = Date.now();
@@ -61,6 +69,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       bioimplants: profile.bioimplants,
       highestStage: profile.highest_stage,
       lastBoss: profile.last_boss,
+      baseLevel: profile.base_level,
       selectedDeck: profile.selected_deck,
       pity: profile.pity,
       lastFreeIncubation: profile.last_free_incubation,
@@ -93,15 +102,16 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
     evolutionCosts,
     difficulty,
     storePrices,
+    baseUpgrade,
     cultivation: { rate, pending: Math.floor(rate * hours), hours, remainingHours: Math.max(0, 8 - hours) },
     isAdmin: Boolean(adminResult.data),
     serverTime: new Date(now).toISOString(),
   };
 }
 
-export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, rules: { healthPerStage: number; baseEnemies: number }) {
+export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, rules: { healthPerStage: number; baseEnemies: number }, baseLevel = 1) {
   const valid = victoryInputSchema.parse(input);
-  const game = start(valid.deck, valid.stage, genetics, rules);
+  const game = start(valid.deck, valid.stage, genetics, rules, baseLevel);
   let cursor = 0;
   let previousTick = -1;
   let previousSeq = -1;
@@ -122,7 +132,7 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
     tick(game);
   }
   if (cursor !== valid.actions.length) throw new Error("Existem ações depois do encerramento");
-  if (game.end !== "Jardim protegido" || game.core <= 0 || game.n !== count(game)) {
+  if (game.end !== "Jardim protegido" || game.base.hp <= 0 || game.n !== count(game)) {
     throw new Error("O replay não comprova uma vitória");
   }
   return { stage: valid.stage, actions: valid.actions.length, ticks: game.step, kills: game.kills };
@@ -130,7 +140,7 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
 
 export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
   const [profileResult, plantsResult, configResult] = await Promise.all([
-    db.from("profiles").select("highest_stage,selected_deck").eq("user_id", userId).single(),
+    db.from("profiles").select("highest_stage,selected_deck,base_level").eq("user_id", userId).single(),
     db.from("plant_collection").select("species,rarity,genetic_stage,bioimplant").eq("user_id", userId),
     db.from("game_config").select("key,value").eq("key", "difficulty").single(),
   ]);
@@ -145,6 +155,7 @@ export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
   }
   return {
     highestStage: profileResult.data.highest_stage,
+    baseLevel: profileResult.data.base_level,
     genetics,
     rules: difficultySchema.parse(configResult.data.value),
   };

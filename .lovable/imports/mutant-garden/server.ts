@@ -138,7 +138,7 @@ new WebSocketServer({ server, maxPayload: 8192 }).on(
           for (let p of pair) p.socket.send(JSON.stringify(g));
           if (g.end) {
             clearInterval(timer);
-            if (g.core > 0 && db && token)
+            if (g.base.hp > 0 && db && token)
               db.query(
                 "insert into harvest(player,wins) values($1,1),($2,1) on conflict(player) do update set wins=harvest.wins+1",
                 pair.map((p) => p.id),

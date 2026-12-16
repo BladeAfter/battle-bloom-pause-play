@@ -1,5 +1,6 @@
 import { getStageConfig, type StageRules } from "./stages.ts";
 import { emptyGenetics, plantStats, type GeneticSnapshot } from "./genetics.ts";
+import { baseStats, BASE_DEFENSE_INTERVAL, enemyBaseDamage, enemyBaseInterval } from "./base.ts";
 
 export const seeds: [
   string,
@@ -112,7 +113,9 @@ export function start(
   stage = 0,
   genetics: GeneticSnapshot = emptyGenetics(),
   rules?: StageRules,
+  baseLevel = 1,
 ) {
+  const baseState = baseStats(baseLevel);
   return {
     deck: [...deck],
     stage,
@@ -121,7 +124,7 @@ export function start(
     t: 0,
     step: 0,
     power: 220,
-    core: 3,
+    base: { ...baseState, hp: baseState.maxHp, hit: 0, pulse: 0, defenseAt: 1, collapsedAt: 0 },
     cd: seeds.map(() => 0),
     pulse: 0,
     pulseRow: -1,
@@ -148,6 +151,8 @@ export function start(
       shieldMax: number;
       ability: number;
       phase: number;
+      attackAt: number;
+      strike: number;
     }[],
     b: [] as { x: number; y: number; i: number }[],
   };
@@ -222,6 +227,8 @@ export function spawn(g: Game, k: number, n = g.n) {
     shieldMax: shield,
     ability: g.t + 5,
     phase: 0,
+    attackAt: 0,
+    strike: 0,
   });
   if (kind >= 9) g.bossIntro = g.t + 2.5;
 }
@@ -233,6 +240,17 @@ export function wound(e: Game["e"][number], amount: number, acid = false) {
   if (amount <= 0) return;
   if (e.h < e.m * 0.55) e.armor = false;
   e.h -= amount * (e.armor ? 0.55 : 1);
+}
+export function damageBase(g: Game, rawDamage: number) {
+  if (g.end || g.base.hp <= 0 || !Number.isFinite(rawDamage) || rawDamage <= 0) return 0;
+  const damage = Math.max(1, Math.round(rawDamage * (1 - g.base.resistance)));
+  g.base.hp = Math.max(0, g.base.hp - damage);
+  g.base.hit = g.t + 0.3;
+  if (g.base.hp === 0) {
+    g.base.collapsedAt = g.t;
+    g.end = "Base destruída";
+  }
+  return damage;
 }
 export function tick(g: Game) {
   if (g.end) return;
@@ -369,6 +387,14 @@ export function tick(g: Game) {
       const d = enemies[e.k]!.damage;
       p.h -= d;
       if (p.i === 10) e.h -= d * 0.5;
+    } else if (e.x <= -0.45) {
+      e.x = -0.45;
+      if (e.attackAt === 0) e.attackAt = t + 0.3;
+      if (t >= e.attackAt) {
+        damageBase(g, enemyBaseDamage(enemies[e.k]!.damage, e.k >= 9, e.phase > 0));
+        e.strike = t + 0.38;
+        e.attackAt = t + enemyBaseInterval(e.k);
+      }
     } else if (e.k < 9 || g.bossIntro <= t) {
       e.x -= enemies[e.k]!.speed * (e.phase ? 1.25 : 1) * 0.05 * (e.ice > t ? 0.4 : 1);
     }
@@ -376,6 +402,15 @@ export function tick(g: Game) {
       for (const q of g.e)
         if (q !== e && q.h > 0 && Math.hypot(q.x - e.x, q.y - e.y) < 1.6)
           q.h = Math.min(q.m, q.h + 0.32);
+  }
+  if (!g.end && t >= g.base.defenseAt) {
+    const target = g.e.filter((e) => e.h > 0 && e.x <= -0.45).sort((a, b) => b.h - a.h)[0];
+    if (target) {
+      wound(target, g.base.defense);
+      target.hit = t + 0.2;
+      g.base.pulse = t + 0.35;
+      g.base.defenseAt = t + BASE_DEFENSE_INTERVAL;
+    }
   }
   g.p = g.p.filter((p) => p.h > 0);
   g.e = g.e.filter((e) => {
@@ -385,12 +420,7 @@ export function tick(g: Game) {
       if (e.k >= 9) g.bossDefeated = enemies[e.k]!.name;
       return false;
     }
-    if (e.x < -0.65) {
-      g.core -= e.k === 5 || e.k >= 9 ? 3 : 1;
-      return false;
-    }
     return true;
   });
-  if (g.core <= 0) g.end = "Núcleo perdido";
-  else if (!g.e.length && g.n === count(g)) g.end = "Jardim protegido";
+  if (!g.end && !g.e.length && g.n === count(g)) g.end = "Jardim protegido";
 }

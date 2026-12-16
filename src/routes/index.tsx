@@ -42,7 +42,7 @@ function Index() {
           await queryClient.invalidateQueries({ queryKey: ["genetic-leaderboard"] });
           return result;
         },
-        go: (path: "/auth" | "/incubacao" | "/colecao" | "/metamorfose" | "/cultivo") => navigate({ to: path }),
+        go: (path: "/auth" | "/incubacao" | "/colecao" | "/metamorfose" | "/cultivo" | "/base") => navigate({ to: path }),
       },
     });
     target.dispatchEvent(new Event("mutant-cloud-ready"));

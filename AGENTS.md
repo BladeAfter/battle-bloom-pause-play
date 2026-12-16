@@ -37,3 +37,4 @@ use the editor.
 - On localhost only, `/mutant-garden.html?debug` exposes `window.__game.state`, `spawn(kind, x, y)` and `sim(seconds)` for deterministic browser checks of the imported game.
 - Keep online room controls unavailable until a compatible authenticated game server is configured; the imported Node WebSocket server must not run as a public unauthenticated test service.
 - Keep account-facing genetic screens in `src/components/genetic` and server mutations in `src/lib/genetic.functions.ts`; every resource change must call its privileged SQL operation so client-supplied balances are never trusted.
+- Keep base HP, resistance and automatic-defense calculations in `base.ts`; pass the saved base level into both the standalone battle and server replay so verified matches use identical rules.

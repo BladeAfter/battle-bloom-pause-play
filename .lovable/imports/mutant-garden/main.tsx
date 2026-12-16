@@ -21,7 +21,7 @@ import { garden, colors } from "./garden.ts";
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
-  profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number };
+  profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
   plants: { species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
@@ -29,7 +29,8 @@ type CloudBridge = { getState: () => Promise<CloudAccount | null>; recordVictory
 let account: CloudAccount | null = null,
   matchId = crypto.randomUUID(),
   recordedActions: { tick: number; seq: number; i: number; x: number; y: number }[] = [],
-  victoryState = "";
+  victoryState = "",
+  defeatUntil = 0;
 const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
 function battleGenetics(): GeneticSnapshot {
   const snapshot: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
@@ -40,7 +41,7 @@ function battleGenetics(): GeneticSnapshot {
   }
   return snapshot;
 }
-const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty);
+const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty, account?.profile.baseLevel ?? 1);
 async function syncCloud() {
   try {
     account = (await cloud()?.getState()) ?? null;
@@ -133,6 +134,7 @@ function home() {
   invite = "";
   g = newBattle();
   speed = 1;
+  defeatUntil = 0;
   sel = saved.deck[0];
 }
 function play() {
@@ -232,7 +234,7 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
-  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/incubacao" };
+  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/incubacao", base: "/base" };
   if (paths[v] && cloud()) {
     cloud()!.go(account ? paths[v]! : "/auth");
     return;
@@ -447,6 +449,9 @@ function UI() {
       Math.min(8, Math.floor((Date.now() - saved.last) / 3600000)),
     );
   const boss = g.e.find((enemy) => enemy.k >= 9);
+  const baseRatio = Math.max(0, g.base.hp / g.base.maxHp);
+  const baseCondition = baseRatio <= 0 ? "destroyed" : baseRatio <= .25 ? "critical" : baseRatio <= .5 ? "damaged" : baseRatio <= .75 ? "worn" : "intact";
+  const battleVisible = playing && (!g.end || performance.now() < defeatUntil);
   return (
     <>
       {[
@@ -483,8 +488,16 @@ function UI() {
           "store", "missions", "events", "invites",
         ].includes(mode) ? (
         <Panels key={mode} income={income} />
-      ) : playing && !g.end ? (
+      ) : battleVisible ? (
         <>
+          <div className={`base-visual ${baseCondition}`} aria-hidden="true">
+            <svg viewBox="0 0 120 330"><path className="base-cracks" d="M31 28l16 24-13 18 22 20M80 110L62 139l15 22-22 34M29 188l19 16-11 30 23 18"/><path className="base-boards" d="M9 166l75 42M82 164L12 213"/><g className="base-ruins"><path d="M0 303L18 229l24 18 19-75 23 59 27-20 9 92z"/><path d="M5 322l24-43 22 22 20-39 39 60z"/></g></svg>
+            <div className="base-smoke"><i/><i/><i/></div>
+          </div>
+          <div className={`base-health ${baseCondition} ${g.base.hit > g.t ? "hit" : ""}`} role="progressbar" aria-label="Vida da base" aria-valuemin={0} aria-valuemax={g.base.maxHp} aria-valuenow={Math.ceil(g.base.hp)}>
+            <div><span>Base <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString("pt-BR")} / {g.base.maxHp.toLocaleString("pt-BR")} HP</b></div>
+            <div className="base-track"><i style={{ width: `${baseRatio * 100}%` }} /></div>
+          </div>
           <div className="scout">
             <small>{stageName(g.stage)}</small>
             <div>
@@ -508,7 +521,6 @@ function UI() {
           <div className="top">
             <progress max={count(g)} value={g.n} />
             <b>Energia {Math.floor(g.power)}</b>
-            <span>Núcleo {g.core}/3</span>
             <span>
               Onda {Math.min(5, 1 + Math.floor((g.n * 5) / count(g)))}/5
             </span>
@@ -557,7 +569,7 @@ function UI() {
           </footer>
         </>
       ) : (
-        <section>
+        <section className={g.end === "Base destruída" ? "defeat-screen" : ""}>
           <article>
             {lab ? (
               <>
@@ -662,8 +674,8 @@ function UI() {
                 </h2>
                 {g.end ? (
                   <p>
-                    {g.kills} infectados eliminados{" "}
-                    {g.core > 0 && !duoMatch && !account ? " • +2 DNA" : ""}
+                    {g.end === "Base destruída" ? <>Fase alcançada: <b>{g.stage + 1}</b> · {g.kills} infectados eliminados · {Math.floor(g.t / 60)}:{String(Math.floor(g.t % 60)).padStart(2, "0")} em batalha</> : <>{g.kills} infectados eliminados{" "}</>}
+                    {g.base.hp > 0 && !duoMatch && !account ? " • +2 DNA" : ""}
                     {victoryState && <span className="victory-verification">{victoryState}</span>}
                   </p>
                 ) : (
@@ -694,9 +706,11 @@ function UI() {
                     Continuar
                   </button>
                 )}
+                {g.end === "Base destruída" && <button onClick={() => go("lab")}>Melhorar plantas</button>}
+                {g.end === "Base destruída" && account && <button onClick={() => go("base")}>Melhorar base</button>}
                 {g.end && !duoMatch && (
                   <button className="go" onClick={play}>
-                    Rejogar
+                    {g.end === "Base destruída" ? "Tentar novamente" : "Rejogar"}
                   </button>
                 )}
               </>
@@ -729,7 +743,8 @@ function frame(t: number) {
       else if (b < g.b.length) tone(770);
       acc -= 50;
     }
-    if (g.end && g.core > 0) {
+    if (g.end && g.base.hp <= 0 && !defeatUntil) defeatUntil = performance.now() + 1400;
+    if (g.end && g.base.hp > 0) {
       saved.stage = -1;
       if (account && cloud() && !victoryState) {
         victoryState = "Verificando vitória no servidor…";

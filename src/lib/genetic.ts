@@ -15,6 +15,7 @@ export type GeneticProfile = {
   bioimplants: number;
   highestStage: number;
   lastBoss: number;
+  baseLevel: number;
   selectedDeck: number[];
   pity: number;
   lastFreeIncubation: string | null;
@@ -46,6 +47,7 @@ export type GeneticState = {
   evolutionCosts: { dna: number[]; bioenergy: number[]; cores: number[] };
   difficulty: { healthPerStage: number; baseEnemies: number };
   storePrices: { genetic_seed: number; bioenergy_100: number; seed_pack_crystal: number; bioimplant: number };
+  baseUpgrade: { biomoedas: number; alphaCores: number; hpPerLevel: number; resistancePerLevel: number; defensePerLevel: number };
   cultivation: { rate: number; pending: number; hours: number; remainingHours: number };
   isAdmin: boolean;
   serverTime: string;

@@ -63,7 +63,7 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
     const { loadBattleRules, replayVictory } = await import("./genetic.server");
     const battle = await loadBattleRules(context.supabase, context.userId, data.deck);
     if (data.stage > battle.highestStage) throw new Error("Esta fase ainda está bloqueada");
-    replayVictory(data, battle.genetics, battle.rules);
+    replayVictory(data, battle.genetics, battle.rules, battle.baseLevel);
     const { data: result, error } = await context.supabase.rpc("record_verified_victory", {
       p_match_id: data.matchId,
       p_stage: data.stage,
@@ -104,6 +104,14 @@ export const equipBioimplantFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
     const { data: result, error } = await context.supabase.rpc("equip_bioimplant", { p_collection_id: data.collectionId });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const upgradeBaseFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: result, error } = await context.supabase.rpc("upgrade_base");
     if (error) throw new Error(error.message);
     return result;
   });
