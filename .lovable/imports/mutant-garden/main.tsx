@@ -451,6 +451,7 @@ function UI() {
   const boss = g.e.find((enemy) => enemy.k >= 9);
   const baseRatio = Math.max(0, g.base.hp / g.base.maxHp);
   const baseCondition = baseRatio <= 0 ? "destroyed" : baseRatio <= .25 ? "critical" : baseRatio <= .5 ? "damaged" : baseRatio <= .75 ? "worn" : "intact";
+  if (g.end === "Base destruída" && !defeatUntil) defeatUntil = performance.now() + 1400;
   const battleVisible = playing && (!g.end || performance.now() < defeatUntil);
   return (
     <>

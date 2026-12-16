@@ -11,10 +11,10 @@
 - [x] Implementar Metamorfose e Cultivo Automático com cálculo no servidor, limite de oito horas e resgates protegidos.
 - [x] Criar telas premium de coleção, incubação, evolução, cultivo e administração, integradas ao menu e à batalha.
 - [x] Verificar vitórias por replay e testar regras de economia e acesso público no navegador.
-- [ ] Substituir o núcleo por base de 1.000 HP, ataques inimigos periódicos, defesa automática e derrota por destruição.
-- [ ] Adicionar danos visuais progressivos, impactos, animação de colapso e tela premium de derrota.
-- [ ] Criar melhorias de base salvas na conta, com custo em recursos e atributos aplicados à batalha e ao replay.
-- [ ] Testar dano, múltiplos atacantes, upgrades, derrota, vitórias e apresentação em desktop e celular.
+- [x] Substituir o núcleo por base de 1.000 HP, ataques inimigos periódicos, defesa automática e derrota por destruição.
+- [x] Adicionar danos visuais progressivos, impactos, animação de colapso e tela premium de derrota.
+- [x] Criar melhorias de base salvas na conta, com custo em recursos e atributos aplicados à batalha e ao replay.
+- [x] Testar dano, múltiplos atacantes, upgrades, derrota, vitórias e apresentação em desktop e celular.
 - [ ] Validar compras, incubação, evolução e resgate em uma sessão real; aguarda uma conta confirmada para o teste completo.
 - [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
