@@ -1,4 +1,5 @@
 # Reformulação de Mutant Garden
+- [x] Restringir as configurações visíveis aos jogadores e confirmar a correção com nova verificação de segurança.
 - [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
 - [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.
 - [x] Ajustar defesa frontal, pontos fracos laterais/Ácido e resistência sem alterar os outros inimigos.
