@@ -269,6 +269,7 @@ export function renderRiotPolice(
 }
 
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // The feet stay on the lane while the torso leans into each shield bash.
 export function guards(scene: T.Scene) {
@@ -276,7 +277,16 @@ export function guards(scene: T.Scene) {
   sheet.colorSpace = T.SRGBColorSpace;
   const walkers = new T.TextureLoader().load("./bloom/walkers.webp");
   walkers.colorSpace = T.SRGBColorSpace;
-  const geometry = new T.PlaneGeometry(1, 1, 20, 22);
+  // Separate the boots at the center seam so they can pass without stretching one another.
+  const geometry = mergeGeometries(
+    [-1, 1].map((side) => {
+      const half = new T.PlaneGeometry(0.5, 1, 12, 28).translate(side * 0.25, 0, 0);
+      const uv = half.getAttribute("uv");
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (side > 0 ? 0.5 : 0));
+      half.setAttribute("leg", new T.BufferAttribute(new Float32Array(uv.count).fill(side), 1));
+      return half;
+    }),
+  );
   function create() {
     const material = new T.ShaderMaterial({
       transparent: true,
@@ -288,6 +298,7 @@ export function guards(scene: T.Scene) {
         light: { value: 0 },
       },
       vertexShader: `
+ attribute float leg;
  uniform float tile;
  uniform vec4 motion;
  varying vec2 coord;
@@ -295,17 +306,17 @@ export function guards(scene: T.Scene) {
  coord=uv;
  vec3 p=position;
  p.y+=.5;
- float legs=1.-smoothstep(.05,.39,uv.y);
- float side=smoothstep(.32,.64,uv.x)*2.-1.;
- if(tile>=6.){
-   float reach=1.-smoothstep(.08,.32,uv.x);
-   p.y+=reach*.035*motion.x;
-   p.x-=reach*.045*motion.w;
-   p.x+=smoothstep(.45,.85,uv.y)*motion.y*.018;
-   if(tile==9.)p.y+=.085*abs(motion.y);
- }
- p.x+=legs*side*motion.x*.043;
- p.y+=legs*max(0.,side*motion.y)*.054+.026*abs(motion.x)*uv.y;
+ float boot=1.-smoothstep(.105,.32,uv.y);
+ float lift=max(0.,leg*motion.y);
+ float stride=tile>=6.?.09:.053;
+ p.x-=leg*boot*stride*(.92+motion.x);
+ p.y+=boot*lift*lift*.051;
+ // Bend the knee on recovery. Keep both the pelvis and the planted sole level.
+ p.x-=lift*.032*smoothstep(.09,.19,uv.y)*(1.-smoothstep(.19,.33,uv.y));
+ float reach=(1.-smoothstep(.08,.3,uv.x))*smoothstep(.32,.43,uv.y);
+ p.y+=reach*.019*motion.y;
+ p.x+=reach*(.038*motion.x-.045*motion.w);
+ p.x+=smoothstep(.45,.85,uv.y)*motion.y*.009;
  p.x+=uv.y*(.06*motion.z-.12*motion.w);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
@@ -365,9 +376,12 @@ export function guards(scene: T.Scene) {
       u.sheet!.value = atlas;
       u.tile!.value = tile;
       u.tone!.value.copy(tone).multiplyScalar(1 - fall * 0.55);
-      const speed = tile === 7 ? 10 : tile === 9 ? 8 : tile === 11 ? 7 : 5;
-      const pace = time * speed + z + (tile >= 6 ? x * 1.7 : 0);
-      u.motion!.value.set(sin(pace), cos(pace), min(1, max(0, hit * 7)), attack);
+      // Distance drives the stance, including slows, stops and pauses.
+      const stride = tile >= 6 ? 0.09 : 0.053;
+      const cycle = -x / (4 * stride * size * 0.99) + z;
+      const phase = cycle - Math.floor(cycle);
+      const travel = 1 - 4 * abs(phase - 0.5);
+      u.motion!.value.set(travel, sin(phase * 2 * Math.PI), min(1, max(0, hit * 7)), attack);
       u.light!.value = 0.5 + 0.5 * sin(time * 14);
       return true;
     },

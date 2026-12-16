@@ -686,7 +686,6 @@ export function garden() {
         y = (1.6 - e.y) * v,
         z = e.y * 1.65 + 0.16,
         a = u * (e.k >= 9 ? 1.28 : e.k === 5 ? 1.43 : 1);
-      shadow(x, y, z, a);
       const {freeze,stun}=e.effects;
       vfx.enemy(e,x,y,z,a,g);
       const visual = { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t };
