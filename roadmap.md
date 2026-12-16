@@ -1,4 +1,8 @@
 # Reformulação de Mutant Garden
+- [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
+- [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.
+- [x] Ajustar defesa frontal, pontos fracos laterais/Ácido e resistência sem alterar os outros inimigos.
+- [x] Testar regras, escudo quebrando, derrota, batalha e leitura visual no celular.
 - [x] Criar anatomias e animações exclusivas para as 22 espécies, incluindo estruturas reais de evolução e raridade.
 - [x] Gerar e validar modelos GLB com esqueleto e clips individuais, mantendo a batalha eficiente.
 - [x] Integrar novos retratos, visualizador 3D interativo e descobertas à coleção e à Incubação Genética.

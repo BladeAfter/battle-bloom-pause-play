@@ -116,6 +116,29 @@ function rock() {
 }
 
 /** Shared low-poly solids are assembled into species-specific authored silhouettes. */
+function riotShield() {
+  const s = new T.Shape();
+  s.moveTo(-0.82, 0.95);
+  s.lineTo(0.82, 0.95);
+  s.lineTo(1, 0.7);
+  s.lineTo(0.82, -0.58);
+  s.quadraticCurveTo(0.58, -0.9, 0, -1.05);
+  s.quadraticCurveTo(-0.58, -0.9, -0.82, -0.58);
+  s.lineTo(-1, 0.7);
+  s.closePath();
+  const geometry = new T.ExtrudeGeometry(s, {
+    steps: 1,
+    depth: 1.1,
+    bevelEnabled: true,
+    bevelThickness: 0.12,
+    bevelSize: 0.1,
+    bevelSegments: 2,
+    curveSegments: 5,
+  });
+  geometry.translate(0, 0, -0.55);
+  return geometry;
+}
+
 export function plantForms() {
   return [
     lathe([[0, -1], [0.62, -0.8], [0.92, -0.42], [1, 0], [0.91, 0.48], [0.64, 0.82], [0, 1]]),
@@ -137,5 +160,10 @@ export function plantForms() {
     lathe([[0, -1], [0.45, -0.5], [0.72, 0.1], [0.4, 0.72], [0, 1.2]], 12),
     lathe([[0, -1], [0.55, -0.88], [0.62, -0.45], [0.25, 0.2], [0.08, 0.8], [0, 1]], 10),
     solid(new T.Shape().moveTo(0, 1).lineTo(-0.8, -0.8).quadraticCurveTo(0, -0.45, 0.8, -0.8).closePath(), 0.12),
+    riotShield(),
+    new RoundedBoxGeometry(2, 2, 2, 2, 0.16),
+    new RoundedBoxGeometry(2, 2, 2, 1, 0.1),
+    new RoundedBoxGeometry(2, 2, 2, 2, 0.22),
+    new RoundedBoxGeometry(2, 2, 2, 1, 0.14),
   ];
 }

@@ -49,10 +49,37 @@ spawn(g, 7);
 let e = g.e[0]!;
 wound(e, 100);
 assert.equal(e.h, e.m);
-assert.equal(e.shield, 30);
-wound(e, 40);
+assert.equal(e.shield, 140);
+wound(e, 140);
 assert.equal(e.shield, 0);
-assert.equal(e.h, e.m - 10);
+assert.equal(e.h, e.m);
+wound(e, 100);
+assert.equal(e.h, e.m - 55);
+assert.equal(e.armor, true);
+
+g = start();
+spawn(g, 7);
+e = g.e[0]!;
+wound(e, 100, false, true);
+assert.equal(e.shield, 205);
+assert.ok(Math.abs(e.h - (e.m - 44.6875)) < 0.00001);
+
+g = start();
+spawn(g, 7);
+e = g.e[0]!;
+wound(e, 100, true);
+assert.equal(e.shield, 215);
+assert.equal(e.h, e.m - 75);
+assert.equal(e.armor, false);
+
+g = start();
+g.n = count(g);
+spawn(g, 7);
+e = g.e[0]!;
+e.h = 0;
+tick(g);
+assert.equal(g.fallen.length, 1);
+assert.equal(g.fallen[0]!.k, 7);
 
 g = start();
 spawn(g, 6);

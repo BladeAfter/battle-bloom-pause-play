@@ -3,6 +3,7 @@ import { seeds, lane, count, enemies, type Game } from "./game.ts";
 import { level, rarity } from "./genetics.ts";
 import { colors, renderPlant } from "./plant-anatomy.ts";
 import { plantForms } from "./plant-geometries.ts";
+import { renderRiotPolice } from "./riot-zombie.ts";
 export { colors };
 const { sin, cos, PI } = Math;
 export function garden() {
@@ -26,16 +27,25 @@ export function garden() {
   let obj = new T.Object3D(),
     color = new T.Color();
   function batch(cap: number) {
-    let parts = forms.map((geo) => {
-      let m = new T.InstancedMesh(
-        geo,
-        new T.MeshStandardMaterial({ roughness: 0.53 }),
-        cap,
-      );
+    let parts = forms.map((geo, kind) => {
+      const material: T.Material = kind === 19 || kind === 22
+        ? new T.MeshPhysicalMaterial({
+            roughness: kind === 19 ? 0.3 : 0.16,
+            metalness: 0.05,
+            transparent: true,
+            opacity: kind === 19 ? 0.68 : 0.52,
+            depthWrite: false,
+            side: T.DoubleSide,
+          })
+        : new T.MeshStandardMaterial({
+            roughness: kind === 20 ? 0.38 : kind === 21 ? 0.95 : kind === 23 ? 0.82 : 0.53,
+            metalness: kind === 20 ? 0.58 : 0,
+          });
+      let m = new T.InstancedMesh(geo, material, cap);
       m.count = 0;
       m.frustumCulled = false;
       m.receiveShadow = true;
-      m.castShadow = true;
+      m.castShadow = kind !== 19 && kind !== 22;
       scene.add(m);
       return m;
     });
@@ -146,8 +156,24 @@ export function garden() {
     u: number,
     bite: boolean,
   ) {
-    let k = e.k,
-      walk = sin(t * (bite ? 12 : k === 1 ? 14 : 7) + z),
+    let k = e.k;
+    if (k === 7) {
+      pose(x, y, z, -0.4, u * 1.13);
+      const attack = bite
+        ? Math.max(0, e.strike) * 2.6
+        : 0;
+      renderRiotPolice(
+        t + z,
+        Math.max(0, e.hit),
+        e.shieldMax ? e.shield / e.shieldMax : 0,
+        attack,
+        0,
+        (color, px, py, pz, w, h = w, d = w, angle = 0, kind = 0, pitch = 0) =>
+          part(color, px, py, pz, w, h, d, angle, kind, pitch),
+      );
+      return;
+    }
+    let walk = sin(t * (bite ? 12 : k === 1 ? 14 : 7) + z),
       skin =
         e.hit > 0
           ? "#ffe5ce"
@@ -610,6 +636,21 @@ export function garden() {
         rarity(g.genetics, p.i),
       );
       hp(x, y - 0.061 * u, z, p.h / p.m, "#9fff2c");
+    }
+    for (const fallen of g.fallen) {
+      const x = fallen.x - 4;
+      const y = (1.6 - fallen.y) * v;
+      const z = fallen.y * 1.65 + 0.16;
+      pose(x, y, z, -0.4, u * 1.13);
+      renderRiotPolice(
+        t + z,
+        0,
+        0,
+        0,
+        Math.min(1, (g.t - fallen.at) / 0.85),
+        (color, px, py, pz, w, h = w, d = w, angle = 0, kind = 0, pitch = 0) =>
+          part(color, px, py, pz, w, h, d, angle, kind, pitch),
+      );
     }
     for (let e of g.e) {
       const x = e.x - 4,

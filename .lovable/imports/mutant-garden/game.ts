@@ -74,8 +74,8 @@ export const enemies: EnemySpec[] = [
   { name: "Curandeiro", hp: 180, speed: 0.18, damage: 1.4, armor: false, shield: 0 },
   { name: "Paciente Zero", hp: 950, speed: 0.145, damage: 3, armor: false, shield: 0 },
   { name: "Blindado", hp: 340, speed: 0.12, damage: 2, armor: true, shield: 0 },
-  { name: "Escudo", hp: 150, speed: 0.22, damage: 1.4, armor: false, shield: 130 },
-  { name: "Policial", hp: 135, speed: 0.32, damage: 1.8, armor: false, shield: 0 },
+  { name: "Policial de Choque", hp: 230, speed: 0.14, damage: 2, armor: true, shield: 240, weakness: "Nova e Órbita atingem o lado; Ácido penetra o escudo" },
+  { name: "Patrulheiro", hp: 135, speed: 0.32, damage: 1.8, armor: false, shield: 0 },
   { name: "Zumbi Colossal", hp: 1800, speed: 0.09, damage: 4, armor: true, shield: 0, weakness: "Ácido rompe a blindagem" },
   { name: "Devorador Tóxico", hp: 1550, speed: 0.12, damage: 3.4, armor: false, shield: 0, weakness: "Fogo interrompe a toxina" },
   { name: "Carniçal Glacial", hp: 1700, speed: 0.105, damage: 3.6, armor: false, shield: 180, weakness: "Nova atravessa o gelo" },
@@ -155,6 +155,7 @@ export function start(
       strike: number;
     }[],
     b: [] as { x: number; y: number; i: number }[],
+    fallen: [] as { k: number; x: number; y: number; at: number }[],
   };
 }
 export type Game = ReturnType<typeof start>;
@@ -232,13 +233,18 @@ export function spawn(g: Game, k: number, n = g.n) {
   });
   if (kind >= 9) g.bossIntro = g.t + 2.5;
 }
-export function wound(e: Game["e"][number], amount: number, acid = false) {
+export function wound(e: Game["e"][number], amount: number, acid = false, side = false) {
   if (acid) e.armor = false;
-  const absorbed = Math.min(e.shield, amount);
+  const riot = e.k === 7;
+  // Frontal projectiles meet the polycarbonate shield. Acid seeps through and
+  // orbital/explosive hits attack its side, so neither is a simple recolor.
+  const coverage = riot ? (acid ? 0.25 : side ? 0.35 : 1) : 1;
+  const absorbed = Math.min(e.shield, amount * coverage);
   e.shield -= absorbed;
   amount -= absorbed;
+  if (riot && side) amount *= 1.25;
   if (amount <= 0) return;
-  if (e.h < e.m * 0.55) e.armor = false;
+  if (!riot && e.h < e.m * 0.55) e.armor = false;
   e.h -= amount * (e.armor ? 0.55 : 1);
 }
 export function damageBase(g: Game, rawDamage: number) {
@@ -328,7 +334,7 @@ export function tick(g: Game) {
       if (e.k === 16 && i === 8) amount *= 1.3;
       if (e.k === 17 && i === 19) amount *= 1.4;
       if (e.k === 18 && (i === 15 || i === 7)) amount *= 1.3;
-      wound(e, amount, i === 15);
+      wound(e, amount, i === 15, i === 7 || i === 19);
       e.hit = t + 0.14;
       if (i === 1 || i === 20) e.ice = t + 2 * stats.ability;
       if ([4, 18, 21].includes(i)) e.tox = t + 4 * stats.ability;
@@ -412,9 +418,11 @@ export function tick(g: Game) {
       g.base.defenseAt = t + BASE_DEFENSE_INTERVAL;
     }
   }
+  g.fallen = g.fallen.filter((fallen) => t - fallen.at < 1.6);
   g.p = g.p.filter((p) => p.h > 0);
   g.e = g.e.filter((e) => {
     if (e.h <= 0) {
+      if (e.k === 7) g.fallen.push({ k: e.k, x: e.x, y: e.y, at: t });
       g.kills++;
       g.power += 8;
       if (e.k >= 9) g.bossDefeated = enemies[e.k]!.name;
