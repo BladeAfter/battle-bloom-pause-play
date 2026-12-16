@@ -1,8 +1,9 @@
 import * as T from "three";
-import { seeds, lane, count, enemies, type Game } from "./game.ts";
+import { lane, count, enemies, type Game } from "./game.ts";
 import { level, rarity } from "./genetics.ts";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { colors, muzzle, renderPlant, type PlantFx } from "./plant-anatomy.ts";
+import { blooms } from "./bloom.ts";
+import { colors, muzzle } from "./plant-anatomy.ts";
 import { plantForms, type Finish } from "./plant-geometries.ts";
 import { renderRiotPolice } from "./riot-zombie.ts";
 export { colors };
@@ -163,33 +164,9 @@ export function garden() {
     lime = "#a6eb36",
     cream = "#fff7d2",
     gold = "#ffb31c";
-  function plant(
-    i: number,
-    x: number,
-    y: number,
-    z: number,
-    t: number,
-    kick: number,
-    u: number,
-    growth = 0,
-    rank = 0,
-    fx: PlantFx = {},
-  ) {
-    const sway = sin(t * (2.1 + (i % 5) * 0.17) + x * 5 + i);
-    plantPose.compose(
-      plantAt.set(x + (sway * 0.012 - kick * 0.3) * u, y, z),
-      plantTurn.setFromAxisAngle(up, 0.4 + sway * 0.03),
-      plantSize.set(u, u, u),
-    );
-    renderPlant(i, t + x * 0.12, kick, growth, rank, (color, kind, matrix) => {
-      plantPart.multiplyMatrices(plantPose, matrix);
-      mesh.putMatrix(color, kind, plantPart);
-    }, fx);
-  }
-  const plantPose = new T.Matrix4(), plantPart = new T.Matrix4(), plantAt = new T.Vector3(),
-    plantTurn = new T.Quaternion(), plantSize = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  const {plant, reset} = blooms(scene);
   // Visual-only memory: damage wobble and wilting never touch the deterministic rules.
-  type Seen = { i: number; h: number; hurt: number; x: number; y: number; growth: number; rank: number; at: number };
+  type Seen = { cooldown: number; fired: number; i: number; h: number; hurt: number; x: number; y: number; growth: number; rank: number; at: number };
   const seen = new Map<string, Seen>();
   let wilting: Seen[] = [], watched: Game | null = null;
   function infected(
@@ -518,7 +495,6 @@ export function garden() {
   let sx = 1,
     sy = 1,
     center = 0,
-    atlas = false,
     hover = [-1, -1];
   function pick(x: number, y: number) {
     return [
@@ -532,30 +508,7 @@ export function garden() {
   for (let j = 0; j < 45; j++) lawn.append(document.createElement("i"));
   function draw(g: Game, t: number, q: number, show: boolean) {
     if (show) return;
-    if (!atlas) {
-      r.setPixelRatio(2);
-      r.setSize(720, 480, false);
-      Object.assign(cam, { left: 0, right: 7.2, top: 4.8, bottom: 0 });
-      cam.updateProjectionMatrix();
-      seeds.forEach((_, i) =>
-        plant(
-          i,
-          (i % 6) * 1.2 + 0.6,
-          3.6 - Math.floor(i / 6) * 1.2,
-          0,
-          0,
-          0,
-          0.82,
-        ),
-      );
-      mesh.flush();
-      r.render(scene, cam);
-      document.documentElement.style.setProperty(
-        "--atlas",
-        "url(" + canvas.toDataURL() + ")",
-      );
-      atlas = true;
-    }
+    reset();
     const w = innerWidth,
       h = innerHeight;
     sx = Math.min(w / 11.61, h / 6.32);
@@ -678,9 +631,11 @@ export function garden() {
       const key = p.x + "," + p.y;
       let memory = seen.get(key);
       if (!memory || memory.i !== p.i) {
-        memory = { i: p.i, h: p.h, hurt: -9, x, y, growth: 0, rank: 0, at: 0 };
+        memory = { cooldown: p.a, fired: -9, i: p.i, h: p.h, hurt: -9, x, y, growth: 0, rank: 0, at: 0 };
         seen.set(key, memory);
       }
+      if (p.a > memory.cooldown) memory.fired = t;
+      memory.cooldown = p.a;
       if (p.h < memory.h - 0.5) memory.hurt = t;
       Object.assign(memory, { h: p.h, x, y, growth: level(g.genetics, p.i), rank: rarity(g.genetics, p.i) });
       alive.add(key);
@@ -691,7 +646,7 @@ export function garden() {
         y,
         z,
         t,
-        Math.max(0, p.a - g.t - seeds[p.i][6] + 0.2) * 0.52,
+        Math.max(0, 1 - (t - memory.fired) / 0.24),
         u,
         memory.growth,
         memory.rank,

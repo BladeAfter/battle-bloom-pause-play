@@ -333,7 +333,7 @@ footer button {
   margin: auto;
   width: min(6.8vh, 95%);
   aspect-ratio: 1;
-  background-image: var(--atlas);
+  background-image: url("./bloom/plants.webp");
   background-size: 600% 400%;
   filter: drop-shadow(0 2px 1px #45280069);
 }
