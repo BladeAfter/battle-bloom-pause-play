@@ -1,8 +1,9 @@
 import * as T from "three";
 import { seeds, lane, count, enemies, type Game } from "./game.ts";
 import { level, rarity } from "./genetics.ts";
-import { colors, renderPlant } from "./plant-anatomy.ts";
-import { plantForms } from "./plant-geometries.ts";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { colors, muzzle, renderPlant, type PlantFx } from "./plant-anatomy.ts";
+import { plantForms, type Finish } from "./plant-geometries.ts";
 import { renderRiotPolice } from "./riot-zombie.ts";
 export { colors };
 const { sin, cos, PI } = Math;
@@ -24,11 +25,36 @@ export function garden() {
   rim.position.set(4, 5, -4);
   scene.add(rim);
   const forms = plantForms();
+  // One shared material per finish keeps the organic plants cheap to draw.
+  const environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+  const finishes = new Map<Finish, T.Material>();
+  function organic(finish: Finish) {
+    const cached = finishes.get(finish);
+    if (cached) return cached;
+    const glass = finish === "glass";
+    const material = glass
+      ? new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.1, transparent: true, opacity: 0.64, depthWrite: false, envMap: environment, envMapIntensity: 1 })
+      : new T.MeshStandardMaterial({ vertexColors: true, roughness: finish === "gloss" ? 0.36 : finish === "satin" ? 0.62 : 0.5, envMap: environment, envMapIntensity: finish === "gloss" ? 0.55 : 0.32 });
+    const glow = finish === "glow" ? 0.9 : finish === "ember" ? 0.34 : glass ? 0.2 : 0;
+    const edge = finish === "glow" ? 0.3 : glass ? 0.75 : finish === "satin" ? 0.2 : 0.3;
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float plantRim = pow(1.0 - saturate(normal.z), 2.4);
+        totalEmissiveRadiance += diffuseColor.rgb * (${glow.toFixed(2)} + plantRim * ${edge.toFixed(2)});`,
+      );
+    };
+    material.customProgramCacheKey = () => "plant-" + finish;
+    finishes.set(finish, material);
+    return material;
+  }
   let obj = new T.Object3D(),
     color = new T.Color();
   function batch(cap: number) {
     let parts = forms.map((geo, kind) => {
-      const material: T.Material = kind === 19 || kind === 22
+      const finish = geo.userData["finish"] as Finish | undefined;
+      const material: T.Material = finish ? organic(finish) : kind === 19 || kind === 22
         ? new T.MeshPhysicalMaterial({
             roughness: kind === 19 ? 0.3 : 0.16,
             metalness: 0.05,
@@ -45,7 +71,7 @@ export function garden() {
       m.count = 0;
       m.frustumCulled = false;
       m.receiveShadow = true;
-      m.castShadow = kind !== 19 && kind !== 22;
+      m.castShadow = kind !== 19 && kind !== 22 && finish !== "glass";
       scene.add(m);
       return m;
     });
@@ -71,8 +97,15 @@ export function garden() {
       m.setMatrixAt(m.count, obj.matrix);
       m.setColorAt(m.count++, color.set(c));
     }
+    function putMatrix(c: string, kind: number, matrix: T.Matrix4) {
+      const m = parts[kind];
+      if (!m || m.count >= cap) return;
+      m.setMatrixAt(m.count, matrix);
+      m.setColorAt(m.count++, color.set(c));
+    }
     return {
       put,
+      putMatrix,
       clear() {
         parts.forEach((m) => (m.count = 0));
       },
@@ -140,13 +173,25 @@ export function garden() {
     u: number,
     growth = 0,
     rank = 0,
+    fx: PlantFx = {},
   ) {
     const sway = sin(t * (2.1 + (i % 5) * 0.17) + x * 5 + i);
-    pose(x + (sway * 0.025 - kick * 0.35) * u, y, z, 0.14 + sway * 0.035, u);
-    renderPlant(i, t + x * 0.12, kick, growth, rank, (
-      color, px, py, pz, w, h = w, d = w, angle = 0, kind = 0, pitch = 0,
-    ) => part(color, px, py, pz, w, h, d, angle, kind, pitch));
+    plantPose.compose(
+      plantAt.set(x + (sway * 0.012 - kick * 0.3) * u, y, z),
+      plantTurn.setFromAxisAngle(up, 0.4 + sway * 0.03),
+      plantSize.set(u, u, u),
+    );
+    renderPlant(i, t + x * 0.12, kick, growth, rank, (color, kind, matrix) => {
+      plantPart.multiplyMatrices(plantPose, matrix);
+      mesh.putMatrix(color, kind, plantPart);
+    }, fx);
   }
+  const plantPose = new T.Matrix4(), plantPart = new T.Matrix4(), plantAt = new T.Vector3(),
+    plantTurn = new T.Quaternion(), plantSize = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  // Visual-only memory: damage wobble and wilting never touch the deterministic rules.
+  type Seen = { i: number; h: number; hurt: number; x: number; y: number; growth: number; rank: number; at: number };
+  const seen = new Map<string, Seen>();
+  let wilting: Seen[] = [], watched: Game | null = null;
   function infected(
     e: Game["e"][number],
     x: number,
@@ -488,6 +533,7 @@ export function garden() {
   function draw(g: Game, t: number, q: number, show: boolean) {
     if (show) return;
     if (!atlas) {
+      r.setPixelRatio(2);
       r.setSize(720, 480, false);
       Object.assign(cam, { left: 0, right: 7.2, top: 4.8, bottom: 0 });
       cam.updateProjectionMatrix();
@@ -619,10 +665,25 @@ export function garden() {
           0,
           2,
         );
+    if (watched !== g) {
+      watched = g;
+      seen.clear();
+      wilting = [];
+    }
+    const alive = new Set<string>();
     for (let p of g.p) {
       const x = p.x - 4,
         y = (1.6 - p.y) * v,
         z = p.y * 1.65;
+      const key = p.x + "," + p.y;
+      let memory = seen.get(key);
+      if (!memory || memory.i !== p.i) {
+        memory = { i: p.i, h: p.h, hurt: -9, x, y, growth: 0, rank: 0, at: 0 };
+        seen.set(key, memory);
+      }
+      if (p.h < memory.h - 0.5) memory.hurt = t;
+      Object.assign(memory, { h: p.h, x, y, growth: level(g.genetics, p.i), rank: rarity(g.genetics, p.i) });
+      alive.add(key);
       shadow(x, y, z, u);
       plant(
         p.i,
@@ -632,11 +693,20 @@ export function garden() {
         t,
         Math.max(0, p.a - g.t - seeds[p.i][6] + 0.2) * 0.52,
         u,
-        level(g.genetics, p.i),
-        rarity(g.genetics, p.i),
+        memory.growth,
+        memory.rank,
+        { next: p.a - g.t, hurt: Math.max(0, 1 - (t - memory.hurt) / 0.4), detail: q },
       );
       hp(x, y - 0.061 * u, z, p.h / p.m, "#9fff2c");
     }
+    for (const [key, memory] of seen)
+      if (!alive.has(key)) {
+        seen.delete(key);
+        wilting.push({ ...memory, at: t });
+      }
+    wilting = wilting.filter((memory) => t - memory.at < 0.7);
+    for (const memory of wilting)
+      plant(memory.i, memory.x, memory.y, memory.y / v * -1.65 + 1.6 * 1.65, t, 0, u, memory.growth, memory.rank, { fade: (t - memory.at) / 0.7, detail: 0 });
     for (const fallen of g.fallen) {
       const x = fallen.x - 4;
       const y = (1.6 - fallen.y) * v;
@@ -681,7 +751,7 @@ export function garden() {
     }
     for (let b of g.b) {
       const bx = b.x - 4,
-        by = (1.91 - b.y) * v,
+        by = (1.6 - b.y) * v + (muzzle[b.i] ?? 0.5) * u,
         bz = b.y * 1.65 + 0.54;
       const hot = [0, 7, 9, 11].includes(b.i);
       for (let j = 0; j < 5; j++)
