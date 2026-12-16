@@ -1,31 +1,9 @@
 import * as T from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { seeds, lane, count, enemies, type Game } from "./game.ts";
-import { level, rarity, rarities } from "./genetics.ts";
-export const colors = [
-  "#ff582d",
-  "#5eeaff",
-  "#f9da37",
-  "#cb9262",
-  "#bf65eb",
-  "#ffbc18",
-  "#ed2956",
-  "#ff427b",
-  "#9870ed",
-  "#ff9225",
-  "#73f5ff",
-  "#fb4724",
-  "#b1f451",
-  "#d4aeff",
-  "#6ff090",
-  "#caff29",
-  "#be874e",
-  "#a7aaff",
-  "#f354bd",
-  "#9476ff",
-  "#fff2ed",
-  "#61ffd7",
-];
+import { level, rarity } from "./genetics.ts";
+import { colors, renderPlant } from "./plant-anatomy.ts";
+import { plantForms } from "./plant-geometries.ts";
+export { colors };
 const { sin, cos, PI } = Math;
 export function garden() {
   const canvas = document.querySelector("canvas")!,
@@ -44,48 +22,7 @@ export function garden() {
   const rim = new T.DirectionalLight(0xffeb96, 1.6);
   rim.position.set(4, 5, -4);
   scene.add(rim);
-  const shape = (profile: number[][]) =>
-    new T.LatheGeometry(
-      profile.map(([x, y]) => new T.Vector2(x, y)),
-      14,
-    );
-  const forms = [
-    shape([
-      [0, -1],
-      [0.62, -0.8],
-      [0.92, -0.42],
-      [1, 0],
-      [0.91, 0.48],
-      [0.64, 0.82],
-      [0, 1],
-    ]),
-    shape([
-      [0, -1],
-      [0.55, -0.87],
-      [1, -0.45],
-      [0.9, 0.15],
-      [0.55, 0.65],
-      [0, 1],
-    ]),
-    new RoundedBoxGeometry(2, 2, 2, 1, 0.24),
-    shape([
-      [0, -1],
-      [0.52, -0.9],
-      [0.87, -0.48],
-      [1, 0.22],
-      [0.87, 0.7],
-      [0.4, 0.95],
-      [0, 1],
-    ]),
-    shape([
-      [0, -1],
-      [0.9, -0.84],
-      [1, -0.45],
-      [0.79, 0.16],
-      [0.42, 0.68],
-      [0, 1],
-    ]),
-  ];
+  const forms = plantForms();
   let obj = new T.Object3D(),
     color = new T.Color();
   function batch(cap: number) {
@@ -194,171 +131,11 @@ export function garden() {
     growth = 0,
     rank = 0,
   ) {
-    const c = colors[i],
-      s = sin(t * 3.4 + x * 7 + i),
-      block = [3, 10, 16].includes(i),
-      happy = [5, 14, 17].includes(i),
-      blink = sin(t * 2.6 + x * 45 + i) > 0.993;
-    pose(x, y, z, 0.14, u);
-    for (let j of [-1, 1]) {
-      part("#125123", j * 0.19, 0.115, 0, 0.138, 0.3, 0.105, -j * 1.32, 1);
-      part(
-        leaf,
-        j * 0.18,
-        0.152,
-        0.015,
-        0.115,
-        0.305,
-        0.115,
-        -j * (1.16 + s * 0.06),
-        1,
-      );
-      part(lime, j * 0.165, 0.172, 0.107, 0.034, 0.225, 0.038, -j * 1.12, 1);
-      part("#69c523", j * 0.082, 0.093, 0.154, 0.09, 0.19, 0.079, -j * 1.44, 1);
-    }
-    if (growth >= 1)
-      for (let j = -2; j <= 2; j++)
-        part("#6d4a2b", j * 0.11, 0.035, 0.02, 0.035, 0.12 + Math.abs(j) * 0.025, 0.04, j * 0.5, 3);
-    if (growth >= 2)
-      for (let j of [-1, 1]) {
-        part("#55c94c", j * 0.29, 0.23, -0.02, 0.12, 0.25, 0.075, -j * 0.85, 1);
-        part("#c0f06a", j * 0.29, 0.24, 0.04, 0.025, 0.18, 0.025, -j * 0.85, 1);
-      }
-    part("#26732a", 0.01, 0.35, 0, 0.098, 0.32, 0.098, s * 0.09, 3);
-    let h = (block ? 0.48 : 0.611) + s * 0.026;
-    pose(
-      x + (s * 0.032 - kick) * u,
-      y + h * u,
-      z,
-      0.28 + 0.12 * sin(t * 1.9 + x),
-      u,
-    );
-    if (block) {
-      for (let j = -1; j <= 1; j++) {
-        part(
-          i === 10 ? "#2798c8" : "#693322",
-          j * 0.241,
-          -0.025,
-          0,
-          0.201,
-          0.416,
-          0.21,
-          -j * 0.13,
-          3,
-        );
-        part(c, j * 0.233, 0.022, 0.04, 0.168, 0.39, 0.206, -j * 0.13, 4);
-        for (let a of [-1, 1])
-          part(
-            i === 10 ? "#d8fbff" : "#965233",
-            j * 0.24 + a * 0.065,
-            -0.1,
-            0.231,
-            0.013,
-            0.169,
-            0.012,
-            a * 0.08,
-            1,
-          );
-      }
-      for (let j of [-1, 1])
-        part(leaf, j * 0.114, 0.393, 0, 0.09, 0.196, 0.09, -j * 1, 1);
-    } else if (i === 4 || i === 14) {
-      part(cream, 0, -0.06, 0, 0.26, 0.29, 0.237, 0, 3);
-      part(c, 0, 0.202, 0, 0.49, 0.257, 0.34, 0, 4);
-      for (let j = -1; j <= 1; j++)
-        part(
-          "#ffe7a9",
-          j * 0.24,
-          0.29 - Math.abs(j) * 0.05,
-          0.249,
-          0.063,
-          0.05,
-          0.033,
-        );
-    } else if (i === 2 || i === 12) {
-      for (let j of [-1, 1]) {
-        part(leaf, j * 0.312, -0.105, 0, 0.113, 0.211, 0.12, -j * 0.38, 3);
-        part(gold, j * 0.389, 0.124, 0, 0.069, 0.156, 0.06, -j * 0.36, 1);
-      }
-      part("#58ba45", 0, 0, 0, 0.281, 0.395, 0.243, 0, 3);
-      for (let j = -1; j <= 1; j++)
-        part(c, j * 0.1, 0.341, -0.01, 0.068, 0.16, 0.052, -j * 0.48, 1);
-    } else {
-      let n = [
-        8, 5, 0, 0, 0, 10, 3, 12, 4, 6, 0, 8, 0, 5, 0, 4, 0, 9, 6, 3, 8, 7,
-      ][i];
-      for (let j = 0; j < n; j++) {
-        let a = (2 * PI * j) / n + (i === 19 ? t : 0) + s * 0.055,
-          dx = sin(a),
-          dy = cos(a),
-          l = 0.212 + 0.032 * sin(t * 4 + j),
-          w = n <= 5 ? 0.202 : 0.131;
-        part(
-          i === 0 ? "#cf1c0c" : c,
-          dx * 0.292,
-          dy * 0.265,
-          -0.075,
-          w,
-          l,
-          0.109,
-          -a + 0.24,
-          i === 7 ? 3 : 1,
-          0.13,
-        );
-        part(
-          i === 0 ? "#ff7e13" : i === 5 ? "#fff26b" : j % 2 ? c : "#fff4ef",
-          dx * 0.288,
-          dy * 0.267,
-          0.008,
-          w * 0.58,
-          l * 0.78,
-          0.06,
-          -a + 0.24,
-          1,
-        );
-      }
-      part(
-        i === 0 ? "#ff4b11" : i === 5 ? "#ffbd28" : c,
-        0,
-        0,
-        0,
-        0.297,
-        0.273,
-        0.246,
-        0,
-        3,
-      );
-    }
-    for (let j of [-1, 1]) {
-      let x = j * 0.119;
-      part(ink, x, 0.009, 0.23, 0.066, blink ? 0.014 : 0.101, 0.041);
-      if (!blink) {
-        part("#ffffff", x + 0.017, 0.05, 0.268, 0.023);
-        part("#ffde85", x - 0.02, -0.033, 0.266, 0.012);
-      }
-      if (!happy) part(ink, x, 0.108, 0.234, 0.022, 0.093, 0.024, -j * 1.12, 3);
-      part(
-        happy ? "#ff7547" : "#fa9033",
-        j * 0.182,
-        -0.094,
-        0.206,
-        0.043,
-        0.019,
-        0.016,
-      );
-    }
-    part(ink, 0, -0.11, 0.248, 0.071, happy ? 0.05 : 0.038, 0.029, 0, 3);
-    part(happy ? "#ff686c" : gold, 0, -0.131, 0.271, 0.046, 0.021, 0.022);
-    if (growth >= 3)
-      for (let j = -2; j <= 2; j++)
-        part("#e9ffae", j * 0.17, 0.27 - Math.abs(j) * 0.025, -0.02, 0.035, 0.16, 0.035, -j * 0.32, 1);
-    if (growth >= 4)
-      for (let j = 0; j < 8; j++) {
-        const a = (j * PI) / 4 + t * 0.25;
-        part(rarities[rank]!.color, sin(a) * 0.41, 0.03 + cos(a) * 0.37, -0.12, 0.045, 0.095, 0.035, -a, 1);
-      }
-    if (i === 0 || i === 9)
-      part("#ffcc32", 0.009, -0.08, 0.282, 0.082, 0.045, 0.089, 0, 4);
+    const sway = sin(t * (2.1 + (i % 5) * 0.17) + x * 5 + i);
+    pose(x + (sway * 0.025 - kick * 0.35) * u, y, z, 0.14 + sway * 0.035, u);
+    renderPlant(i, t + x * 0.12, kick, growth, rank, (
+      color, px, py, pz, w, h = w, d = w, angle = 0, kind = 0, pitch = 0,
+    ) => part(color, px, py, pz, w, h, d, angle, kind, pitch));
   }
   function infected(
     e: Game["e"][number],
@@ -685,18 +462,18 @@ export function garden() {
   function draw(g: Game, t: number, q: number, show: boolean) {
     if (show) return;
     if (!atlas) {
-      r.setSize(600, 400, false);
-      Object.assign(cam, { left: 0, right: 6.6, top: 4.4, bottom: 0 });
+      r.setSize(720, 480, false);
+      Object.assign(cam, { left: 0, right: 7.2, top: 4.8, bottom: 0 });
       cam.updateProjectionMatrix();
       seeds.forEach((_, i) =>
         plant(
           i,
-          (i % 6) * 1.1 + 0.55,
-          3.33 - Math.floor(i / 6) * 1.1,
+          (i % 6) * 1.2 + 0.6,
+          3.6 - Math.floor(i / 6) * 1.2,
           0,
           0,
           0,
-          0.955,
+          0.82,
         ),
       );
       mesh.flush();

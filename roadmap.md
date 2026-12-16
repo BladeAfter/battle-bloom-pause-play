@@ -1,4 +1,8 @@
 # Reformulação de Mutant Garden
+- [x] Criar anatomias e animações exclusivas para as 22 espécies, incluindo estruturas reais de evolução e raridade.
+- [x] Gerar e validar modelos GLB com esqueleto e clips individuais, mantendo a batalha eficiente.
+- [x] Integrar novos retratos, visualizador 3D interativo e descobertas à coleção e à Incubação Genética.
+- [x] Comparar todas as espécies lado a lado, validar silhuetas monocromáticas e testar batalha e celular.
 - [x] Reconstruir menu com perfil compacto, atalhos laterais ilustrados e área de batalha sem barra inferior.
 - [x] Preservar a batalha, laboratório, estufa e agenda originais; apresentar campanha com mapa visual e progresso real.
 - [x] Adicionar movimento controlável, qualidade gráfica e adaptação às telas móveis.

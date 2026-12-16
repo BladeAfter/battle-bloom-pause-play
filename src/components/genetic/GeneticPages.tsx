@@ -8,6 +8,7 @@ import { rarityNames, stageNames, type IncubationResult } from "@/lib/genetic";
 import { claimCultivationFn, equipBioimplantFn, incubateGeneticFn, metamorphoseGeneticFn, updateDeckFn, updateIdentityFn } from "@/lib/genetic.functions";
 import { GeneticShell } from "./GeneticShell";
 import { PlantPortrait } from "./PlantPortrait";
+import { SpeciesInspector } from "./SpeciesInspector";
 
 function useGeneticPage() {
   const query = useSuspenseQuery(geneticStateQuery());
@@ -25,6 +26,7 @@ export function IncubationPage() {
   const incubate = useServerFn(incubateGeneticFn);
   const [result, setResult] = useState<IncubationResult>();
   const [revealed, setRevealed] = useState(false);
+  const [inspected, setInspected] = useState<number | null>(null);
   const mutation = useMutation({
     mutationFn: incubate,
     onSuccess: (data) => {
@@ -49,7 +51,8 @@ export function IncubationPage() {
             <div className="capsule-base"><span>{mutation.isPending ? "SINTETIZANDO DNA" : result ? "CICLO COMPLETO" : "CÁPSULA PRONTA"}</span></div>
           </div>
           {result && !revealed && <button className="primary-action reveal-button" onClick={() => setRevealed(true)}>Revelar {result.results.length === 1 ? "espécie" : "descobertas"}</button>}
-          {result && revealed && <div className="discovery-results">{result.results.map((drop, index) => <article key={`${result.reference}-${index}`} className={`discovery-drop rarity-${drop.rarity}`} style={{ animationDelay: `${index * 70}ms` }}><PlantPortrait species={drop.species} rarity={drop.rarity} large /><small>{rarityNames[drop.rarity]}</small><h3>{seeds[drop.species]![1]}</h3><p>{drop.duplicate ? `Duplicada convertida em +${drop.dnaGain} DNA` : "Nova espécie na coleção"}</p></article>)}</div>}
+          {result && revealed && <div className="discovery-results">{result.results.map((drop, index) => <article key={`${result.reference}-${index}`} className={`discovery-drop rarity-${drop.rarity}`} style={{ animationDelay: `${index * 70}ms` }}><PlantPortrait species={drop.species} rarity={drop.rarity} large /><small>{rarityNames[drop.rarity]}</small><h3>{seeds[drop.species]![1]}</h3><p>{drop.duplicate ? `Duplicada convertida em +${drop.dnaGain} DNA` : "Nova espécie na coleção"}</p><button className="discovery-model-button" onClick={() => setInspected(drop.species)}>Ver {seeds[drop.species]![1]} em 3D</button></article>)}</div>}
+          {inspected !== null && <SpeciesInspector species={inspected} rarity={result?.results.find((drop) => drop.species === inspected)?.rarity ?? 0} stage={0} onClose={() => setInspected(null)} />}
           <MutationMessage error={mutation.error} />
           <div className="incubation-actions">
             <button onClick={() => run(1, true)} disabled={freeUsed || mutation.isPending}><small>INCUBAÇÃO DIÁRIA</small><b>{freeUsed ? "Volte amanhã" : "Gratuita hoje"}</b></button>
@@ -67,19 +70,33 @@ export function IncubationPage() {
 export function CollectionPage() {
   const { state, refresh } = useGeneticPage();
   const [deck, setDeck] = useState(state.profile.selectedDeck);
+  const [inspected, setInspected] = useState<number | null>(null);
   const updateDeck = useServerFn(updateDeckFn);
   const equip = useServerFn(equipBioimplantFn);
   const mutation = useMutation({ mutationFn: updateDeck, onSuccess: refresh });
   const implantMutation = useMutation({ mutationFn: equip, onSuccess: refresh });
+  const inspectedPlant = state.plants.find((plant) => plant.species === inspected);
   function toggle(species: number) {
     setDeck((current) => current.includes(species) ? current.filter((id) => id !== species) : current.length < 6 ? [...current, species] : current);
   }
   return (
     <GeneticShell state={state} active="Coleção">
-      <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{state.plants.length}/22 espécies descobertas. Selecione seis para formar sua equipe de batalha.</p></section>
+      <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{state.plants.length}/22 espécies descobertas. Abra a anatomia em 3D ou selecione seis para formar sua equipe.</p></section>
       <div className="collection-toolbar"><span>Equipe: <b>{deck.length}/6</b></span><button className="primary-action" disabled={deck.length !== 6 || mutation.isPending} onClick={() => mutation.mutate({ data: { deck } })}>Salvar equipe</button></div>
       <MutationMessage error={mutation.error ?? implantMutation.error} />
-      <div className="plant-collection-grid">{state.plants.map((plant) => { const seed = seeds[plant.species]!; const selected = deck.includes(plant.species); return <article className={`collection-plant rarity-${plant.rarity} ${selected ? "selected" : ""}`} key={plant.id}><button className="plant-select" onClick={() => toggle(plant.species)} aria-pressed={selected} aria-label={`${selected ? "Remover" : "Adicionar"} ${seed[1]} ${selected ? "da" : "à"} equipe`}><PlantPortrait species={plant.species} rarity={plant.rarity} stage={plant.geneticStage} /><small>{rarityNames[plant.rarity]}</small><h2>{seed[1]}</h2><p>{seed[0]}</p><span>{stageNames[plant.geneticStage]}</span></button><div className="plant-stats"><span>ATAQUE <b>{Math.round(seed[7] * (1 + plant.geneticStage * .14 + plant.rarity * .03))}</b></span><span>VIDA <b>{Math.round(seed[4] * (1 + plant.geneticStage * .18 + plant.rarity * .025))}</b></span><span>ALCANCE <b>{seed[5]}</b></span></div><p className="plant-ability">{seed[8]}</p><button className="implant-button" disabled={plant.bioimplant >= 3 || state.profile.bioimplants < 1 || implantMutation.isPending} onClick={() => implantMutation.mutate({ data: { collectionId: plant.id } })}>Bioimplantes {plant.bioimplant}/3 · instalar</button><Link to="/metamorfose">Fortalecer espécie</Link></article>})}</div>
+      {inspectedPlant && <SpeciesInspector species={inspectedPlant.species} rarity={inspectedPlant.rarity} stage={inspectedPlant.geneticStage} onClose={() => setInspected(null)} />}
+      <div className="plant-collection-grid">{state.plants.map((plant) => {
+        const seed = seeds[plant.species]!;
+        const selected = deck.includes(plant.species);
+        return <article className={`collection-plant rarity-${plant.rarity} ${selected ? "selected" : ""}`} key={plant.id}>
+          <button className="plant-select" onClick={() => toggle(plant.species)} aria-pressed={selected} aria-label={`${selected ? "Remover" : "Adicionar"} ${seed[1]} ${selected ? "da" : "à"} equipe`}><PlantPortrait species={plant.species} rarity={plant.rarity} stage={plant.geneticStage} /><small>{rarityNames[plant.rarity]}</small><h2>{seed[1]}</h2><p>{seed[0]}</p><span>{stageNames[plant.geneticStage]}</span></button>
+          <button className="model-open" onClick={() => setInspected(plant.species)}>Ver {seed[1]} em 3D</button>
+          <div className="plant-stats"><span>ATAQUE <b>{Math.round(seed[7] * (1 + plant.geneticStage * .14 + plant.rarity * .03))}</b></span><span>VIDA <b>{Math.round(seed[4] * (1 + plant.geneticStage * .18 + plant.rarity * .025))}</b></span><span>ALCANCE <b>{seed[5]}</b></span></div>
+          <p className="plant-ability">{seed[8]}</p>
+          <button className="implant-button" disabled={plant.bioimplant >= 3 || state.profile.bioimplants < 1 || implantMutation.isPending} onClick={() => implantMutation.mutate({ data: { collectionId: plant.id } })}>Bioimplantes {plant.bioimplant}/3 · instalar</button>
+          <Link to="/metamorfose">Fortalecer espécie</Link>
+        </article>;
+      })}</div>
     </GeneticShell>
   );
 }
