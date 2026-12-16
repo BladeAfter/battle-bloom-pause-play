@@ -4,9 +4,9 @@ import { lane, count, enemies, type Game } from "./game.ts";
 import { level, rarity } from "./genetics.ts";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { blooms } from "./bloom.ts";
-import { colors, muzzle } from "./plant-anatomy.ts";
+import { colors } from "./plant-anatomy.ts";
 import { plantForms, type Finish } from "./plant-geometries.ts";
-import { renderRiotPolice } from "./riot-zombie.ts";
+import { guards, renderRiotPolice } from "./riot-zombie.ts";
 export { colors };
 const { sin, cos, PI } = Math;
 export function garden() {
@@ -27,6 +27,7 @@ export function garden() {
   rim.position.set(4, 5, -4);
   scene.add(rim);
   const vfx=elementalVfx(scene);
+  const guard=guards(scene);
   const forms = plantForms();
   // One shared material per finish keeps the organic plants cheap to draw.
   const environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -551,7 +552,7 @@ export function garden() {
       top: center / sx,
     });
     cam.updateProjectionMatrix();
-    mesh.clear();vfx.begin(t,q);
+    mesh.clear();vfx.begin(t,q);guard.begin();
     function shadow(x: number, y: number, z: number, a: number) {
       f("#5b8521", x + 0.018, y, z - 0.43, 0.42 * a, 0.092 * a, 0.03);
       f("#3a5c1a", x, y + 0.013, z - 0.38, 0.29 * a, 0.062 * a, 0.022);
@@ -668,6 +669,7 @@ export function garden() {
       const x = fallen.x - 4;
       const y = (1.6 - fallen.y) * v;
       const z = fallen.y * 1.65 + 0.16;
+      if(guard.draw(5,x,y,z,u,t,color.set(0xffffff),0,0,Math.min(1,(g.t-fallen.at)/.85)))continue;
       pose(x, y, z, -0.4, u * 1.13);
       renderRiotPolice(
         t + z,
@@ -689,57 +691,14 @@ export function garden() {
       vfx.enemy(e,x,y,z,a,g);
       const visual = { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t };
       const biting = e.strike > g.t || g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56);
-      if (e.k >= 9) aberration(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
-      else infected(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
+      const illustrated=(e.k===6||e.k===7) && guard.draw(e.k===6?(e.armor?0:1):e.shield<=0?5:e.shield<e.shieldMax*.5?4:3,x,y,z,a,freeze||stun||e.root>g.t?0:t,vfx.tint(color.set(0xffffff)),visual.hit,biting&&!freeze&&!stun?.5+.5*sin(t*10):0);
+      if (!illustrated && e.k >= 9) aberration(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
+      else if(!illustrated) infected(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
       vfx.resetTint();
       hp(x, y - 0.065 * u, z, e.h / e.m, "#ff5832");
       if (e.shieldMax > 0) hp(x, y - 0.018 * u, z, e.shield / e.shieldMax, "#67e7ff");
     }
     vfx.effects(g,v,u);
-    for (let b of g.b) {
-      const bx = b.x - 4,
-        by = (1.6 - b.y) * v + (muzzle[b.i] ?? 0.5) * u,
-        bz = b.y * 1.65 + 0.54;
-      const hot = [0, 7, 9, 11].includes(b.i);
-      for (let j = 0; j < 5; j++)
-        f(
-          colors[b.i],
-          bx - j * 0.068 * u,
-          by + 0.019 * sin(t * 28 + j),
-          bz - j * 0.02,
-          (0.094 - j * 0.014) * u,
-          0.134 * u,
-          0.06,
-          1.57,
-          1,
-        );
-      f(
-        hot ? "#ffdc26" : "#e5ffff",
-        bx + 0.02,
-        by,
-        bz + 0.05,
-        0.056 * u,
-        0.092 * u,
-        0.038,
-        1.56,
-        1,
-      );
-      if (q > 0)
-        for (let j = 0; j < 6; j++) {
-          const age = (t * 3 + j * 0.1667) % 1;
-          f(
-            hot ? "#ffde48" : colors[b.i],
-            bx - age * 0.52,
-            by + sin(j * 5) * age * 0.19,
-            bz,
-            0.025 * (1 - age),
-            0.052 * (1 - age),
-            0.02,
-            1.3,
-            1,
-          );
-        }
-    }
     const age = g.t + 35 - g.pulse;
     if (g.pulseRow >= 0 && age >= 0 && age < 0.8)
       for (let j = 0; j < 44; j++) {

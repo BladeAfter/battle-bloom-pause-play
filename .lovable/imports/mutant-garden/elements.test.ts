@@ -145,3 +145,21 @@ assert.deepEqual(lightning(), lightning());
   assert.equal(g.bursts.length, 0);
 }
 console.log("OK: habilidades elementais, custos, expiração e replay");
+
+for (const [i, seed] of seeds.entries()) {
+  const g = start();
+  const contact = i === 3 || i === 10;
+  if (contact || i === 5 || i === 14 || i === 17) {
+    g.p.push({ i, x: 1, y: 0, h: 90, m: 100, a: 0, tox: 0 });
+    if (contact) enemy(g, 1.35);
+    run(g, contact ? 10 : 1);
+  } else {
+    enemy(g);
+    hit(g, i);
+  }
+  const kind = i === 2 ? "electric" : i === 5 ? "gold" : i === 7 ? "arcane" : i;
+  assert.ok(g.bursts.some((b) => b.kind === kind), seed[1]);
+  g.p.length = 0;
+  run(g, 12);
+  assert.equal(g.bursts.length, 0, seed[1]);
+}

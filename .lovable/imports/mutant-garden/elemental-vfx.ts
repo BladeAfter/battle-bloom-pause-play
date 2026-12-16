@@ -1,3 +1,32 @@
+import { muzzle } from "./plant-anatomy.ts";
+// Species order matches seeds. The third atlas contains cells 32–47.
+const motif = [
+  0, 36, 20, 42, 32, 31, 33, 24, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+];
+const pigment = [
+  "#ff8231",
+  "#77eaff",
+  "#faff73",
+  "#ffcc75",
+  "#cc6aff",
+  "#fff184",
+  "#ff5049",
+  "#ffaaf7",
+  "#ad67ff",
+  "#ff8032",
+  "#7dfaff",
+  "#ff6129",
+  "#afff60",
+  "#96edff",
+  "#5dffad",
+  "#bfff30",
+  "#efbb78",
+  "#fff3a3",
+  "#ff489e",
+  "#ba78ff",
+  "#aeeaff",
+  "#ff69f4",
+];
 import * as T from "three";
 import type { Game } from "./game.ts";
 import { rarities } from "./genetics.ts";
@@ -19,7 +48,11 @@ export function elementalVfx(scene: T.Scene) {
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { flame: { value: atlas("combustion") }, magic: { value: atlas("spells") } },
+    uniforms: {
+      attack: { value: atlas("attacks") },
+      flame: { value: atlas("combustion") },
+      magic: { value: atlas("spells") },
+    },
     vertexShader: `
  attribute vec2 frame;
  varying vec2 cell;
@@ -33,13 +66,14 @@ export function elementalVfx(scene: T.Scene) {
    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
  }`,
     fragmentShader: `
- uniform sampler2D flame,magic;
+ uniform sampler2D flame,magic,attack;
  varying vec2 cell,local,indexFade;
  varying vec3 tint;
  void main(){
    vec2 at=(cell+local)*.25;
-   vec4 texel=indexFade.x<16.?texture2D(flame,at):texture2D(magic,at);
+   vec4 texel=indexFade.x<16.?texture2D(flame,at):indexFade.x<32.?texture2D(magic,at):texture2D(attack,at);
    vec2 edge=smoothstep(vec2(0.),vec2(.105),min(local,1.-local));
+   if(indexFade.x>=32.)texel.a*=smoothstep(.62,.98,texel.a);
    float alpha=texel.a*indexFade.y*edge.x*edge.y;
    if(alpha<.008)discard;
    gl_FragColor=vec4(texel.rgb*tint,alpha);
@@ -125,6 +159,10 @@ export function elementalVfx(scene: T.Scene) {
       front = z + 0.85,
       fx = e.effects;
     mix = 0;
+    if (e.root > game.t) draw(34, x, y + 0.32 * u, front, u, u * 0.94, 0.91, 0.07 * sin(t * 9));
+    if (e.tox > game.t) particles(31, x, y + 0.2 * u, front, u, t, 0.83, "#aaff42");
+    if (e.ice > game.t && !fx.freeze)
+      draw(46, x, y + 0.22 * u, front, u, 0.66 * u, 0.68, 0.1 * sin(t * 8));
     if (fx.burn) {
       if (m.fire < 0) m.fire = clock;
       const intensity = clamp((clock - m.fire + 0.04) * 7) * clamp((fx.burn.until - game.step) / 7);
@@ -183,27 +221,186 @@ export function elementalVfx(scene: T.Scene) {
     }
     const age = (clock - m.shatter) * 2.4;
     if (age < 1)
-      draw(19, x, y + u * (0.44 + 0.18 * age), front, u * (1 + age), u * (1 + age), 1 - age, age * 0.2);
+      draw(
+        19,
+        x,
+        y + u * (0.44 + 0.18 * age),
+        front,
+        u * (1 + age),
+        u * (1 + age),
+        1 - age,
+        age * 0.2,
+      );
     if (fx.slow || fx.freeze || e.ice > game.t) {
       if (!fx.freeze) draw(16, x, y + 0.21 * u, front, u, 0.68 * u, 0.85 + 0.12 * sin(t * 8));
       particles(30, x, y, front, u, t * 0.57, 0.86);
     }
     if (fx.stun) {
-      draw(20 + (Math.floor(t * 24) % 4), x, y + 0.62 * u, front, u * 1.25, u, 0.92, sin(t * 17) * 1.6);
+      draw(
+        20 + (Math.floor(t * 24) % 4),
+        x,
+        y + 0.62 * u,
+        front,
+        u * 1.25,
+        u,
+        0.92,
+        sin(t * 17) * 1.6,
+      );
       particles(31, x, y + 0.6 * u, front, u, t * 3, 1, "#fff65c");
       shade.set("#fff27c");
       mix = 0.19 + 0.18 * sin(t * 31);
     }
-    if ((e.vulnerable ?? 0) > game.step) particles(31, x, y + 0.62 * u, front, u, t * 0.66, 1, "#fb83ff");
+    if ((e.vulnerable ?? 0) > game.step)
+      particles(31, x, y + 0.62 * u, front, u, t * 0.66, 1, "#fb83ff");
   }
   function effects(game: Game, v: number, u: number) {
     mix = 0;
+    for (const b of game.b) {
+      const i = b.i,
+        x = b.x - 4,
+        y = (1.6 - b.y) * v + (muzzle[i] ?? 0.5) * u,
+        z = b.y * 1.65 + 0.8;
+      const scale = u * (b.boosted ? 0.8 : 0.66),
+        wave = sin(clock * 19 + b.y);
+      const id =
+        i === 0
+          ? game.step % 16
+          : i === 2
+            ? 20 + (game.step % 4)
+            : i === 7
+              ? 24 + (game.step % 3)
+              : motif[i]!;
+      const angle =
+        i === 0 ? -PI / 2 : i === 19 || i === 7 ? clock * 6 : i === 11 ? -clock * 4 : 0.09 * wave;
+      const wide = i === 9 || i === 13 || i === 12;
+      draw(
+        id,
+        x,
+        y,
+        z,
+        scale * (wide ? 1.6 : 1),
+        scale * (i === 12 ? 0.6 : 1 + 0.08 * wave),
+        1,
+        angle,
+      );
+      if (quality)
+        for (let j = 1; j <= 3; j++) {
+          draw(
+            i === 0 || i === 9 || i === 11 ? 29 : 31,
+            x - j * 0.16 * u,
+            y + 0.06 * u * sin(clock * 17 - j),
+            z,
+            0.19 * u,
+            0.16 * u,
+            1 - j * 0.24,
+            clock,
+            pigment[i],
+          );
+        }
+    }
     for (const b of game.bursts) {
       const age = clamp((clock - b.at / 20) / 0.6),
         x = b.x - 4,
         y = (1.6 - b.y) * v + 0.57 * u,
         z = Math.max(b.y, b.y + b.dy) * 1.65 + 1.18;
       const alpha = 1 - age * age;
+      if (typeof b.kind === "number") {
+        const i = b.kind,
+          dx = b.dx,
+          dy = -b.dy * v,
+          dist = Math.hypot(dx, dy);
+        const grow = 1 - (1 - age) ** 4,
+          pulse = sin(PI * age),
+          tint = pigment[i];
+        const id = i === 0 ? game.step % 16 : motif[i]!;
+        let cx = x + dx,
+          cy = y + dy,
+          w = 0.56 + grow * 0.78,
+          h = w,
+          angle = 0.25 * age;
+        if (i === 21 && dist > 0.01)
+          draw(
+            20 + (game.step % 4),
+            x + dx / 2,
+            y + dy / 2,
+            z,
+            dist + 0.28 * u,
+            0.65 * u,
+            alpha,
+            Math.atan2(dy, dx),
+            "#ff75ff",
+          );
+        switch (i) {
+          case 6: // The bite snaps shut before the jaws recede.
+            cx -= u * 0.26 * (1 - grow);
+            h = 1.45 - 0.98 * grow;
+            angle = -0.3 + 0.45 * grow;
+            break;
+          case 3:
+          case 8:
+          case 16:
+            h = 0.3 + grow * 0.94;
+            cy += u * (h * 0.42 - 0.48);
+            angle = 0;
+            break;
+          case 9:
+          case 13:
+            cx += u * (age - 0.32);
+            w = 1.3 + pulse;
+            h = 0.8 + 0.27 * pulse;
+            angle = 0.08 * sin(clock * 22);
+            break;
+          case 11:
+            cy -= u * 0.24;
+            angle = -grow * 2;
+            draw(game.step % 16, x, cy, z, u, u, alpha);
+            break;
+          case 12:
+            for (let j = -1; j <= 1; j++)
+              draw(
+                id,
+                x + u * (age - 0.3),
+                y + j * 0.14 * u,
+                z,
+                1.15 * u,
+                0.38 * u,
+                alpha,
+                j * 0.4,
+              );
+            continue;
+          case 14:
+          case 17:
+            cy += u * age * 0.62;
+            angle = pulse * 0.33;
+            break;
+          case 4:
+          case 19:
+          case 20:
+            w = h = 0.6 + 1.35 * grow;
+            angle = i === 19 ? age * 5 : 0.16 * pulse;
+            break;
+          case 1:
+          case 10:
+          case 15:
+          case 18:
+            angle = -0.5 + grow * 0.8;
+            cx += u * 0.22 * age;
+            break;
+        }
+        draw(id, cx, cy, z, w * u, h * u, alpha * 0.94, angle);
+        if (quality)
+          particles(
+            i === 0 || i === 9 || i === 11 ? 29 : i === 1 || i === 20 ? 30 : 31,
+            cx,
+            cy,
+            z,
+            u,
+            age,
+            alpha,
+            tint,
+          );
+        continue;
+      }
       if (b.kind === "electric" || b.kind === "storm") {
         const dx = b.dx,
           dy = -b.dy * v,
@@ -250,7 +447,13 @@ export function elementalVfx(scene: T.Scene) {
       const w = f.radius * 1.92,
         alpha = (f.kind === "gravity" ? 0.31 : 0.45) * clamp((f.until - game.step) / 10);
       draw(
-        f.kind === "fire" ? Math.floor(clock * 17) % 16 : f.kind === "ice" ? 16 : f.kind === "gravity" ? 27 : 26,
+        f.kind === "fire"
+          ? Math.floor(clock * 17) % 16
+          : f.kind === "ice"
+            ? 16
+            : f.kind === "gravity"
+              ? 27
+              : 26,
         f.x - 4,
         (1.6 - f.y) * v + 0.14,
         f.y * 1.65 - 0.35,
@@ -281,9 +484,27 @@ export function elementalVfx(scene: T.Scene) {
       );
       if (r >= 3) draw(27, x, y + 0.12 * u, z + 0.1, 1.18 * u, 0.47 * u, 0.67, 0, tint);
       if (r >= 5 || quality)
-        particles(31, x, y + 0.48 * u, z + 0.15, u, clock * 0.4 + p.y * 0.23, r * 0.11 + 0.23, tint);
+        particles(
+          31,
+          x,
+          y + 0.48 * u,
+          z + 0.15,
+          u,
+          clock * 0.4 + p.y * 0.23,
+          r * 0.11 + 0.23,
+          tint,
+        );
       if (r === 6)
-        particles(p.i === 0 ? 29 : p.i === 1 ? 30 : 31, x, y, z + 0.2, u, clock * 0.7, 0.72, "#ff98ef");
+        particles(
+          p.i === 0 ? 29 : p.i === 1 ? 30 : 31,
+          x,
+          y,
+          z + 0.2,
+          u,
+          clock * 0.7,
+          0.72,
+          "#ff98ef",
+        );
     }
     frames.needsUpdate = true;
     batch.instanceMatrix.needsUpdate = true;

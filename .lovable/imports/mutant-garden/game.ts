@@ -127,7 +127,7 @@ export function start(
     step: 0,
     randomState: (stage + 1) >>> 0,
     fields: [] as Field[],
-    bursts: [] as {kind:"gold"|"arcane"|"electric"|"meteor"|"earth"|"fire"|"storm"|"ice"; x:number; y:number; at:number; dx:number; dy:number}[],
+    bursts: [] as {kind:number|"gold"|"arcane"|"electric"|"meteor"|"earth"|"fire"|"storm"|"ice"; x:number; y:number; at:number; dx:number; dy:number}[],
     power: 220,
     base: { ...baseState, hp: baseState.maxHp, hit: 0, pulse: 0, defenseAt: 1, collapsedAt: 0 },
     cd: seeds.map(() => 0),
@@ -310,6 +310,7 @@ export function tick(g: Game) {
     if (p.h <= 0) continue;
     pulse(g,p,stats,wound);
     if (p.i === 3 && g.step >= (p.regenAt ?? Infinity)) {
+      if(p.h<p.m)burst(g,14,p);
       p.h = Math.min(p.m, p.h + (stats.rank?20:10));
       p.regenAt = g.step + 5 * HZ;
     }
@@ -317,10 +318,11 @@ export function tick(g: Game) {
     if (p.i === 5 || p.i === 17) {
       const baseEnergy = p.i === 5 ? 25 : g.config.night ? 40 : 15;
       g.power = Math.min(999, g.power + Math.round((baseEnergy+(p.i===5 && stats.rank>=2 && roll(g,.25)?15:0))*stats.ability*((p.radiance??0)>g.step?1.5:1)));
-      if (p.i === 5) burst(g, "gold", p);
+      if (p.i === 5) burst(g, "gold", p); else burst(g,17,p);
     } else if (p.i === 14) {
+      burst(g,14,p);
       for (const q of g.p)
-        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5) q.h = Math.min(q.m, q.h + 22*stats.ability * stats.ability);
+        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5) { if(q!==p && q.h<q.m)burst(g,14,q); q.h = Math.min(q.m, q.h + 22*stats.ability * stats.ability); }
     } else if (g.e.some((a) => a.h > 0 && a.y === p.y && a.x >= p.x - 0.1 && a.x <= p.x + s[5])) {
       p.shots = (p.shots ?? 0) + 1;
       g.b.push({ x: p.x + 0.15, y: p.y, i: p.i, freeze: p.i === 1 && p.shots % (stats.rank>=2?3:5) === 0,boosted:(p.vigor??0)>g.step });
@@ -350,6 +352,7 @@ export function tick(g: Game) {
     }
     if (i === 7) burst(g, "arcane", a);
     for (const [jump, e] of targets.entries()) {
+      if(i!==2 && i!==7) burst(g,i,i===21?targets[Math.max(0,jump-1)]!:e,e);
       let amount = seeds[i]![7] * stats.damage;
       if (b.extra)amount*=.4;
       if ((e.vulnerable??0)>g.step)amount*=1.2;
@@ -434,6 +437,7 @@ export function tick(g: Game) {
     } else if (p) {
       const d = enemies[e.k]!.damage;
       const rank=g.genetics.rarity[p.i]??0;
+      if((p.i===3||p.i===10) && g.step%10===0)burst(g,p.i,p,e);
       damagePlant(p,p.i===3&&rank>=2?d*.75:d);
       if(p.i===3&&rank>=3)wound(e,d*.35);
       if (p.i === 10) e.h -= d * 0.5 * plantStats(g.genetics,10,310,0).factor;
