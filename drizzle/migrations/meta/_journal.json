@@ -1,5 +1,27 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797379089704,
+      "tag": "0000_create_genetic_progression",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797379128710,
+      "tag": "0001_create_genetic_game_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797379660494,
+      "tag": "0002_create_shop_ranking_implants",
+      "breakpoints": true
+    }
+  ]
 }

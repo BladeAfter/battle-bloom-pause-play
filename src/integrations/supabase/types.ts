@@ -14,16 +14,347 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      cultivation_claims: {
+        Row: {
+          amount: number
+          boss_stage: number
+          claimed_at: string
+          hours: number
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          boss_stage: number
+          claimed_at?: string
+          hours: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          boss_stage?: number
+          claimed_at?: string
+          hours?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cultivation_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      discovery_history: {
+        Row: {
+          created_at: string
+          dna_gain: number
+          duplicate: boolean
+          free: boolean
+          id: number
+          rarity: number
+          species: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dna_gain?: number
+          duplicate?: boolean
+          free?: boolean
+          id?: never
+          rarity: number
+          species: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dna_gain?: number
+          duplicate?: boolean
+          free?: boolean
+          id?: never
+          rarity?: number
+          species?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discovery_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      economy_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          operation: string
+          reference: string
+          resource: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          operation: string
+          reference: string
+          resource: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          operation?: string
+          reference?: string
+          resource?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "economy_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      game_config: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      plant_collection: {
+        Row: {
+          acquired_at: string
+          bioimplant: number
+          genetic_stage: number
+          id: string
+          rarity: number
+          species: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          bioimplant?: number
+          genetic_stage?: number
+          id?: string
+          rarity?: number
+          species: number
+          user_id: string
+        }
+        Update: {
+          acquired_at?: string
+          bioimplant?: number
+          genetic_stage?: number
+          id?: string
+          rarity?: number
+          species?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plant_collection_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          alpha_cores: number
+          avatar: string
+          bioenergia: number
+          bioimplants: number
+          biomoedas: number
+          created_at: string
+          cultivation_last_claim_at: string
+          dna_samples: number
+          genetic_seeds: number
+          highest_stage: number
+          last_boss: number
+          last_free_incubation: string | null
+          mutation_crystals: number
+          nickname: string
+          pity: number
+          selected_deck: number[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alpha_cores?: number
+          avatar?: string
+          bioenergia?: number
+          bioimplants?: number
+          biomoedas?: number
+          created_at?: string
+          cultivation_last_claim_at?: string
+          dna_samples?: number
+          genetic_seeds?: number
+          highest_stage?: number
+          last_boss?: number
+          last_free_incubation?: string | null
+          mutation_crystals?: number
+          nickname?: string
+          pity?: number
+          selected_deck?: number[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alpha_cores?: number
+          avatar?: string
+          bioenergia?: number
+          bioimplants?: number
+          biomoedas?: number
+          created_at?: string
+          cultivation_last_claim_at?: string
+          dna_samples?: number
+          genetic_seeds?: number
+          highest_stage?: number
+          last_boss?: number
+          last_free_incubation?: string | null
+          mutation_crystals?: number
+          nickname?: string
+          pity?: number
+          selected_deck?: number[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      verified_matches: {
+        Row: {
+          action_count: number
+          boss: boolean
+          created_at: string
+          match_id: string
+          reward: number
+          stage: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_count: number
+          boss?: boolean
+          created_at?: string
+          match_id: string
+          reward: number
+          stage: number
+          user_id: string
+        }
+        Update: {
+          action_count?: number
+          boss?: boolean
+          created_at?: string
+          match_id?: string
+          reward?: number
+          stage?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verified_matches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
+      equip_bioimplant: { Args: { p_collection_id: string }; Returns: Json }
+      get_genetic_leaderboard: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar: string
+          highest_stage: number
+          last_boss: number
+          nickname: string
+        }[]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      incubate_genetic: {
+        Args: { p_amount: number; p_free?: boolean }
+        Returns: Json
+      }
+      metamorphose_genetic: { Args: { p_collection_id: string }; Returns: Json }
+      purchase_resource: { Args: { p_item: string }; Returns: Json }
+      record_verified_victory: {
+        Args: { p_action_count: number; p_match_id: string; p_stage: number }
+        Returns: Json
+      }
+      update_game_deck: { Args: { p_deck: number[] }; Returns: Json }
+      update_game_identity: {
+        Args: { p_avatar: string; p_nickname: string }
+        Returns: Json
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +481,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

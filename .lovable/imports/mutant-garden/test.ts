@@ -9,6 +9,8 @@ import {
   enemyKind,
 } from "./game.ts";
 import assert from "node:assert/strict";
+import { getStageConfig, alphaNames } from "./stages.ts";
+import { plantStats, emptyGenetics } from "./genetics.ts";
 let g = start();
 for (let i = 0; i < 5000; i++) tick(g);
 assert.equal(g.end, "Núcleo perdido");
@@ -21,9 +23,23 @@ act(g, 0, 0, 1);
 act(g, 5, 0, 0);
 assert.equal(g.power, 160);
 
+assert.equal(getStageConfig(9).alphaName, alphaNames[0]);
+assert.equal(getStageConfig(99).alphaName, alphaNames[9]);
+assert.ok(getStageConfig(120).enemyCount <= 110);
+assert.equal(getStageConfig(1).night, true);
+assert.ok(plantStats(emptyGenetics(), 0, 100, 2).hp === 100);
+const evolved = emptyGenetics();
+evolved.growth[0] = 4;
+assert.ok(plantStats(evolved, 0, 100, 2).hp > 100);
+assert.ok(plantStats(evolved, 0, 100, 2).interval < 2);
+evolved.implant[0] = 2;
+assert.ok(plantStats(evolved, 0, 100, 2).hp > 172);
+
 assert.equal(enemyKind(3, count(g)), 8);
 assert.equal(enemyKind(6, count(g)), 7);
 assert.equal(enemyKind(9, count(g)), 6);
+assert.equal(enemyKind(getStageConfig(9).enemyCount - 1, getStageConfig(9).enemyCount, 9), 9);
+assert.equal(enemyKind(getStageConfig(99).enemyCount - 1, getStageConfig(99).enemyCount, 99), 18);
 
 g = start();
 spawn(g, 7);
@@ -62,6 +78,29 @@ e.y = 0;
 const plantHealth = g.p[0]!.h;
 tick(g);
 assert.equal(g.p[0]!.h, plantHealth - 1.8);
+
+g = start();
+g.n = count(g) - 1;
+spawn(g, 9, g.n);
+e = g.e[0]!;
+e.ability = 0;
+g.bossIntro = 0;
+g.p.push({ x: 2, y: e.y, i: 3, h: 540, m: 540, a: 999, tox: 0 });
+tick(g);
+assert.ok(g.bossCast);
+const castRow = g.bossCast!.row;
+for (let i = 0; i < 30; i++) tick(g);
+assert.ok(g.p.every((plant) => plant.y !== castRow || plant.h < 540));
+
+g = start();
+g.n = count(g) - 1;
+spawn(g, 9, g.n);
+e = g.e[0]!;
+e.h = e.m * 0.49;
+const beforePhase = g.e.length;
+tick(g);
+assert.equal(e.phase, 1);
+assert.ok(g.e.length >= beforePhase + 2);
 
 for (let level = 0; level < 3; level++) {
   g = start(undefined, level);

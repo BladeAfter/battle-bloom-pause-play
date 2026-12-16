@@ -1,0 +1,151 @@
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { act, count, start, tick } from "../../.lovable/imports/mutant-garden/game.ts";
+import type { GeneticSnapshot } from "../../.lovable/imports/mutant-garden/genetics.ts";
+import { victoryInputSchema, type GeneticState, type VictoryInput } from "./genetic";
+
+export type Db = SupabaseClient<Database>;
+const probabilitiesSchema = z.array(z.number().finite().min(0).max(100)).length(7);
+const ratesSchema = z.array(z.number().int().min(0).max(1_000_000)).min(10);
+const costsSchema = z.object({
+  dna: z.array(z.number().int().min(0)).length(4),
+  bioenergy: z.array(z.number().int().min(0)).length(4),
+  cores: z.array(z.number().int().min(0)).length(4),
+});
+const difficultySchema = z.object({
+  healthPerStage: z.number().min(0).max(1),
+  baseEnemies: z.number().int().min(20).max(90),
+});
+const storePricesSchema = z.object({
+  genetic_seed: z.number().int().min(0),
+  bioenergy_100: z.number().int().min(0),
+  seed_pack_crystal: z.number().int().min(0),
+  bioimplant: z.number().int().min(0),
+});
+
+export async function readGeneticState(db: Db, userId: string): Promise<GeneticState> {
+  const [profileResult, plantsResult, discoveriesResult, claimsResult, configResult, adminResult] = await Promise.all([
+    db.from("profiles").select("*").eq("user_id", userId).single(),
+    db.from("plant_collection").select("*").eq("user_id", userId).order("species"),
+    db.from("discovery_history").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
+    db.from("cultivation_claims").select("*").eq("user_id", userId).order("claimed_at", { ascending: false }).limit(10),
+    db.from("game_config").select("key,value"),
+    db.rpc("has_role", { _user_id: userId, _role: "admin" }),
+  ]);
+  const failure = profileResult.error || plantsResult.error || discoveriesResult.error || claimsResult.error || configResult.error || adminResult.error;
+  if (failure) throw new Error(failure.message);
+  if (!profileResult.data) throw new Error("Perfil não encontrado");
+  const profile = profileResult.data;
+  const config = new Map((configResult.data ?? []).map((row) => [row.key, row.value]));
+  const probabilities = probabilitiesSchema.parse(config.get("rarity_probabilities"));
+  const cultivationRates = ratesSchema.parse(config.get("cultivation_rates"));
+  const evolutionCosts = costsSchema.parse(config.get("evolution_costs"));
+  const difficulty = difficultySchema.parse(config.get("difficulty"));
+  const storePrices = storePricesSchema.parse(config.get("store_prices"));
+  const bossIndex = profile.last_boss >= 10 ? Math.min(9, Math.floor(profile.last_boss / 10) - 1) : -1;
+  const rate = bossIndex >= 0 ? (cultivationRates[bossIndex] ?? 0) : 0;
+  const now = Date.now();
+  const hours = Math.min(8, Math.max(0, (now - new Date(profile.cultivation_last_claim_at).getTime()) / 3_600_000));
+  return {
+    profile: {
+      userId,
+      nickname: profile.nickname,
+      avatar: profile.avatar,
+      biomoedas: profile.biomoedas,
+      bioenergia: profile.bioenergia,
+      geneticSeeds: profile.genetic_seeds,
+      dnaSamples: profile.dna_samples,
+      alphaCores: profile.alpha_cores,
+      mutationCrystals: profile.mutation_crystals,
+      bioimplants: profile.bioimplants,
+      highestStage: profile.highest_stage,
+      lastBoss: profile.last_boss,
+      selectedDeck: profile.selected_deck,
+      pity: profile.pity,
+      lastFreeIncubation: profile.last_free_incubation,
+    },
+    plants: (plantsResult.data ?? []).map((plant) => ({
+      id: plant.id,
+      species: plant.species,
+      rarity: plant.rarity,
+      geneticStage: plant.genetic_stage,
+      bioimplant: plant.bioimplant,
+    })),
+    discoveries: (discoveriesResult.data ?? []).map((row) => ({
+      id: row.id,
+      species: row.species,
+      rarity: row.rarity,
+      duplicate: row.duplicate,
+      dnaGain: row.dna_gain,
+      free: row.free,
+      createdAt: row.created_at,
+    })),
+    claims: (claimsResult.data ?? []).map((row) => ({
+      id: row.id,
+      bossStage: row.boss_stage,
+      hours: Number(row.hours),
+      amount: row.amount,
+      claimedAt: row.claimed_at,
+    })),
+    probabilities,
+    cultivationRates,
+    evolutionCosts,
+    difficulty,
+    storePrices,
+    cultivation: { rate, pending: Math.floor(rate * hours), hours, remainingHours: Math.max(0, 8 - hours) },
+    isAdmin: Boolean(adminResult.data),
+    serverTime: new Date(now).toISOString(),
+  };
+}
+
+export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, rules: { healthPerStage: number; baseEnemies: number }) {
+  const valid = victoryInputSchema.parse(input);
+  const game = start(valid.deck, valid.stage, genetics, rules);
+  let cursor = 0;
+  let previousTick = -1;
+  let previousSeq = -1;
+  for (const action of valid.actions) {
+    if (action.tick < previousTick || (action.tick === previousTick && action.seq <= previousSeq)) {
+      throw new Error("A sequência de ações está fora de ordem");
+    }
+    previousTick = action.tick;
+    previousSeq = action.seq;
+  }
+  for (let step = 0; step < 12_000 && !game.end; step++) {
+    while (cursor < valid.actions.length && valid.actions[cursor]!.tick === game.step) {
+      const action = valid.actions[cursor]!;
+      act(game, action.i, action.x, action.y);
+      cursor++;
+    }
+    if (valid.actions[cursor] && valid.actions[cursor]!.tick < game.step) throw new Error("Ação em um passo inválido");
+    tick(game);
+  }
+  if (cursor !== valid.actions.length) throw new Error("Existem ações depois do encerramento");
+  if (game.end !== "Jardim protegido" || game.core <= 0 || game.n !== count(game)) {
+    throw new Error("O replay não comprova uma vitória");
+  }
+  return { stage: valid.stage, actions: valid.actions.length, ticks: game.step, kills: game.kills };
+}
+
+export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
+  const [profileResult, plantsResult, configResult] = await Promise.all([
+    db.from("profiles").select("highest_stage,selected_deck").eq("user_id", userId).single(),
+    db.from("plant_collection").select("species,rarity,genetic_stage,bioimplant").eq("user_id", userId),
+    db.from("game_config").select("key,value").eq("key", "difficulty").single(),
+  ]);
+  if (profileResult.error || plantsResult.error || configResult.error) throw new Error("Não foi possível validar a formação");
+  const owned = new Map((plantsResult.data ?? []).map((plant) => [plant.species, plant]));
+  if (deck.some((species) => !owned.has(species))) throw new Error("A equipe contém espécies não descobertas");
+  const genetics: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
+  for (const plant of plantsResult.data ?? []) {
+    genetics.growth[plant.species] = plant.genetic_stage;
+    genetics.rarity[plant.species] = plant.rarity;
+    genetics.implant[plant.species] = plant.bioimplant;
+  }
+  return {
+    highestStage: profileResult.data.highest_stage,
+    genetics,
+    rules: difficultySchema.parse(configResult.data.value),
+  };
+}

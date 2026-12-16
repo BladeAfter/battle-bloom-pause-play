@@ -1,0 +1,117 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { configSchema, victoryInputSchema, type IncubationResult } from "./genetic";
+import type { Json } from "@/integrations/supabase/types";
+
+export const getGeneticStateFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { readGeneticState } = await import("./genetic.server");
+    return readGeneticState(context.supabase, context.userId);
+  });
+
+export const incubateGeneticFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ amount: z.union([z.literal(1), z.literal(10)]), free: z.boolean() }))
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabase.rpc("incubate_genetic", { p_amount: data.amount, p_free: data.free });
+    if (error) throw new Error(error.message);
+    return result as unknown as IncubationResult;
+  });
+
+export const metamorphoseGeneticFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ collectionId: z.string().uuid() }))
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabase.rpc("metamorphose_genetic", { p_collection_id: data.collectionId });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const claimCultivationFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: result, error } = await context.supabase.rpc("claim_cultivation");
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const updateIdentityFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ nickname: z.string().trim().min(2).max(24), avatar: z.enum(["brasa", "geada", "raio", "nova"]) }))
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabase.rpc("update_game_identity", { p_nickname: data.nickname, p_avatar: data.avatar });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const updateDeckFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ deck: z.array(z.number().int().min(0).max(21)).length(6) }))
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    if (new Set(data.deck).size !== 6) throw new Error("Não repita espécies na equipe");
+    const { data: result, error } = await context.supabase.rpc("update_game_deck", { p_deck: data.deck });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const recordVictoryFn = createServerFn({ method: "POST" })
+  .inputValidator(victoryInputSchema)
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { loadBattleRules, replayVictory } = await import("./genetic.server");
+    const battle = await loadBattleRules(context.supabase, context.userId, data.deck);
+    if (data.stage > battle.highestStage) throw new Error("Esta fase ainda está bloqueada");
+    replayVictory(data, battle.genetics, battle.rules);
+    const { data: result, error } = await context.supabase.rpc("record_verified_victory", {
+      p_match_id: data.matchId,
+      p_stage: data.stage,
+      p_action_count: data.actions.length,
+    });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const updateGameConfigFn = createServerFn({ method: "POST" })
+  .inputValidator(configSchema)
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { data: allowed, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (roleError || !allowed) throw new Error("Acesso administrativo necessário");
+    if (data.key === "rarity_probabilities") {
+      const values = z.array(z.number().finite().min(0).max(100)).length(7).parse(data.value);
+      if (Math.abs(values.reduce((sum, value) => sum + value, 0) - 100) > 0.0001) throw new Error("As probabilidades devem totalizar 100%");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("game_config").update({ value: data.value as NonNullable<Json>, updated_by: context.userId, updated_at: new Date().toISOString() }).eq("key", data.key);
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("economy_ledger").insert({ user_id: context.userId, operation: "admin_config", resource: data.key, amount: 0, reference: crypto.randomUUID() });
+    return { ok: true };
+  });
+
+export const purchaseResourceFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ item: z.enum(["genetic_seed", "bioenergy_100", "seed_pack_crystal", "bioimplant"]) }))
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabase.rpc("purchase_resource", { p_item: data.item });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const equipBioimplantFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ collectionId: z.string().uuid() }))
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabase.rpc("equip_bioimplant", { p_collection_id: data.collectionId });
+    if (error) throw new Error(error.message);
+    return result;
+  });
+
+export const getLeaderboardFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.rpc("get_genetic_leaderboard");
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({ nickname: row.nickname, avatar: row.avatar, lastBoss: row.last_boss, highestStage: row.highest_stage }));
+  });

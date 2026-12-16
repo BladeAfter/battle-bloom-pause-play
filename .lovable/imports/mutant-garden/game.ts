@@ -1,3 +1,6 @@
+import { getStageConfig, type StageRules } from "./stages.ts";
+import { emptyGenetics, plantStats, type GeneticSnapshot } from "./genetics.ts";
+
 export const seeds: [
   string,
   string,
@@ -53,7 +56,16 @@ export const seeds: [
   ["Plasma Thorn", "Plasma", 125, 7, 110, 8, 2, 27, "Corrente venenosa"],
 ];
 export const base = [0, 5, 3, 1, 2, 7];
-export const enemies = [
+export type EnemySpec = {
+  name: string;
+  hp: number;
+  speed: number;
+  damage: number;
+  armor: boolean;
+  shield: number;
+  weakness?: string;
+};
+export const enemies: EnemySpec[] = [
   { name: "Errante", hp: 110, speed: 0.21, damage: 1.4, armor: false, shield: 0 },
   { name: "Corredor", hp: 84, speed: 0.42, damage: 1.4, armor: false, shield: 0 },
   { name: "Capacete", hp: 220, speed: 0.16, damage: 1.4, armor: true, shield: 0 },
@@ -63,10 +75,22 @@ export const enemies = [
   { name: "Blindado", hp: 340, speed: 0.12, damage: 2, armor: true, shield: 0 },
   { name: "Escudo", hp: 150, speed: 0.22, damage: 1.4, armor: false, shield: 130 },
   { name: "Policial", hp: 135, speed: 0.32, damage: 1.8, armor: false, shield: 0 },
+  { name: "Zumbi Colossal", hp: 1800, speed: 0.09, damage: 4, armor: true, shield: 0, weakness: "Ácido rompe a blindagem" },
+  { name: "Devorador Tóxico", hp: 1550, speed: 0.12, damage: 3.4, armor: false, shield: 0, weakness: "Fogo interrompe a toxina" },
+  { name: "Carniçal Glacial", hp: 1700, speed: 0.105, damage: 3.6, armor: false, shield: 180, weakness: "Nova atravessa o gelo" },
+  { name: "Titã Radioativo", hp: 2200, speed: 0.08, damage: 4.4, armor: true, shield: 120, weakness: "Ácido expõe o núcleo" },
+  { name: "Abominação Vulcânica", hp: 1950, speed: 0.13, damage: 4.2, armor: false, shield: 0, weakness: "Geada contém a erupção" },
+  { name: "Parasita Gigante", hp: 1450, speed: 0.15, damage: 3, armor: false, shield: 0, weakness: "Veneno impede regeneração" },
+  { name: "Colosso Mecânico", hp: 2400, speed: 0.075, damage: 4.5, armor: true, shield: 250, weakness: "Raio sobrecarrega o escudo" },
+  { name: "Imperador Infectado", hp: 2100, speed: 0.11, damage: 4, armor: false, shield: 160, weakness: "Sombra prende as invocações" },
+  { name: "Devorador Dimensional", hp: 1850, speed: 0.16, damage: 4.2, armor: false, shield: 0, weakness: "Órbita anula o deslocamento" },
+  { name: "Origem da Infecção", hp: 3000, speed: 0.1, damage: 5, armor: true, shield: 200, weakness: "Combine Ácido e Nova" },
 ];
-export function enemyKind(n: number, total: number) {
+export function enemyKind(n: number, total: number, stage = 0) {
   return n === total - 1
-    ? 5
+    ? stage % 10 === 9
+      ? 9 + Math.floor(stage / 10) % 10
+      : 5
     : n >= 9 && n % 10 === 9
       ? 6
       : n >= 6 && n % 6 === 0
@@ -83,11 +107,19 @@ export function enemyKind(n: number, total: number) {
                   ? 1
                   : 0;
 }
-export function start(deck = base, stage = 0) {
+export function start(
+  deck = base,
+  stage = 0,
+  genetics: GeneticSnapshot = emptyGenetics(),
+  rules?: StageRules,
+) {
   return {
-    deck,
+    deck: [...deck],
     stage,
+    config: getStageConfig(stage, rules),
+    genetics: { growth: [...genetics.growth], rarity: [...genetics.rarity], implant: [...genetics.implant] },
     t: 0,
+    step: 0,
     power: 220,
     core: 3,
     cd: seeds.map(() => 0),
@@ -96,7 +128,10 @@ export function start(deck = base, stage = 0) {
     kills: 0,
     n: 0,
     end: "",
-    p: [] as { x: number; y: number; i: number; h: number; a: number }[],
+    bossIntro: 0,
+    bossDefeated: "",
+    bossCast: null as null | { row: number; until: number; skill: string },
+    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; tox: number }[],
     e: [] as {
       x: number;
       y: number;
@@ -111,6 +146,8 @@ export function start(deck = base, stage = 0) {
       jump: boolean;
       shield: number;
       shieldMax: number;
+      ability: number;
+      phase: number;
     }[],
     b: [] as { x: number; y: number; i: number }[],
   };
@@ -139,25 +176,34 @@ export function act(g: Game, i: number, x: number, y: number) {
     return;
   }
   if (i === -2 && p) {
-    g.power += Math.floor(seeds[p.i][2] / 4);
+    g.power += Math.floor(seeds[p.i]![2] / 4);
     g.p.splice(g.p.indexOf(p), 1);
     return;
   }
-  if (p || !g.deck.includes(i) || g.cd[i] > g.t) return;
-  const s = seeds[i];
+  if (p || !g.deck.includes(i) || (g.cd[i] ?? Infinity) > g.t) return;
+  const s = seeds[i]!;
   if (g.power < s[2]) return;
+  const stats = plantStats(g.genetics, i, s[4], s[6]);
   g.power -= s[2];
-  g.cd[i] = g.t + s[3];
-  g.p.push({ x, y, i, h: s[4], a: g.t + (s[5] ? 0.3 : s[6]) });
+  g.cd[i] = g.t + s[3] * Math.max(0.8, 1 - (g.genetics.growth[i] ?? 0) * 0.04);
+  g.p.push({
+    x,
+    y,
+    i,
+    h: stats.hp,
+    m: stats.hp,
+    a: g.t + (s[5] ? 0.3 : stats.interval),
+    tox: 0,
+  });
 }
-export const count = (g: Game) => 45 + g.stage * 10;
+export const count = (g: Game) => g.config.enemyCount;
 export function lane(n: number) {
   return (2 + n * 3 + Math.floor(n / 5) * 2) % 5;
 }
 export function spawn(g: Game, k: number, n = g.n) {
   const kind = enemies[k] ? k : 0;
   const enemy = enemies[kind]!;
-  const scale = 1 + 0.12 * g.stage;
+  const scale = kind >= 9 ? Math.min(2.4, g.config.enemyScale) : g.config.enemyScale;
   const h = enemy.hp * scale;
   const shield = enemy.shield * scale;
   g.e.push({
@@ -174,7 +220,10 @@ export function spawn(g: Game, k: number, n = g.n) {
     jump: kind === 3,
     shield,
     shieldMax: shield,
+    ability: g.t + 5,
+    phase: 0,
   });
+  if (kind >= 9) g.bossIntro = g.t + 2.5;
 }
 export function wound(e: Game["e"][number], amount: number, acid = false) {
   if (acid) e.armor = false;
@@ -187,39 +236,50 @@ export function wound(e: Game["e"][number], amount: number, acid = false) {
 }
 export function tick(g: Game) {
   if (g.end) return;
-  let t = (g.t += 0.05);
+  g.step++;
+  const t = (g.t += 0.05);
   g.power = Math.min(999, g.power + 0.25);
   if (g.n < count(g) && t >= 5 + (g.n * 175) / count(g)) {
     const n = g.n++;
-    spawn(g, enemyKind(n, count(g)), n);
+    spawn(g, enemyKind(n, count(g), g.stage), n);
   }
-  for (let p of g.p) {
-    let s = seeds[p.i];
+  const cast = g.bossCast;
+  if (cast && t >= cast.until) {
+    const damage = cast.skill === "Erupção" ? 22 : 15;
+    for (const p of g.p) if (p.y === cast.row) p.h -= damage;
+    g.bossCast = null;
+  }
+  for (const p of g.p) {
+    const s = seeds[p.i]!;
+    const stats = plantStats(g.genetics, p.i, s[4], s[6]);
+    if (p.tox > t) p.h -= 0.3;
     if (!s[6] || t < p.a) continue;
-    if (p.i === 5 || p.i === 17)
-      g.power += p.i === 5 ? 25 : g.stage === 1 ? 40 : 15;
-    else if (p.i === 14) {
-      for (let q of g.p)
+    if (p.i === 5 || p.i === 17) {
+      const baseEnergy = p.i === 5 ? 25 : g.config.night ? 40 : 15;
+      g.power += Math.round(baseEnergy * stats.ability);
+    } else if (p.i === 14) {
+      for (const q of g.p)
         if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5)
-          q.h = Math.min(seeds[q.i][4], q.h + 22);
+          q.h = Math.min(q.m, q.h + 22 * stats.ability);
     } else if (
       g.e.some((a) => a.y === p.y && a.x >= p.x - 0.1 && a.x <= p.x + s[5])
     )
       g.b.push({ x: p.x + 0.15, y: p.y, i: p.i });
     else continue;
-    p.a = t + s[6];
+    p.a = t + stats.interval;
   }
   g.b = g.b.filter((b) => {
-    let i = b.i;
+    const i = b.i;
+    const stats = plantStats(g.genetics, i, seeds[i]![4], seeds[i]![6]);
     b.x += 0.24;
-    let a = g.e
+    const a = g.e
       .filter((a) => a.y === b.y && a.x >= b.x - 0.32 && a.x <= b.x + 0.18)
       .sort((a, b) => a.x - b.x)[0];
     if (!a) return b.x < 9.4;
-    let near = g.e.filter(
+    const near = g.e.filter(
       (e) => e !== a && Math.hypot(e.x - a.x, e.y - a.y) < 1.55,
     );
-    let targets = [
+    const targets = [
       a,
       ...([2, 21].includes(i)
         ? near.slice(0, 2)
@@ -231,35 +291,89 @@ export function tick(g: Game) {
                   e !== a &&
                   e.y === a.y &&
                   e.x >= a.x &&
-                  e.x - a.x < seeds[i][5],
+                  e.x - a.x < seeds[i]![5],
               )
             : []),
     ];
-    for (let e of targets) {
-      wound(e, seeds[i][7], i === 15);
+    for (const e of targets) {
+      let amount = seeds[i]![7] * stats.damage;
+      if (e.k === 9 && i === 15) amount *= 1.35;
+      if (e.k === 10 && i === 0) {
+        amount *= 1.3;
+        e.tox = 0;
+      }
+      if (e.k === 11 && i === 7) amount *= 1.35;
+      if (e.k === 12 && i === 15) amount *= 1.35;
+      if (e.k === 13 && i === 1) amount *= 1.4;
+      if (e.k === 14 && i === 18) amount *= 1.4;
+      if (e.k === 15 && i === 2 && e.shield > 0) amount *= 1.6;
+      if (e.k === 16 && i === 8) amount *= 1.3;
+      if (e.k === 17 && i === 19) amount *= 1.4;
+      if (e.k === 18 && (i === 15 || i === 7)) amount *= 1.3;
+      wound(e, amount, i === 15);
       e.hit = t + 0.14;
-      if (i === 1 || i === 20) e.ice = t + 2;
-      if ([4, 18, 21].includes(i)) e.tox = t + 4;
-      if (i === 8) e.root = t + 1.3;
-      if (i === 19) e.x = Math.min(9, e.x + 0.5);
+      if (i === 1 || i === 20) e.ice = t + 2 * stats.ability;
+      if ([4, 18, 21].includes(i)) e.tox = t + 4 * stats.ability;
+      if (i === 8) e.root = t + 1.3 * stats.ability;
+      if (i === 19) e.x = Math.min(9, e.x + 0.5 * stats.ability);
     }
     return false;
   });
-  for (let e of g.e) {
+  for (const e of g.e) {
     if (e.tox > t) e.h -= 0.6;
+    if (e.k === 14 && e.tox <= t && e.h > 0) e.h = Math.min(e.m, e.h + 0.25);
     if (e.h <= 0 || e.root > t) continue;
-    let p = g.p.find((p) => p.y === e.y && e.x - p.x >= 0 && e.x - p.x < 0.56);
+    if (e.k >= 9 && e.phase === 0 && e.h < e.m * 0.5) {
+      e.phase = 1;
+      e.ability = t + 1;
+      for (const side of [-1, 1]) {
+        spawn(g, e.k === 15 ? 2 : e.k === 16 ? 1 : 0);
+        const minion = g.e[g.e.length - 1]!;
+        minion.x = Math.min(9, e.x + 0.45);
+        minion.y = Math.max(0, Math.min(4, e.y + side));
+      }
+    }
+    if (e.k >= 9 && t >= e.ability && g.bossIntro <= t) {
+      const boss = e.k - 9;
+      const row = [0, 1, 2, 3, 4].sort(
+        (a, b) => g.p.filter((p) => p.y === b).length - g.p.filter((p) => p.y === a).length || a - b,
+      )[0]!;
+      if (boss === 0 || boss === 4 || boss === 9)
+        g.bossCast = { row, until: t + 1.2, skill: boss === 4 ? "Erupção" : "Impacto de raízes" };
+      if (boss === 1 || boss === 9)
+        for (const p of g.p) p.tox = t + 4 + e.phase;
+      if (boss === 2 || boss === 8)
+        for (const p of g.p) if (p.y === row) p.a += 1.5 + e.phase * 0.5;
+      if (boss === 3)
+        for (const p of g.p) p.h -= 3 + e.phase * 2;
+      if (boss === 5 || boss === 7) {
+        spawn(g, boss === 7 ? 1 : 4);
+        const minion = g.e[g.e.length - 1]!;
+        minion.x = Math.min(9, e.x + 0.4);
+        minion.y = row;
+      }
+      if (boss === 6) {
+        e.shieldMax += 60;
+        e.shield += 60;
+        e.armor = true;
+      }
+      if (boss === 8 && e.ice <= t) e.x = Math.min(9, e.x + 0.8);
+      e.ability = t + (e.phase ? 4.5 : 7.5);
+      e.hit = t + 0.35;
+    }
+    const p = g.p.find((p) => p.y === e.y && e.x - p.x >= 0 && e.x - p.x < 0.56);
     if (p && e.jump) {
       e.x -= 1;
       e.jump = false;
     } else if (p) {
-      let d = enemies[e.k]!.damage;
+      const d = enemies[e.k]!.damage;
       p.h -= d;
       if (p.i === 10) e.h -= d * 0.5;
-    } else
-      e.x -= enemies[e.k]!.speed * 0.05 * (e.ice > t ? 0.4 : 1);
+    } else if (e.k < 9 || g.bossIntro <= t) {
+      e.x -= enemies[e.k]!.speed * (e.phase ? 1.25 : 1) * 0.05 * (e.ice > t ? 0.4 : 1);
+    }
     if (e.k === 4)
-      for (let q of g.e)
+      for (const q of g.e)
         if (q !== e && q.h > 0 && Math.hypot(q.x - e.x, q.y - e.y) < 1.6)
           q.h = Math.min(q.m, q.h + 0.32);
   }
@@ -268,10 +382,11 @@ export function tick(g: Game) {
     if (e.h <= 0) {
       g.kills++;
       g.power += 8;
+      if (e.k >= 9) g.bossDefeated = enemies[e.k]!.name;
       return false;
     }
     if (e.x < -0.65) {
-      g.core -= e.k === 5 ? 3 : 1;
+      g.core -= e.k === 5 || e.k >= 9 ? 3 : 1;
       return false;
     }
     return true;

@@ -1,5 +1,7 @@
 import { Lobby, Art } from "./lobby.tsx";
 import { Campaign } from "./campaign.tsx";
+import { getStageConfig } from "./stages.ts";
+import { geneticStages, rarities, type GeneticSnapshot } from "./genetics.ts";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -18,6 +20,44 @@ import {
 import { garden, colors } from "./garden.ts";
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
+type CloudAccount = {
+  profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number };
+  plants: { species: number; rarity: number; geneticStage: number; bioimplant: number }[];
+  difficulty: { healthPerStage: number; baseEnemies: number };
+};
+type CloudBridge = { getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+let account: CloudAccount | null = null,
+  matchId = crypto.randomUUID(),
+  recordedActions: { tick: number; seq: number; i: number; x: number; y: number }[] = [],
+  victoryState = "";
+const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
+function battleGenetics(): GeneticSnapshot {
+  const snapshot: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
+  for (const plant of account?.plants ?? []) {
+    snapshot.growth[plant.species] = plant.geneticStage;
+    snapshot.rarity[plant.species] = plant.rarity;
+    snapshot.implant[plant.species] = plant.bioimplant;
+  }
+  return snapshot;
+}
+const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty);
+async function syncCloud() {
+  try {
+    account = (await cloud()?.getState()) ?? null;
+    if (account) {
+      saved.nick = account.profile.nickname;
+      saved.level = account.profile.highestStage;
+      saved.deck = [...account.profile.selectedDeck];
+      saved.dna = account.profile.dnaSamples;
+      stage = Math.min(stage, saved.level);
+      g = newBattle();
+    }
+  } catch {
+    account = null;
+  }
+}
+window.addEventListener("mutant-cloud-ready", syncCloud);
+if (cloud()) queueMicrotask(syncCloud);
 let saved = {
   level: 0,
   nick: "Guardião",
@@ -42,7 +82,7 @@ function persist() {
   } catch {}
 }
 let stage = saved.stage >= 0 ? saved.stage : saved.level,
-  g = start(saved.deck, stage),
+  g = newBattle(),
   mode = "home",
   sel = 0,
   info = 0,
@@ -52,11 +92,8 @@ let stage = saved.stage >= 0 ? saved.stage : saved.level,
   ws: WebSocket | undefined,
   msg = "",
   until = 0;
-const names = [
-  "Jardim dos Sobreviventes",
-  "Bosque da Meia-Noite",
-  "Serra Congelada",
-];
+const stageName = (stage: number) => getStageConfig(stage).title;
+const names = [0, 1, 2].map(stageName);
 function note(s: string) {
   msg = s;
   until = performance.now() + 2200;
@@ -94,12 +131,15 @@ function home() {
   mode = "home";
   duoMatch = false;
   invite = "";
-  g = start(saved.deck, stage);
+  g = newBattle();
   speed = 1;
   sel = saved.deck[0];
 }
 function play() {
   home();
+  matchId = crypto.randomUUID();
+  recordedActions = [];
+  victoryState = "";
   mode = "play";
 }
 function coop(room = "") {
@@ -146,7 +186,10 @@ function place(e: { clientX: number; clientY: number }) {
   if ((sel === -1 ? g.pulse : g.cd[sel]) > g.t)
     return note("Aguarde a recarga");
   if (ws) ws.send(JSON.stringify([sel, x, y]));
-  else act(g, sel, x, y);
+  else {
+    if (account) recordedActions.push({ tick: g.step, seq: recordedActions.length, i: sel, x, y });
+    act(g, sel, x, y);
+  }
   tone(sel === -1 ? 140 : 420);
   if (sel < 0) sel = g.deck[0];
 }
@@ -189,6 +232,11 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
+  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/incubacao" };
+  if (paths[v] && cloud()) {
+    cloud()!.go(account ? paths[v]! : "/auth");
+    return;
+  }
   if (v === "play") play();
   else mode = v;
 }
@@ -398,6 +446,7 @@ function UI() {
       0,
       Math.min(8, Math.floor((Date.now() - saved.last) / 3600000)),
     );
+  const boss = g.e.find((enemy) => enemy.k >= 9);
   return (
     <>
       {[
@@ -418,9 +467,12 @@ function UI() {
           income={income}
           dna={saved.dna}
           stage={stage}
-          title={names[stage]}
+          title={stageName(stage)}
           go={go}
           low={saved.q === 0}
+          account={!!account}
+          coins={account?.profile.biomoedas ?? 0}
+          crystals={account?.profile.mutationCrystals ?? 0}
         />
       )}
       {mode === "home" ? null : [
@@ -434,15 +486,25 @@ function UI() {
       ) : playing && !g.end ? (
         <>
           <div className="scout">
-            <small>{names[g.stage]}</small>
+            <small>{stageName(g.stage)}</small>
             <div>
               {g.n < count(g)
-                ? enemies[enemyKind(g.n, count(g))]!.name +
+                ? enemies[enemyKind(g.n, count(g), g.stage)]!.name +
                   " • Fileira " +
                   (lane(g.n) + 1)
                 : "Última onda"}
             </div>
           </div>
+          {g.bossIntro > g.t && boss && (
+            <div className="alpha-intro"><small>ABERRAÇÃO ALFA</small><strong>{enemies[boss.k]!.name}</strong><span>Fase {g.stage + 1} · prepare sua formação</span></div>
+          )}
+          {boss && (
+            <div className={`alpha-health ${boss.phase ? 'enraged' : ''}`}>
+              <div><small>ABERRAÇÃO ALFA · FASE {boss.phase + 1}</small><b>{enemies[boss.k]!.name}</b><span>Ponto fraco: {enemies[boss.k]!.weakness}</span></div>
+              <progress max={boss.m} value={Math.max(0, boss.h)} />
+            </div>
+          )}
+          {g.bossCast && <div className="boss-warning">{g.bossCast.skill} na fileira {g.bossCast.row + 1}</div>}
           <div className="top">
             <progress max={count(g)} value={g.n} />
             <b>Energia {Math.floor(g.power)}</b>
@@ -463,7 +525,7 @@ function UI() {
               {g.t < 12
                 ? "Arraste uma planta ou toque na semente e no gramado."
                 : g.n === count(g) - 1
-                  ? "Paciente Zero chega na fileira " + (lane(g.n) + 1)
+                  ? enemies[enemyKind(g.n, count(g), g.stage)]!.name + " chega na fileira " + (lane(g.n) + 1)
                   : sel < 0
                     ? sel === -1
                       ? "Toque na fileira para causar 120 de dano"
@@ -601,7 +663,8 @@ function UI() {
                 {g.end ? (
                   <p>
                     {g.kills} infectados eliminados{" "}
-                    {g.core > 0 && !duoMatch ? " • +2 DNA" : ""}
+                    {g.core > 0 && !duoMatch && !account ? " • +2 DNA" : ""}
+                    {victoryState && <span className="victory-verification">{victoryState}</span>}
                   </p>
                 ) : (
                   <>
@@ -667,11 +730,21 @@ function frame(t: number) {
       acc -= 50;
     }
     if (g.end && g.core > 0) {
-      saved.dna += 2;
-      saved.wins++;
       saved.stage = -1;
-      saved.level = Math.min(2, Math.max(stage + 1, saved.level));
-      persist();
+      if (account && cloud() && !victoryState) {
+        victoryState = "Verificando vitória no servidor…";
+        void cloud()!.recordVictory({ matchId, stage: g.stage, deck: g.deck, actions: recordedActions }).then(async (result) => {
+          victoryState = result.duplicate ? "Vitória já registrada." : `Vitória confirmada: +${result.reward} Biomoedas, +${result.bioenergy} Bioenergia e +1 Semente.`;
+          await syncCloud();
+        }).catch((error: Error) => {
+          victoryState = `Vitória não creditada: ${error.message}`;
+        });
+      } else if (!account) {
+        saved.dna += 2;
+        saved.wins++;
+        saved.level = Math.max(stage + 1, saved.level);
+        persist();
+      }
     }
   }
   last = t;

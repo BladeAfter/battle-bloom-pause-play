@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { seeds, lane, count, type Game } from "./game.ts";
+import { seeds, lane, count, enemies, type Game } from "./game.ts";
+import { level, rarity, rarities } from "./genetics.ts";
 export const colors = [
   "#ff582d",
   "#5eeaff",
@@ -190,6 +191,8 @@ export function garden() {
     t: number,
     kick: number,
     u: number,
+    growth = 0,
+    rank = 0,
   ) {
     const c = colors[i],
       s = sin(t * 3.4 + x * 7 + i),
@@ -213,6 +216,14 @@ export function garden() {
       part(lime, j * 0.165, 0.172, 0.107, 0.034, 0.225, 0.038, -j * 1.12, 1);
       part("#69c523", j * 0.082, 0.093, 0.154, 0.09, 0.19, 0.079, -j * 1.44, 1);
     }
+    if (growth >= 1)
+      for (let j = -2; j <= 2; j++)
+        part("#6d4a2b", j * 0.11, 0.035, 0.02, 0.035, 0.12 + Math.abs(j) * 0.025, 0.04, j * 0.5, 3);
+    if (growth >= 2)
+      for (let j of [-1, 1]) {
+        part("#55c94c", j * 0.29, 0.23, -0.02, 0.12, 0.25, 0.075, -j * 0.85, 1);
+        part("#c0f06a", j * 0.29, 0.24, 0.04, 0.025, 0.18, 0.025, -j * 0.85, 1);
+      }
     part("#26732a", 0.01, 0.35, 0, 0.098, 0.32, 0.098, s * 0.09, 3);
     let h = (block ? 0.48 : 0.611) + s * 0.026;
     pose(
@@ -338,6 +349,14 @@ export function garden() {
     }
     part(ink, 0, -0.11, 0.248, 0.071, happy ? 0.05 : 0.038, 0.029, 0, 3);
     part(happy ? "#ff686c" : gold, 0, -0.131, 0.271, 0.046, 0.021, 0.022);
+    if (growth >= 3)
+      for (let j = -2; j <= 2; j++)
+        part("#e9ffae", j * 0.17, 0.27 - Math.abs(j) * 0.025, -0.02, 0.035, 0.16, 0.035, -j * 0.32, 1);
+    if (growth >= 4)
+      for (let j = 0; j < 8; j++) {
+        const a = (j * PI) / 4 + t * 0.25;
+        part(rarities[rank]!.color, sin(a) * 0.41, 0.03 + cos(a) * 0.37, -0.12, 0.045, 0.095, 0.035, -a, 1);
+      }
     if (i === 0 || i === 9)
       part("#ffcc32", 0.009, -0.08, 0.282, 0.082, 0.045, 0.089, 0, 4);
   }
@@ -562,6 +581,92 @@ export function garden() {
         );
       }
   }
+  function aberration(
+    e: Game["e"][number],
+    x: number,
+    y: number,
+    z: number,
+    t: number,
+    u: number,
+    bite: boolean,
+  ) {
+    const boss = e.k - 9;
+    const palette = [
+      "#73847b", "#78b84c", "#76d9ef", "#b8d83e", "#f2783c",
+      "#c56dba", "#6e8f9e", "#9a4cba", "#8b79ff", "#ed5d9c",
+    ];
+    const dark = ["#34473f", "#36552c", "#285d77", "#4c5d24", "#733126"][boss % 5]!;
+    const body = palette[boss]!;
+    const pulse = 1 + sin(t * 4 + boss) * 0.045;
+    const walk = sin(t * (bite ? 10 : 4.5) + boss);
+    pose(x, y, z, -0.42, u);
+    for (const side of [-1, 1]) {
+      part(dark, side * 0.18, 0.19, side * walk * 0.08, 0.14, 0.19, 0.15, side * 0.08, 3);
+      part("#2b2738", side * 0.19, 0.055, 0.09, 0.18, 0.065, 0.25, 0, 2);
+    }
+    part(dark, 0, 0.55, 0, 0.37, 0.37, 0.26, 0.06, 3);
+    part(body, 0, 0.62, 0.18, 0.29, 0.25, 0.12, 0.06, 4);
+    part("#e9ff88", 0, 0.64, 0.29, 0.105 * pulse, 0.13 * pulse, 0.055, 0, 4);
+    part("#fff8cf", 0, 0.64, 0.337, 0.045, 0.07, 0.025);
+    for (const side of [-1, 1]) {
+      part(body, side * 0.38, 0.66, 0.02, 0.15, 0.29, 0.15, side * 0.55, 3);
+      part(dark, side * 0.47, 0.39 + walk * 0.03, 0.15, 0.13, 0.24, 0.13, -side * 0.2, 3);
+      part(body, side * 0.29, 0.92, -0.04, 0.11, 0.25, 0.12, -side * 0.75, 3);
+    }
+    part(body, 0, 1.03, 0.025, 0.31, 0.28, 0.26, 0.08, 3);
+    for (const side of [-1, 1]) {
+      part("#fff2c0", side * 0.12, 1.06, 0.245, 0.095, 0.105, 0.045);
+      part(ink, side * 0.12 - 0.025, 1.055, 0.283, 0.035, 0.055, 0.02);
+      part("#fff2c0", side * 0.08, 0.89, 0.267, 0.045, 0.075, 0.025, side * 0.2, 2);
+    }
+    part("#442035", 0, 0.9, 0.25, 0.15, bite ? 0.11 : 0.06, 0.05, 0, 2);
+    if (boss === 0) {
+      for (const side of [-1, 1]) part("#9aaba0", side * 0.48, 0.25, 0.22, 0.24, 0.16, 0.24, 0, 2);
+      part("#5e7068", 0, 1.27, 0, 0.39, 0.08, 0.31, 0, 2);
+    } else if (boss === 1) {
+      for (const side of [-1, 1]) {
+        part("#a6ed4f", side * 0.32, 0.74, -0.2, 0.18, 0.24, 0.18, 0, 4);
+        part("#e1ff79", side * 0.32, 0.75, -0.05, 0.07, 0.11, 0.05);
+      }
+    } else if (boss === 2) {
+      for (let j = -2; j <= 2; j++) part("#c5f7ff", j * 0.15, 1.3 - Math.abs(j) * 0.07, -0.04, 0.07, 0.28, 0.07, -j * 0.25, 1);
+    } else if (boss === 3) {
+      for (const side of [-1, 1]) {
+        part("#3c4c46", side * 0.29, 0.75, -0.18, 0.09, 0.4, 0.09, 0, 2);
+        part("#d9ff45", side * 0.29, 1.02, -0.18, 0.12, 0.08, 0.12, 0, 4);
+      }
+    } else if (boss === 4) {
+      for (let j = -2; j <= 2; j++) part(j % 2 ? "#ffcb45" : "#672d2b", j * 0.14, 1.26 - Math.abs(j) * 0.06, -0.06, 0.1, 0.22, 0.1, -j * 0.2, 3);
+    } else if (boss === 5) {
+      for (let j = 0; j < 6; j++) {
+        const a = (j * PI) / 3 + t * 0.2;
+        part("#ed9bd7", sin(a) * 0.43, 0.67 + cos(a) * 0.42, -0.18, 0.065, 0.28, 0.065, -a, 3);
+      }
+    } else if (boss === 6) {
+      part("#344b5a", 0, 0.64, 0.27, 0.38, 0.31, 0.09, 0, 2);
+      for (const side of [-1, 1]) part("#a8c5cf", side * 0.38, 0.86, 0, 0.18, 0.1, 0.24, 0, 2);
+      part("#ffdf62", 0, 1.27, 0.03, 0.08, 0.18, 0.08, 0, 2);
+    } else if (boss === 7) {
+      part("#3f205d", 0, 0.55, -0.22, 0.43, 0.46, 0.08, 0, 2);
+      for (let j = -2; j <= 2; j++) part("#ffd45e", j * 0.12, 1.31 - Math.abs(j) * 0.04, 0, 0.055, 0.2, 0.055, -j * 0.15, 2);
+    } else if (boss === 8) {
+      for (let j = 0; j < 10; j++) {
+        const a = (j * 2 * PI) / 10 + t * 0.35;
+        part(j % 2 ? "#c6b5ff" : "#5b3e9e", sin(a) * 0.53, 0.7 + cos(a) * 0.53, -0.14, 0.055, 0.12, 0.045, -a, 1);
+      }
+    } else {
+      for (const side of [-1, 1]) {
+        part("#a43b76", side * 0.28, 1.15, -0.05, 0.17, 0.17, 0.17, 0, 4);
+        part("#fff2c0", side * 0.28, 1.15, 0.1, 0.08, 0.08, 0.04);
+        part(ink, side * 0.28, 1.15, 0.135, 0.035, 0.04, 0.02);
+      }
+    }
+    if (e.phase)
+      for (let j = 0; j < 8; j++) {
+        const a = (j * 2 * PI) / 8 - t;
+        part("#ff816e", sin(a) * 0.48, 0.62 + cos(a) * 0.47, 0.22, 0.025, 0.08, 0.025, -a, 1);
+      }
+  }
   let sx = 1,
     sy = 1,
     center = 0,
@@ -625,7 +730,7 @@ export function garden() {
         "none",
         "hue-rotate(65deg) brightness(.65) saturate(.78)",
         "hue-rotate(110deg) saturate(.43) brightness(1.27)",
-      ][g.stage],
+      ][g.config.biome],
     });
     for (let j = 0; j < 45; j++)
       lawn.children[j].className =
@@ -657,6 +762,35 @@ export function garden() {
         2,
       );
     }
+    const environmentColors = [
+      "#9b7048", "#6bd68a", "#7fc24c", "#6d8c9c", "#d7b45b",
+      "#a8e8ff", "#e66b3d", "#8e9aa8", "#62ffd1", "#b27cff",
+    ];
+    const environmentColor = environmentColors[g.config.environment]!;
+    for (let j = 0; j < 6; j++) {
+      const ey = (2.4 - j * 0.92) * v;
+      const ez = j * 1.12 + 0.3;
+      const ex = 4.75 + (j % 2) * 0.35;
+      const height = 0.18 + ((j + g.config.environment) % 3) * 0.12;
+      f(environmentColor, ex, ey + height, ez, 0.12 + (j % 2) * 0.05, height, 0.13, j * 0.17, g.config.environment % 5);
+      if (g.config.environment === 3 || g.config.environment === 6 || g.config.environment === 7)
+        f("#354751", ex + 0.12, ey + height * 2.2, ez, 0.055, height * 0.8, 0.055, 0, 2);
+      if (g.config.environment === 2 || g.config.environment === 8 || g.config.environment === 9)
+        f(environmentColor, ex - 0.09, ey + height * 1.8, ez + 0.1, 0.045, 0.045, 0.045, 0, 4);
+    }
+    if (g.bossCast)
+      for (let j = 0; j < 9; j++)
+        f(
+          g.bossCast.skill === "Erupção" ? "#ff7a32" : "#e8ff63",
+          j - 4,
+          (1.6 - g.bossCast.row) * v + 0.03,
+          g.bossCast.row * 1.65 + 0.35,
+          0.34,
+          0.035,
+          0.04,
+          0,
+          2,
+        );
     for (let p of g.p) {
       const x = p.x - 4,
         y = (1.6 - p.y) * v,
@@ -670,24 +804,21 @@ export function garden() {
         t,
         Math.max(0, p.a - g.t - seeds[p.i][6] + 0.2) * 0.52,
         u,
+        level(g.genetics, p.i),
+        rarity(g.genetics, p.i),
       );
-      hp(x, y - 0.061 * u, z, p.h / seeds[p.i][4], "#9fff2c");
+      hp(x, y - 0.061 * u, z, p.h / p.m, "#9fff2c");
     }
     for (let e of g.e) {
       const x = e.x - 4,
         y = (1.6 - e.y) * v,
         z = e.y * 1.65 + 0.16,
-        a = u * (e.k === 5 ? 1.43 : 1);
+        a = u * (e.k >= 9 ? 1.28 : e.k === 5 ? 1.43 : 1);
       shadow(x, y, z, a);
-      infected(
-        { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t },
-        x,
-        y,
-        z,
-        t,
-        a,
-        g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56),
-      );
+      const visual = { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t };
+      const biting = g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56);
+      if (e.k >= 9) aberration(visual, x, y, z, t, a, biting);
+      else infected(visual, x, y, z, t, a, biting);
       hp(x, y - 0.065 * u, z, e.h / e.m, "#ff5832");
       if (e.shieldMax > 0)
         hp(x, y - 0.018 * u, z, e.shield / e.shieldMax, "#67e7ff");

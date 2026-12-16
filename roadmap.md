@@ -5,6 +5,12 @@
 - [x] Apresentar catálogo visual sem ativar valores não aprovados.
 - [x] Verificar menu, mapa, batalha, plantio e telas em navegador; salvar alterações.
 - [x] Adicionar zumbis blindados, com escudo e policiais, testar suas regras e conferir os modelos na batalha.
-- [ ] Proposta de economia, loja transacional, recompensa diária e eventos: adiados pelo usuário; aguardam novo pedido, regras e aprovação.
-- [ ] Amigos Telegram, indicações, metas e presentes: aguardam conexão Telegram recusada e regras aprovadas.
+- [x] Expandir a campanha para fases infinitas, chefes Alfa a cada 10 fases e cinco estágios genéticos com efeitos reais.
+- [x] Criar contas, perfis e salvamento seguro da coleção, recursos, histórico e configurações administrativas.
+- [x] Implementar Incubação Genética individual, pacote de dez, uso diário gratuito, proteção de sequência e duplicadas em DNA.
+- [x] Implementar Metamorfose e Cultivo Automático com cálculo no servidor, limite de oito horas e resgates protegidos.
+- [x] Criar telas premium de coleção, incubação, evolução, cultivo e administração, integradas ao menu e à batalha.
+- [x] Verificar vitórias por replay e testar regras de economia e acesso público no navegador.
+- [ ] Validar compras, incubação, evolução e resgate em uma sessão real; aguarda uma conta confirmada para o teste completo.
+- [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.

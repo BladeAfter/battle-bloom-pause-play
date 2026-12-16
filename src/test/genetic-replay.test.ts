@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { act, lane, start, tick } from "../../.lovable/imports/mutant-garden/game";
+import { emptyGenetics } from "../../.lovable/imports/mutant-garden/genetics";
+import { replayVictory } from "@/lib/genetic.server";
+import type { VictoryInput } from "@/lib/genetic";
+
+function winningReplay(): VictoryInput {
+  const game = start(undefined, 0);
+  const actions: VictoryInput["actions"] = [];
+  function place(i: number, x: number, y: number) {
+    actions.push({ tick: game.step, seq: actions.length, i, x, y });
+    act(game, i, x, y);
+  }
+  for (let step = 0; step < 6000 && !game.end; step++) {
+    if (step % 10 === 0) {
+      for (let x = 0; x < 4; x++) for (let row = 0; row < 5; row++) place([0, 0, 1, 2][x]!, x, lane(row));
+      const threat = game.e.find((enemy) => enemy.x < 3 || enemy.k === 5);
+      if (threat) place(-1, 0, threat.y);
+    }
+    tick(game);
+  }
+  return { matchId: crypto.randomUUID(), stage: 0, deck: game.deck, actions };
+}
+
+describe("confirmação determinística de vitória", () => {
+  it("aceita uma partida realmente vencida", () => {
+    const result = replayVictory(winningReplay(), emptyGenetics(), { healthPerStage: 0.12, baseEnemies: 45 });
+    expect(result.kills).toBe(45);
+    expect(result.stage).toBe(0);
+  });
+  it("rejeita uma reivindicação sem as ações da vitória", () => {
+    const input = { ...winningReplay(), actions: [] };
+    expect(() => replayVictory(input, emptyGenetics(), { healthPerStage: 0.12, baseEnemies: 45 })).toThrow("replay não comprova");
+  });
+  it("rejeita ações fora da ordem temporal", () => {
+    const input = winningReplay();
+    [input.actions[0]!, input.actions[1]!] = [input.actions[1]!, input.actions[0]!];
+    expect(() => replayVictory(input, emptyGenetics(), { healthPerStage: 0.12, baseEnemies: 45 })).toThrow("fora de ordem");
+  });
+});
