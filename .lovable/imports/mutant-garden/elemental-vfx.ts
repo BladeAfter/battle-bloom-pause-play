@@ -254,12 +254,49 @@ export function elementalVfx(scene: T.Scene) {
       particles(31, x, y + 0.62 * u, front, u, t * 0.66, 1, "#fb83ff");
   }
   function effects(game: Game, v: number, u: number) {
+    if (game.base.hp <= game.base.maxHp * 0.25) {
+      for (let j = 0; j < 3; j++) {
+        const drift = (clock * 0.46 + j / 3) % 1;
+        draw(
+          28,
+          -5.13 + sin(drift * 5) * 0.14,
+          0.55 * v + drift * 1.3,
+          0.3,
+          0.65 * u,
+          0.88 * u,
+          0.52 * (1 - drift),
+          drift,
+          "#918c87",
+        );
+      }
+    }
     mix = 0;
     for (const b of game.b) {
       const i = b.i,
         x = b.x - 4,
         y = (1.6 - b.y) * v + (muzzle[i] ?? 0.5) * u,
         z = b.y * 1.65 + 0.8;
+      const tier = game.genetics.rarity[i] ?? 0;
+      if (tier) {
+        const hue = rarities[tier]!.color;
+        const phase = clock * (5 + tier) + x;
+        draw(31, x, y, z, u, u, 0.35 + tier * 0.07, phase, hue);
+        if (tier >= 2)
+          for (let j = 0; j < (quality ? tier : 2); j++)
+            draw(
+              31,
+              x - u * j * 0.12,
+              y + 0.16 * u * sin(phase + j * 2),
+              z,
+              u * 0.24,
+              u * 0.24,
+              0.88,
+              phase,
+              hue,
+            );
+        if (tier >= 4) draw(27, x, y, z, u, u * 0.66, 0.68, phase, hue);
+        if (tier === 6) draw(26, x, y, z, u * 1.15, u * 1.15, 0.55, -phase, hue);
+      }
       const scale = u * (b.boosted ? 0.8 : 0.66),
         wave = sin(clock * 19 + b.y);
       const id =

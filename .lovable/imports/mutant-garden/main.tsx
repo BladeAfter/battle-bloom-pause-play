@@ -1,3 +1,5 @@
+import {Bench,specimen} from "./bench.tsx";
+import {form,fee,pairing,resolve,title,type Pair,type Finding} from "./fusion.ts";
 import { Lobby, Art } from "./lobby.tsx";
 import { Campaign } from "./campaign.tsx";
 import { getStageConfig } from "./stages.ts";
@@ -22,10 +24,13 @@ const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
   profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
-  plants: { representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
+  plants: { hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
-type CloudBridge = { getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+type CloudBridge = { experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+type Archive={findings:Finding[];pending:number};
+let records:Archive={findings:[],pending:-1},busy=false;
+function archive(){return account?records:saved}
 let account: CloudAccount | null = null,
   matchId = crypto.randomUUID(),
   recordedActions: { tick: number; seq: number; i: number; x: number; y: number }[] = [],
@@ -38,7 +43,12 @@ function battleGenetics(): GeneticSnapshot {
     if(plant.representative===false)continue;
     snapshot.growth[plant.species] = plant.geneticStage;
     snapshot.rarity[plant.species] = plant.rarity;
+    if(plant.hybridForm!=null)(snapshot.forms??=[])[plant.species]=plant.hybridForm;
     snapshot.implant[plant.species] = plant.bioimplant;
+  }
+  if(!account)for(const f of saved.findings){
+    snapshot.rarity[f.kind]=f.rank;
+    (snapshot.forms??=[])[f.kind]=form(f)
   }
   return snapshot;
 }
@@ -48,8 +58,11 @@ async function syncCloud() {
   if(syncing||mode==="play"||mode==="pause")return;
   syncing=true;
   try {
-    account = (await cloud()?.getState()) ?? null;
+    const current = (await cloud()?.getState()) ?? null;
+    if(!current&&account)return;
+    account=current;
     if (account) {
+      records=await cloud()!.experiment("list",0,0,0).catch(()=>records);
       saved.nick = account.profile.nickname;
       saved.level = account.profile.highestStage;
       saved.deck = [...account.profile.selectedDeck];
@@ -58,7 +71,7 @@ async function syncCloud() {
       g = newBattle();
     }
   } catch {
-    account = null;
+    if(account){note("Não foi possível atualizar a conta");return}
     note("Sincronização indisponível. Modo solo ativo.");
   }finally{syncing=false}
 }
@@ -72,6 +85,7 @@ let saved = {
   friends: [] as { name: string; ids: number[] }[],
   dna: 0,
   hybrids: [] as number[],
+  findings: [] as Finding[],pending:-1,
   deck: base,
   last: Date.now(),
   q: 1,
@@ -79,6 +93,37 @@ let saved = {
 try {
   Object.assign(saved, JSON.parse(localStorage.mg1 || "{}"));
 } catch {}
+function samples(){
+ return account?account.plants.filter(p=>p.representative!==false).map(p=>p.species):[...seeds.keys()].filter(i=>i<20||saved.hybrids.includes(i))
+}
+async function research(pair:Pair){
+ if(busy||syncing)return
+ busy=true
+ try{
+ const {a,b,kind,base}=pair;
+ if(account){
+ records=await cloud()!.experiment("start",a,b,base)
+ await syncCloud()
+ return
+ }
+ const commit=()=>{
+ const disk=JSON.parse(localStorage.mg1||"{}")
+ const available=samples()
+ const current=pairing(a,b,battleGenetics().rarity)
+ if(!current||!available.includes(a)||!available.includes(b)||current.base!==base||saved.pending!==-1||saved.dna<fee||saved.hybrids.includes(kind)||saved.findings.some(f=>f.kind===kind)||(disk.dna??0)!==saved.dna||disk.findings?.length!==undefined&&disk.findings.length!==saved.findings.length)throw Error("Inventário alterado. Reabra o jogo.")
+ const result=resolve(current,crypto.getRandomValues(new Uint32Array(1))[0]!/4294967296,Date.now())
+ const next={...saved,dna:saved.dna-fee,findings:[...saved.findings,result],pending:kind,hybrids:kind===6?saved.hybrids:[...saved.hybrids,kind]}
+ localStorage.mg1=JSON.stringify(next)
+ saved=next
+ }
+ if(navigator.locks)await navigator.locks.request("mg1-lab",commit);else commit()
+ }finally{busy=false}
+}
+function formation(i:number){
+ info=i
+ if(account){cloud()!.go("/colecao");return}
+ if(saved.pending===i){saved.pending=-1;persist()}mode="formation"
+}
 function persist() {
   if(account)return;
   try {
@@ -217,6 +262,7 @@ function dragSeed(e: React.PointerEvent<HTMLButtonElement>, i: number) {
   el.onpointercancel = () => view.highlight(-100, -100);
 }
 function Portrait({ i }: { i: number }) {
+  const f=archive().findings.find(f=>f.kind===i);if(f&&(!account||account.plants.some(p=>p.species===i&&p.representative!==false&&p.hybridForm===form(f))))return specimen(f);
   return i >= 0 ? (
     <span
       className="portrait"
@@ -241,8 +287,8 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
-  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", lab: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/perfil", base: "/base" };
-  if(syncing&&(paths[v]||v==="play"))return note("Sincronizando o jardim…");
+  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", formation: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/perfil", base: "/base" };
+  if(syncing&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
   if (paths[v] && account && cloud()) {
     cloud()!.go(paths[v]!);
     return;
@@ -261,6 +307,7 @@ function Panels({ income }: { income: number }) {
     [pal, setPal] = React.useState(""),
     [code, setCode] = React.useState(""),
     [room, setRoom] = React.useState("");
+  const [guide,setGuide]=React.useState(false);
   function add() {
     const parts = code.trim().toUpperCase().replace(/^MG-/, "");
     const ids = Array.from(parts, (j) => parseInt(j, 36));
@@ -280,7 +327,7 @@ function Panels({ income }: { income: number }) {
     setCode("");
   }
   return (
-    <section className={`panel premium-panel ${mode === "campaign" ? "campaign-panel" : ""}`}>
+    <section className={`panel premium-panel screen-${mode} ${mode === "campaign" ? "campaign-panel" : ""}`}>
       <article>
         <button className="exit" onClick={home} aria-label="Fechar">
           ×
@@ -313,16 +360,22 @@ function Panels({ income }: { income: number }) {
           </>
         ) : mode === "campaign" ? (
           <>
-            <small>CAMPANHA</small>
-            <h2>Escolha o território</h2>
             <Campaign level={saved.level} stage={stage} onChoose={(i) => { stage=i; saved.stage=i; persist(); home(); }}/>
-            <p>Vença a fase anterior para abrir o próximo território.</p>
             <button className="go" onClick={play}>
               Batalhar na fase {stage + 1}
             </button>
           </>
         ) : mode === "store" ? (
-          <><small>MERCADO DO JARDIM</small><h2>Loja de mutação</h2><p className="feature-notice">Economia em aprovação. Ouro, gemas e novas recompensas ainda não estão ativos. Nenhuma cobrança será realizada.</p><div className="market-feature"><Art id={0}/><div><h3>Baús & recursos</h3><p>Pacotes, ofertas diárias e baús aguardam valores aprovados.</p><button disabled>Compras não ativadas</button></div></div><h3>Conheça sua coleção</h3><p>Estas espécies já fazem parte do jogo. Explore atributos e monte sua equipe no laboratório, sem compra.</p><div className="plant-catalog">{seeds.slice(0,20).map((plant,i)=><button key={plant[0]} onClick={()=>{info=i;mode="lab"}}><span className="plant-token" style={{backgroundColor:colors[i]}}>{plant[1].slice(0,1)}</span><b>{plant[1]}</b><small>{plant[2]} energia</small><span>{plant[8]}</span></button>)}</div><button className="go" onClick={()=>go("lab")}>Montar equipe</button></>
+          <>
+            <div className="panorama"><small>LOJA DO JARDIM</small><h2>Mercado de<br/>mutações</h2><span>Compras indisponíveis</span></div>
+            <div className="shelves">
+              <div className="switches">{["Espécies","Ascensão Elemental"].map((label,i)=><button key={label} aria-pressed={guide===!!i} onClick={()=>setGuide(!!i)}>{label}</button>)}</div>
+              {guide ? <div className="rank-list"><h3>Invocação de Sementes</h3><p>Chances base por invocação. Combine três exemplares da mesma espécie e raridade para ascender.</p>
+              {rarities.map((rank,i)=><div key={rank.name} style={{borderColor:rank.color}}><b style={{color:rank.color}}>{rank.name}</b><span>{["Estado natural","Energia elemental ativa","Energia intensificada","Poder da natureza antiga","Força original dos elementos","Energia cósmica","Evolução suprema"][i]}</span><strong>{rank.chance.toLocaleString("pt-BR")}%</strong></div>)}</div>
+              : <div className="showcase">{seeds.slice(0,20).map((plant,i)=><button key={plant[0]} aria-label={plant[1]+", "+plant[2]+" de energia. "+plant[8]} onClick={()=>{formation(i)}}><Portrait i={i}/><b>{plant[1]}</b><span>{plant[2]} energia</span></button>)}</div>}
+              <button className="go" onClick={()=>go("formation")}>Montar equipe</button>
+            </div>
+          </>
         ) : mode === "missions" ? (
           <><small>DIÁRIO DO GUARDIÃO</small><h2>Missões da campanha</h2><p>Três territórios, uma última colheita. Seu avanço acompanha a campanha solo original.</p>{names.map((name,i)=><div className={`mission-entry ${i<=saved.level?'available':''}`} key={name}><Art id={i===0?1:i===1?4:5}/><div><small>TERRITÓRIO {i+1} · {i>saved.level?'BLOQUEADO':i<saved.level?'SUPERADO':'DISPONÍVEL'}</small><h3>{name}</h3><p>{i===0?'Proteja o núcleo e aprenda a combinar sua equipe.':i===1?'Use a energia da Lua para resistir à noite.':'Sobreviva ao frio e enfrente Paciente Zero.'}</p><span>Vitória solo: +2 DNA</span></div><button disabled={i>saved.level} onClick={()=>{stage=i;play()}}>Batalhar</button></div>)}<p>{saved.wins} vitórias solo registradas neste dispositivo.</p></>
         ) : mode === "events" ? (
@@ -331,12 +384,12 @@ function Panels({ income }: { income: number }) {
           <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share("Jogue Mutant Garden comigo! https://battle-bloom-pause-play.lovable.app • Minha equipe: "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
         ) : mode === "green" ? (
           <>
-            <small>ESTUFA</small>
-            <h2>{income} / 8 DNA</h2>
-            <meter min={0} max={8} value={income} />
-            <p>
-              A estufa produz 1 DNA por hora. Use o DNA para pesquisar híbridos.
-            </p>
+            <div className="panorama"><small>ESTUFA</small><h2>Reserva<br/>de DNA</h2><span>1 DNA por hora</span></div>
+            <div className="shelves">
+              <div className="yield"><strong>{income} <span>/ 8 DNA</span></strong><b>{income===8?"Reserva cheia":"Próximo DNA em "+new Date(Math.max(0,(income+1)*3600000+saved.last-Date.now())).toISOString().slice(14,19)}</b></div>
+              <div className="cells" role="meter" aria-label="DNA disponível" aria-valuemin={0} aria-valuemax={8} aria-valuenow={income}>{Array.from({length:8},(_,i)=><i key={i} className={i<income?"filled":""}/>)}</div>
+              <p>Use o DNA para pesquisar híbridos no laboratório.</p>
+              <div className="harvest">
             <button
               disabled={!income}
               className="go"
@@ -348,9 +401,9 @@ function Panels({ income }: { income: number }) {
                 note("DNA coletado");
               }}
             >
-              Coletar {income} DNA
+              {income ? "Coletar "+income+" DNA" : "Em produção"}
             </button>
-            <button onClick={() => go("lab")}>Laboratório</button>
+            <button onClick={() => go("lab")}>Laboratório</button></div></div>
           </>
         ) : (
           <>
@@ -450,7 +503,7 @@ function Panels({ income }: { income: number }) {
 
 function UI() {
   let playing = mode === "play",
-    lab = mode === "lab",
+    lab = mode === "formation",
     s = seeds[info],
     income = Math.max(
       0,
@@ -470,7 +523,7 @@ function UI() {
         "campaign",
         "green",
         "settings",
-        "lab",
+        "formation",
         "wait",
         "store", "missions", "events", "invites",
       ].includes(mode) && (
@@ -489,7 +542,11 @@ function UI() {
           crystals={account?.profile.mutationCrystals ?? 0}
         />
       )}
-      {mode === "home" ? null : [
+      {mode==="lab"?<Bench dna={saved.dna} ranks={battleGenetics().rarity} owned={samples()} findings={archive().findings} pending={archive().findings.find(f=>f.kind===archive().pending)} busy={busy} start={research} close={home} team={()=>go("formation")} collection={async i=>{
+ if(busy)return
+ if(account){busy=true;try{records=await cloud()!.experiment("ack",i,0,0)}catch{note("Não foi possível atualizar a coleção");return}finally{busy=false}}
+ formation(i)
+ }}/> : mode === "home" ? null : [
           "friends",
           "profile",
           "campaign",
@@ -499,10 +556,7 @@ function UI() {
         <Panels key={mode} income={income} />
       ) : battleVisible ? (
         <>
-          <div className={`base-visual ${baseCondition}`} aria-hidden="true">
-            <svg viewBox="0 0 120 330"><path className="base-cracks" d="M31 28l16 24-13 18 22 20M80 110L62 139l15 22-22 34M29 188l19 16-11 30 23 18"/><path className="base-boards" d="M9 166l75 42M82 164L12 213"/><g className="base-ruins"><path d="M0 303L18 229l24 18 19-75 23 59 27-20 9 92z"/><path d="M5 322l24-43 22 22 20-39 39 60z"/></g></svg>
-            <div className="base-smoke"><i/><i/><i/></div>
-          </div>
+          <div className={"garden-tower "+baseCondition} aria-hidden="true" />
           <div className={`base-health ${baseCondition} ${g.base.hit > g.t ? "hit" : ""}`} role="progressbar" aria-label="Vida da base" aria-valuemin={0} aria-valuemax={g.base.maxHp} aria-valuenow={Math.ceil(g.base.hp)}>
             <div><span>Base <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString("pt-BR")} / {g.base.maxHp.toLocaleString("pt-BR")} HP</b></div>
             <div className="base-track"><i style={{ width: `${baseRatio * 100}%` }} /></div>
@@ -527,63 +581,48 @@ function UI() {
             </div>
           )}
           {g.bossCast && <div className="boss-warning">{g.bossCast.skill} na fileira {g.bossCast.row + 1}</div>}
-          <div className="top">
-            <progress max={count(g)} value={g.n} />
-            <b>Energia {Math.floor(g.power)}</b>
-            <span>
-              Onda {Math.min(5, 1 + Math.floor((g.n * 5) / count(g)))}/5
-            </span>
-            {!ws && (
-              <>
-                <button onClick={() => (speed = 3 - speed)}>{speed}×</button>
-                <button onClick={() => (mode = "pause")}>Pausa</button>
-              </>
-            )}{" "}
-            {ws && <button onClick={home}>Sair</button>}
+          <div className="top battle-hud">
+            <div className="charge-bank"><i className="relic"/><span>Energia<b>{Math.floor(g.power)}</b></span></div>
+            <div className="wave-gauge">
+              <span>Onda <b>{Math.min(5,1+Math.floor(g.n*5/count(g)))}</b> / 5</span>
+              <div role="progressbar" aria-label="Avanço da invasão" aria-valuemin={0} aria-valuemax={count(g)} aria-valuenow={g.n}>
+                {[0,1,2,3,4].map(n=><i key={n}><em style={{width:Math.max(0,Math.min(1,g.n*5/count(g)-n))*100+"%"}}/></i>)}
+              </div>
+            </div>
+            {!ws?<><button className="tempo" aria-label={"Velocidade "+speed+"×"} aria-pressed={speed===2} onClick={()=>speed=3-speed}>
+              <svg viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M2 2Q2 0 4 1L14 9Q15 10 14 11L4 19Q2 20 2 18ZM15 2Q15 0 17 1L27 9Q28 10 27 11L17 19Q15 20 15 18Z"/></svg>{speed}×</button>
+              <button className="pause-dial" aria-label="Pausa" onClick={()=>mode="pause"}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg></button></>:<button onClick={home}>Sair</button>}
           </div>
-          <footer>
+          <footer className="hand">
             <div className="tip">
-              {g.t < 12
-                ? "Arraste uma planta ou toque na semente e no gramado."
-                : g.n === count(g) - 1
-                  ? enemies[enemyKind(g.n, count(g), g.stage)]!.name + " chega na fileira " + (lane(g.n) + 1)
-                  : sel < 0
-                    ? sel === -1
-                      ? "Toque na fileira para causar 120 de dano"
-                      : "Retire uma planta e recupere 25%"
-                    : seeds[sel][8]}
+              {sel>=0&&<b style={{color:rarities[g.genetics.rarity[sel]??0]!.color}}>{rarities[g.genetics.rarity[sel]??0]!.name} · Nv. {(g.genetics.growth[sel]??0)+1}</b>}
+              {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":seeds[sel]![8]}
             </div>
             <div className="row">
-              {[...g.deck, -1, -2].map((i) => {
-                let cd = Math.ceil((i === -1 ? g.pulse : g.cd[i]) - g.t);
-                return (
-                  <button
-                    key={i}
-                    style={{ borderColor: i<0?"#fff":rarities[g.genetics.rarity[i]??0]!.color }}
-                    className={"seed " + (sel === i ? "chosen" : "")}
-                    onPointerDown={(e) => dragSeed(e, i)}
-                    onClick={(e) => {
-                      if (e.detail === 0) sel = i;
-                    }}
-                  >
-                    <Portrait i={i} />
-                    {i>=0&&<span className="card-tier" style={{color:rarities[g.genetics.rarity[i]??0]!.color}}>{rarities[g.genetics.rarity[i]??0]!.name} · {(g.genetics.growth[i]??0)+1}</span>}
-                    {i === -1 ? "Pulso" : i === -2 ? "Retirar" : seeds[i][1]}
-                    <strong>
-                      {cd > 0 ? cd + "s" : i < 0 ? "—" : seeds[i][2]}
-                    </strong>
-                  </button>
-                );
+              {[...g.deck,-1,-2].map(i=>{
+                const cd=Math.ceil((i===-1?g.pulse:i===-2?0:g.cd[i]??0)-g.t);
+                const rank=rarities[g.genetics.rarity[i]??0]!;
+                const label=i===-1?"Pulso":i===-2?"Retirar":seeds[i]![1];
+                const cost=i<0?0:seeds[i]![2];
+                return <button key={i} aria-pressed={sel===i} aria-label={label+(i>=0?", "+rank.name+", "+cost+" de energia":"")+(cd>0?", recarga "+cd+" segundos":"")}
+                  style={{"--tier":rank.color} as React.CSSProperties}
+                  className={"seed "+(i===-1?"pulse-tool":i===-2?"remove-tool":"flower")+(sel===i?" chosen":"")+(cd>0?" cooling":g.power<cost?" expensive":"")}
+                  onPointerDown={e=>dragSeed(e,i)} onClick={e=>{if(e.detail===0)sel=i}}>
+                  {i<0?<i className="relic"/>:<Portrait i={i}/>}
+                  <span className="seed-title">{label}</span>
+                  {i>=0&&<><span className="card-tier" aria-hidden="true">{(g.genetics.growth[i]??0)+1}</span><strong><i className="relic"/>{cost}</strong></>}
+                  {cd>0&&<span className="cooldown">{cd}s</span>}
+                </button>
               })}
             </div>
           </footer>
         </>
       ) : (
-        <section className={g.end === "Base destruída" ? "defeat-screen" : ""}>
+        <section className={mode==="pause"?"intermission":g.end === "Base destruída" ? "defeat-screen" : ""}>
           <article>
             {lab ? (
               <>
-                <small>LABORATÓRIO • {saved.dna} DNA</small>
+                <small>FORMAÇÃO • {saved.dna} DNA</small>
                 <h2>Selecione 6 espécies · {saved.deck.length}/6</h2>
                 <div className="grid">
                   {seeds.map(([name, label], i) =>
@@ -601,13 +640,13 @@ function UI() {
                         }}
                       >
                         <Portrait i={i} />
-                        {label}
+                        {saved.findings.some(f=>f.kind===i)?title(saved.findings.find(f=>f.kind===i)!):label}
                       </button>
                     ) : null,
                   )}
                 </div>
                 <p>
-                  {s[0]} · {s[2]} energia · {s[4]} PV
+                  {saved.findings.some(f=>f.kind===info)?title(saved.findings.find(f=>f.kind===info)!):s[1]} · {rarities[battleGenetics().rarity[info]??0]!.name} · {s[2]} energia · {s[4]} PV
                   <br />
                   {s[8]}
                 </p>
@@ -621,21 +660,7 @@ function UI() {
                 >
                   Estufa +{income}/8 DNA
                 </button>
-                {[20, 21].map((i) =>
-                  saved.hybrids.includes(i) ? null : (
-                    <button
-                      key={i}
-                      disabled={saved.dna < 3}
-                      onClick={() => {
-                        saved.dna -= 3;
-                        saved.hybrids.push(i);
-                        persist();
-                      }}
-                    >
-                      {i === 20 ? "Brasa + Geada" : "Raio + Veneno"} · 3 DNA
-                    </button>
-                  ),
-                )}
+                <button disabled={saved.deck.length!==6} onClick={()=>go("lab")}>Laboratório</button>
                 <p>Uma vitória solo rende 2 DNA. A estufa produz 1 por hora.</p>
                 <button
                   onClick={() => {
@@ -690,7 +715,7 @@ function UI() {
                   </p>
                 ) : (
                   <>
-                    <p>Qualidade gráfica</p>
+                    {mode==="pause"&&<div className="pause-stage">Fase {g.stage+1} · {stageName(g.stage)}</div>}<p>Qualidade gráfica</p><div className="graphics">
                     {["Baixo", "Médio", "Alto", "Ultra"].map((v, i) => (
                       <button
                         className={saved.q === i ? "chosen" : ""}
@@ -703,8 +728,8 @@ function UI() {
                         {v}
                       </button>
                     ))}
-                    <p>
-                      <button onClick={() => (sound = !sound)}>
+                    </div><p>
+                      <button aria-pressed={sound} className="audio-switch" onClick={() => (sound = !sound)}>
                         Som {sound ? "ligado" : "desligado"}
                       </button>
                     </p>
@@ -774,7 +799,7 @@ function frame(t: number) {
   }
   last = t;
   if (t - render >= 1000 / (saved.q < 2 ? 30 : 60) - 1) {
-    view.draw(g, mode === "lab" ? t / 1000 : g.t + (ws ? 0 : acc / 1000), saved.q, !["lab", "play", "pause"].includes(mode));
+    view.draw(g, g.t + (ws ? 0 : acc / 1000), saved.q, !["play", "pause"].includes(mode));
     render = t;
   }
   if (t - ui > 65) {

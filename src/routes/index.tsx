@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { connected } from "@/lib/telegram";
-import { getGeneticStateFn, recordVictoryFn } from "@/lib/genetic.functions";
+import { getGeneticStateFn, recordVictoryFn, hybridLabFn } from "@/lib/genetic.functions";
 import type { victoryInputSchema } from "@/lib/genetic";
 import type { z } from "zod";
 
@@ -27,12 +27,18 @@ function Index() {
   const queryClient = useQueryClient();
   const getState = useServerFn(getGeneticStateFn);
   const recordVictory = useServerFn(recordVictoryFn);
+  const experiment = useServerFn(hybridLabFn);
   useEffect(() => { connectGame(); }, []);
   function connectGame() {
     const target = frame.current?.contentWindow;
     if (!target) return;
     Object.assign(target, {
       mutantCloud: {
+        experiment:async(action:"list"|"start"|"ack",a:number,b:number,base:number)=>{
+          const result=await experiment({data:{action,a,b,base}});
+          if(action==="start")await queryClient.invalidateQueries({queryKey:["genetic-state"]});
+          return result;
+        },
         getState: async () => {
           return await connected() ? getState() : null;
         },

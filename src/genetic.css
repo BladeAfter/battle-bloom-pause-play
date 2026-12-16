@@ -54,3 +54,10 @@
 @keyframes emerge{0%{scale:.23;opacity:0;filter:brightness(4)}55%{scale:1.19;filter:brightness(1.75) drop-shadow(0 0 22px var(--rarity-color))}100%{scale:1}}
 @keyframes ascend-out{0%{scale:0}60%{scale:2.6}100%{scale:1}}
 @media(prefers-reduced-motion:reduce){.element-dust,.element-dust i,.plant-portrait,.plant-portrait .portrait-glow{animation:none!important}}
+
+.cultivation-hero,.section-heading.market-hero{padding:clamp(18px,4vw,44px);border:1px solid #dabe7c;border-radius:24px;background:linear-gradient(90deg,#011b22 2%,#031e28cc 43%,transparent 80%),url(/bloom/pavilion-0.webp) 70% 45%/cover;box-shadow:0 12px 26px #00110d66;text-shadow:0 2px 4px #04191b}
+.section-heading.market-hero{background-image:linear-gradient(90deg,#031a26 2%,#031e28cc 43%,transparent 80%),url(/bloom/pavilion-1.webp)}
+.cultivation-hero .cultivation-vat{display:none}
+.cultivation-hero .section-heading,.section-heading.market-hero p{max-width:58%}
+.cultivation-hero h1,.section-heading.market-hero h1{font:bold clamp(24px,4vw,48px)/1.05 Georgia,serif;color:#fff3c9}
+@media(max-width:580px){.cultivation-hero .section-heading,.section-heading.market-hero p{max-width:70%}.cultivation-hero p,.section-heading.market-hero p{font-size:12px;color:white}}

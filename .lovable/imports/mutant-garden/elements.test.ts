@@ -163,3 +163,18 @@ for (const [i, seed] of seeds.entries()) {
   run(g, 12);
   assert.equal(g.bursts.length, 0, seed[1]);
 }
+
+import {pairing,resolve,recipes} from "./fusion.ts";
+for(const {a,b} of recipes)for(let i=0;i<7;i++)for(let j=0;j<7;j++){
+ const ranks:number[]=[];ranks[a]=i;ranks[b]=j;
+ const pair=pairing(a,b,ranks)!;
+ assert.deepEqual(pair,pairing(b,a,ranks));
+ assert.equal(pair.base,Math.max(i,j));
+ const counts=Array(7).fill(0);
+ for(let n=0;n<100;n++)counts[resolve(pair,(n+.5)/100,0).rank]++;
+ assert.deepEqual(counts,pair.odds);
+ if(pair.base===6)assert.equal(pair.odds[6],100);
+ if(i===j&&i<6)assert.ok(pair.odds[i]!<100)
+}
+assert.deepEqual(pairing(6,0,[1,0,0,0,0,0,2])!.odds,[0,0,88,10,2,0,0]);
+assert.equal(pairing(0,2,[]),undefined);

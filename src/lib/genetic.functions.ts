@@ -131,3 +131,13 @@ export const getLeaderboardFn = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return (data ?? []).map((row) => ({ nickname: row.nickname, avatar: row.avatar, lastBoss: row.last_boss, highestStage: row.highest_stage }));
   });
+
+export const hybridLabFn=createServerFn({method:"POST"})
+.inputValidator(z.object({action:z.enum(["start","list","ack"]),a:z.number().int().min(0).max(21),b:z.number().int().min(0).max(21),base:z.number().int().min(0).max(6)}))
+.middleware([requireSupabaseAuth])
+.handler(async({context,data})=>{
+ const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (name:"hybrid_lab",args:{p_action:string;p_a:number;p_b:number;p_base:number})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
+ const result=await rpc("hybrid_lab",{p_action:data.action,p_a:data.a,p_b:data.b,p_base:data.base});
+ if(result.error)throw Error(result.error.code==="PGRST202"?"Laboratório aguardando atualização do servidor.":result.error.message);
+ return z.object({pending:z.number(),findings:z.array(z.object({a:z.number(),b:z.number(),base:z.number(),kind:z.number(),rank:z.number(),at:z.number(),id:z.string().uuid()}))}).parse(result.data)
+})

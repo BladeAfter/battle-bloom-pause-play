@@ -1,5 +1,5 @@
 export const geneticStages = ["Germinação", "Desenvolvimento", "Adaptação", "Metamorfose", "Ascensão Genética"];
-export type GeneticSnapshot = { growth: number[]; rarity: number[]; implant: number[] };
+export type GeneticSnapshot = { forms?:number[]; growth: number[]; rarity: number[]; implant: number[] };
 export const emptyGenetics = (): GeneticSnapshot => ({ growth: [], rarity: [], implant: [] });
 export function level(snapshot: GeneticSnapshot, species: number) {
   return Math.max(0, Math.min(4, Math.floor(snapshot.growth[species] ?? 0)));

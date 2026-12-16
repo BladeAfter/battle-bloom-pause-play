@@ -134,7 +134,7 @@ export function Ascension({
         <>
           <small>ASCENSÃO ELEMENTAL</small>
           <div className="asc-top">
-            <PlantPortrait species={i} rarity={r} />
+            <PlantPortrait form={plant.hybridForm} species={i} rarity={r} />
             <div>
               <h2>
                 {s[1]} · {rarities[r]!.name}

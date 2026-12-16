@@ -122,7 +122,7 @@ export function start(
     deck: [...deck],
     stage,
     config: getStageConfig(stage, rules),
-    genetics: { growth: [...genetics.growth], rarity: [...genetics.rarity], implant: [...genetics.implant] },
+    genetics: { forms: [...(genetics.forms??[])], growth: [...genetics.growth], rarity: [...genetics.rarity], implant: [...genetics.implant] },
     t: 0,
     step: 0,
     randomState: (stage + 1) >>> 0,
@@ -363,6 +363,7 @@ export function tick(g: Game) {
         if (roll(g,stats.rank>=1?.3:.2)) applyStatus(e.effects, g.step, "stun", 1);
       }
       if (i === 0) applyStatus(e.effects, g.step, "burn",stats.rank>=1?6:4,5*stats.damage);
+      if(i===6 && (g.genetics.forms[6]??-1)>=0) applyStatus(e.effects,g.step,"burn",4,5*stats.damage);
       if (i === 1) {
         applyStatus(e.effects, g.step, "slow", Math.min(8,5*stats.duration), 0.4);
         if (b.freeze) applyStatus(e.effects, g.step, "freeze",Math.min(3,2*stats.duration));

@@ -515,13 +515,17 @@ export function garden() {
     const w = innerWidth,
       h = innerHeight;
     sx = Math.min(w / 11.61, h / 6.32);
-    sy = Math.min(h / 7.87, sx * 1.16);
-    center = h * (h > w * 1.36 ? 0.419 : 0.481);
+    // Keep the playable cells clear of the hand. Use the same origin for picking.
+    const compact = w <= .73*h;
+    const bottom = compact ? h - 2*Math.min(.117*h,.23*w,110) - 65 : h - Math.min(121, Math.max(61,h*.156)) - (h <= 480 ? 30 : 38);
+    const top = Math.max(46, .14*h);
+    sy = Math.min(h / 7.87, sx * 1.16, Math.max(1,(bottom-top)/5));
+    center = Math.min(h * (compact ? .419 : .481), bottom - 2.5*sy);
     const rootStyle = document.documentElement.style;
     rootStyle.setProperty("--base-left", `${w / 2 - 5.8 * sx}px`);
-    rootStyle.setProperty("--base-top", `${center - 3.77 * sy}px`);
+    rootStyle.setProperty("--base-top", `${center + .4 * sy}px`);
     rootStyle.setProperty("--base-width", `${1.34 * sx}px`);
-    rootStyle.setProperty("--base-height", `${4.45 * sy}px`);
+
     let ratio = Math.min(devicePixelRatio, [0.85, 1.25, 1.6, 2][q]);
     if (
       canvas.width !== Math.floor(w * ratio) ||
@@ -572,29 +576,6 @@ export function garden() {
         2,
       );
     }
-    const environmentColors = [
-      "#9b7048", "#6bd68a", "#7fc24c", "#6d8c9c", "#d7b45b",
-      "#a8e8ff", "#e66b3d", "#8e9aa8", "#62ffd1", "#b27cff",
-    ];
-    const environmentColor = environmentColors[g.config.environment]!;
-    for (let j = 0; j < 6; j++) {
-      const ey = (2.4 - j * 0.92) * v;
-      const ez = j * 1.12 + 0.3;
-      const ex = 4.75 + (j % 2) * 0.35;
-      const height = 0.18 + ((j + g.config.environment) % 3) * 0.12;
-      f(environmentColor, ex, ey + height, ez, 0.12 + (j % 2) * 0.05, height, 0.13, j * 0.17, g.config.environment % 5);
-      if (g.config.environment === 3 || g.config.environment === 6 || g.config.environment === 7)
-        f("#354751", ex + 0.12, ey + height * 2.2, ez, 0.055, height * 0.8, 0.055, 0, 2);
-      if (g.config.environment === 2 || g.config.environment === 8 || g.config.environment === 9)
-        f(environmentColor, ex - 0.09, ey + height * 1.8, ez + 0.1, 0.045, 0.045, 0.045, 0, 4);
-    }
-    const baseRatio = g.base.hp / g.base.maxHp;
-    const fortification = Math.min(6, g.base.level);
-    for (let j = 0; j < fortification; j++) {
-      const y = (1.8 - j * 0.68) * v;
-      f(g.base.level >= 3 ? "#b8c9a0" : "#9a6a36", -4.93, y, 0.45, 0.07, 0.28 * u, 0.06, j % 2 ? 0.08 : -0.08, 2);
-      f(g.base.level >= 5 ? "#d8ef77" : "#dfbd68", -4.93, y + 0.24 * u, 0.49, 0.09, 0.045, 0.07, 0, 2);
-    }
     if (g.base.hit > g.t)
       for (let j = 0; j < 12; j++) {
         const a = j * 2.4;
@@ -603,11 +584,6 @@ export function garden() {
     if (g.base.pulse > g.t)
       for (let j = 0; j < 9; j++)
         f("#c9f06b", -4.82 + j * 0.055, -0.2 + sin(j * 2.1) * 0.4, 1.15, 0.035, 0.16, 0.03, -1.1 + j * 0.2, 1);
-    if (baseRatio <= 0.25)
-      for (let j = 0; j < 5; j++) {
-        const drift = (t * 0.22 + j * 0.17) % 1;
-        f(j % 2 ? "#3c453d" : "#596057", -5.15 + sin(j * 4.2) * 0.18, 1.2 + drift * 1.4, 0.2, (0.09 + drift * 0.13) * u, (0.08 + drift * 0.12) * u, 0.07, j, 4);
-      }
     if (g.bossCast)
       for (let j = 0; j < 9; j++)
         f(
@@ -653,7 +629,7 @@ export function garden() {
         u,
         memory.growth,
         memory.rank,
-        { next: p.a - g.t, hurt: Math.max(0, 1 - (t - memory.hurt) / 0.4), detail: q },
+        { variant:g.genetics.forms[p.i]??-1,next: p.a - g.t, hurt: Math.max(0, 1 - (t - memory.hurt) / 0.4), detail: q },
       );
       hp(x, y - 0.061 * u, z, p.h / p.m, "#9fff2c");
     }

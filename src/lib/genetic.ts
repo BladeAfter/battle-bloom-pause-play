@@ -26,6 +26,7 @@ export type CollectedPlant = {
   id: string;
   species: number;
   rarity: number;
+  hybridForm?:number|null;
   geneticStage: number;
   bioimplant: number;
 };

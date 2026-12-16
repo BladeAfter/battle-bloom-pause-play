@@ -308,6 +308,12 @@ export function guards(scene: T.Scene) {
  p.y+=.5;
  float boot=1.-smoothstep(.105,.32,uv.y);
  float lift=max(0.,leg*motion.y);
+ // Roll the raised toe down around the heel. Release the ankle on the return stroke.
+ float ankle=1.-smoothstep(.13,.26,uv.y);
+ float tilt=tile==9.?.18:tile==10.?.46:tile==11.?.49:tile==7.?.63:tile>=6.?.57:.24;
+ float angle=ankle*(leg<0.?tilt-.4*lift:.28*lift);
+ vec2 pivot=vec2(leg<0.?-.145:.26,.035);
+ p.xy=pivot+mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*(p.xy-pivot);
  float stride=tile>=6.?.09:.053;
  p.x-=leg*boot*stride*(.92+motion.x);
  p.y+=boot*lift*lift*.051;

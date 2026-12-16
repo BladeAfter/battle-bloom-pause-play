@@ -65,5 +65,22 @@ assert.equal(
   (await db.query("select id from plant_collection where species=0 and representative")).rows[0].id,
   max[0],
 );
+await db.exec(fs.readFileSync("server/hybrid-lab.sql","utf8"));
+const lab=async(action,a,b,r)=> (await db.query("select public.hybrid_lab($1,$2,$3,$4) res",[action,a,b,r])).rows[0].res;
+await db.exec("update profiles set dna_samples=0");
+await assert.rejects(lab("start",0,1,6));
+await db.exec("update profiles set dna_samples=6;insert into plant_collection(user_id,species,rarity) values(auth.uid(),6,2) on conflict do nothing");
+await assert.rejects(lab("start",0,6,2));
+await assert.rejects(lab("start",0,19,6));
+const first=await lab("start",6,0,6);
+assert.equal(first.findings[0].rank,6);
+assert.equal(first.pending,6);
+assert.deepEqual(first,await lab("start",0,6,6));
+assert.deepEqual(first,await lab("list",0,0,0));
+await assert.rejects(lab("start",0,1,6));
+assert.equal((await lab("ack",6,0,0)).pending,-1);
+assert.equal((await lab("start",0,1,6)).findings.length,2);
+assert.equal((await db.query("select dna_samples from profiles")).rows[0].dna_samples,0);
+assert.equal((await db.query("select count(*)::int n from economy_ledger where operation='hybrid'")).rows[0].n,2);
 console.log("SQL OK");
 await db.close();

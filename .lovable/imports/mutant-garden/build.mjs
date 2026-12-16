@@ -27,7 +27,6 @@ const html =
   '</style></head><body><div id="lawn"></div><canvas></canvas><div id="root"></div><script>' +
   output.text
     .replaceAll("ICONS_URL", icons)
-    .replaceAll("CAMPAIGN_URL", asset("mutant-premium-campaign.webp"))
     .replaceAll("</script", "<\\/script") +
   "</script></body></html>";
 

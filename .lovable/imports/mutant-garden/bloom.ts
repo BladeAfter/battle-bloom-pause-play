@@ -34,6 +34,8 @@ const eyelids = [
 
 // The card grid and the battlefield share the same row-major seed order.
 export function blooms(scene: T.Scene) {
+  const hybrids = new T.TextureLoader().load("./bloom/hybrids.webp");
+  hybrids.colorSpace = T.SRGBColorSpace;
   const map = new T.TextureLoader().load("./bloom/plants.webp");
   map.colorSpace = T.SRGBColorSpace;
   const sheet = new T.PlaneGeometry(1, 1, 12, 16);
@@ -59,7 +61,7 @@ export function blooms(scene: T.Scene) {
  varying vec2 tex;
  void main(){
  local=uv;
- tex=(cell+clamp(uv,.006,.994))/vec2(6.,4.);
+ tex=(vec2(cell.x<0.?-cell.x-1.:cell.x,cell.y)+clamp(uv,.006,.994))/(cell.x<0.?vec2(3.,2.):vec2(6.,4.));
  float phase=motion.x, hit=motion.y, shot=motion.z, fade=motion.w;
  vec3 p=position;
  p.y+=.5;
@@ -127,7 +129,7 @@ export function blooms(scene: T.Scene) {
       u: number,
       growth = 0,
       rank = 0,
-      fx: PlantFx = {},
+      fx: PlantFx & { variant?: number } = {},
     ) {
       const sprite = pool[used] ?? (pool[used] = create());
       used++;
@@ -136,7 +138,10 @@ export function blooms(scene: T.Scene) {
       sprite.position.set(x, y - 0.04 * scale, z);
       sprite.scale.setScalar(scale);
       const uniforms = sprite.material.uniforms;
-      uniforms.cell!.value.set(i % 6, 3 - Math.floor(i / 6));
+      const variant = hybrids.image ? (fx.variant ?? -1) : -1;
+      uniforms.atlas!.value = variant >= 0 ? hybrids : map;
+      if (variant >= 0) uniforms.cell!.value.set(-1 - (variant % 3), 1 - Math.floor(variant / 3));
+      else uniforms.cell!.value.set(i % 6, 3 - Math.floor(i / 6));
       const phase = t * (2.1 + (i % 5) * 0.17) + x * 5 + i + z;
       const progress = kick;
       uniforms.motion!.value.set(phase, fx.hurt ?? 0, Math.sin(Math.PI * progress), fx.fade ?? 0);
@@ -147,7 +152,7 @@ export function blooms(scene: T.Scene) {
       const offset = Math.abs(Math.sin(x * 12.9898 + z * 3.7 + i * 8.3));
       const elapsed = (t + offset * 3.1) % (3.4 + offset * 1.6);
       const blink = Math.max(0, Math.min(1, elapsed / 0.075, (0.23 - elapsed) / 0.11));
-      uniforms.light!.value.set(i, t + x + z, 0.025 * rank, blink);
+      uniforms.light!.value.set(i, t + x + z, 0.025 * rank, variant >= 0 ? 0 : blink);
     },
   };
 }

@@ -32,7 +32,7 @@ const baseUpgradeSchema = z.object({
 });
 
 async function inventory(db:Db,userId:string){
- const data:(Database["public"]["Tables"]["plant_collection"]["Row"] & {locked?:boolean;representative?:boolean})[]=[];
+ const data:(Database["public"]["Tables"]["plant_collection"]["Row"] & {locked?:boolean;representative?:boolean;hybrid_form?:number|null})[]=[];
  for(let start=0;;start+=500){
  const page=await db.from("plant_collection").select("*").eq("user_id",userId).order("species").order("id").range(start,start+499);
  if(page.error)throw new Error(page.error.message)
@@ -85,6 +85,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
     },
     plants: (plantsResult.data ?? []).map((plant) => ({
       id: plant.id,locked:plant.locked??false,representative:plant.representative??true,
+      hybridForm:plant.hybrid_form??null,
       species: plant.species,
       rarity: plant.rarity,
       geneticStage: plant.genetic_stage,
@@ -162,6 +163,7 @@ export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
   for (const plant of roster) {
     genetics.growth[plant.species] = plant.genetic_stage;
     genetics.rarity[plant.species] = plant.rarity;
+    if(plant.hybrid_form!=null)(genetics.forms??=[])[plant.species]=plant.hybrid_form;
     genetics.implant[plant.species] = plant.bioimplant;
   }
   return {
