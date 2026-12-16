@@ -274,6 +274,8 @@ import * as T from "three";
 export function guards(scene: T.Scene) {
   const sheet = new T.TextureLoader().load("./bloom/guards.webp");
   sheet.colorSpace = T.SRGBColorSpace;
+  const walkers = new T.TextureLoader().load("./bloom/walkers.webp");
+  walkers.colorSpace = T.SRGBColorSpace;
   const geometry = new T.PlaneGeometry(1, 1, 20, 22);
   function create() {
     const material = new T.ShaderMaterial({
@@ -286,6 +288,7 @@ export function guards(scene: T.Scene) {
         light: { value: 0 },
       },
       vertexShader: `
+ uniform float tile;
  uniform vec4 motion;
  varying vec2 coord;
  void main(){
@@ -294,6 +297,13 @@ export function guards(scene: T.Scene) {
  p.y+=.5;
  float legs=1.-smoothstep(.05,.39,uv.y);
  float side=smoothstep(.32,.64,uv.x)*2.-1.;
+ if(tile>=6.){
+   float reach=1.-smoothstep(.08,.32,uv.x);
+   p.y+=reach*.035*motion.x;
+   p.x-=reach*.045*motion.w;
+   p.x+=smoothstep(.45,.85,uv.y)*motion.y*.018;
+   if(tile==9.)p.y+=.085*abs(motion.y);
+ }
  p.x+=legs*side*motion.x*.043;
  p.y+=legs*max(0.,side*motion.y)*.054+.026*abs(motion.x)*uv.y;
  p.x+=uv.y*(.06*motion.z-.12*motion.w);
@@ -306,12 +316,13 @@ export function guards(scene: T.Scene) {
  uniform vec3 tone;
  varying vec2 coord;
  void main(){
- vec2 st=(vec2(mod(tile,3.),1.-floor(tile/3.))+clamp(coord,.005,.995))/vec2(3.,2.);
+ float frame=mod(tile,6.);
+ vec2 st=(vec2(mod(frame,3.),1.-floor(frame/3.))+clamp(coord,.005,.995))/vec2(3.,2.);
  vec4 c=texture2D(sheet,st);
  if(c.a<.06) discard;
  c.rgb*=tone;
  c.rgb+=motion.z*.32*vec3(1.,.74,.41);
- if(tile>=3.){
+ if(tile>=3.&&tile<6.){
  vec2 d=coord-vec2(.55,.905);
  c.rgb+=exp(-145.*dot(d,d))*mix(vec3(.05,.4,1.),vec3(1.,.06,.03),light)*.65;
  }
@@ -342,7 +353,8 @@ export function guards(scene: T.Scene) {
       attack = 0,
       fall = 0,
     ) {
-      if (!sheet.image) return false;
+      const atlas = tile >= 6 ? walkers : sheet;
+      if (!atlas.image) return false;
       const item = pool[used] ?? (pool[used] = create());
       used++;
       item.visible = true;
@@ -350,9 +362,11 @@ export function guards(scene: T.Scene) {
       item.scale.set(size * 0.99, size * (1.1 - 0.43 * fall), 1);
       item.rotation.z = -fall * 1.45;
       const u = item.material.uniforms;
+      u.sheet!.value = atlas;
       u.tile!.value = tile;
       u.tone!.value.copy(tone).multiplyScalar(1 - fall * 0.55);
-      const pace = time * 5 + z;
+      const speed = tile === 7 ? 10 : tile === 9 ? 8 : tile === 11 ? 7 : 5;
+      const pace = time * speed + z + (tile >= 6 ? x * 1.7 : 0);
       u.motion!.value.set(sin(pace), cos(pace), min(1, max(0, hit * 7)), attack);
       u.light!.value = 0.5 + 0.5 * sin(time * 14);
       return true;

@@ -691,7 +691,15 @@ export function garden() {
       vfx.enemy(e,x,y,z,a,g);
       const visual = { ...e, hit: e.hit - g.t, ice: e.ice - g.t, tox: e.tox - g.t };
       const biting = e.strike > g.t || g.p.some((p) => p.y === e.y && e.x >= p.x && e.x - p.x < 0.56);
-      const illustrated=(e.k===6||e.k===7) && guard.draw(e.k===6?(e.armor?0:1):e.shield<=0?5:e.shield<e.shieldMax*.5?4:3,x,y,z,a,freeze||stun||e.root>g.t?0:t,vfx.tint(color.set(0xffffff)),visual.hit,biting&&!freeze&&!stun?.5+.5*sin(t*10):0);
+      // Guards and walkers share the same pose pool. The hard hat has its own intact frame.
+      const tile = e.k === 6 ? (e.armor ? 0 : 1)
+        : e.k === 7 ? (e.shield <= 0 ? 5 : e.shield < e.shieldMax * .5 ? 4 : 3)
+        : e.k === 2 && e.armor ? 2
+        : e.k === 8 ? 11 : e.k < 5 ? 6 + e.k : -1;
+      const illustrated = tile >= 0 && guard.draw(
+        tile, x, y, z, tile >= 6 ? a * .94 : a, freeze || stun || e.root > g.t ? 0 : t,
+        vfx.tint(color.set(0xffffff)), visual.hit, biting && !freeze && !stun ? .5 + .5 * sin(t * 10) : 0,
+      );
       if (!illustrated && e.k >= 9) aberration(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
       else if(!illustrated) infected(visual, x, y, z, freeze ? 0 : t, a, biting && !freeze && !stun);
       vfx.resetTint();
