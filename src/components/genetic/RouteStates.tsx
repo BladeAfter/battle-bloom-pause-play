@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 

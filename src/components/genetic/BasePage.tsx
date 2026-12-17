@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";

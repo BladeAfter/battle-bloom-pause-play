@@ -1,3 +1,4 @@
+import {chooseLanguage,languages,locale,t} from "./language";
 import {Profile,progress,type Player,type Identity,type Edit,type PortraitItem} from "./player.tsx"
 import {combatSeed} from "./game.ts"
 import {Organism} from "./organism.tsx"
@@ -343,8 +344,8 @@ function share(text: string) {
     navigator.clipboard
       .writeText(text)
       .then(() => note("Copiado"))
-      .catch(() => window.prompt("Copie o convite", text));
-  else window.prompt("Copie o convite", text);
+      .catch(() => window.prompt(t("Copie o convite"), text));
+  else window.prompt(t("Copie o convite"), text);
 }
 function go(v: string) {
   tone(480);
@@ -410,7 +411,7 @@ function Panels({ income }: { income: number }) {
             <div className="shelves">
               <div className="switches">{["Espécies","Ascensão Elemental"].map((label,i)=><button key={label} aria-pressed={guide===!!i} onClick={()=>setGuide(!!i)}>{label}</button>)}</div>
               {guide ? <div className="rank-list"><h3>Invocação de Sementes</h3><p>Chances base por invocação. Combine três exemplares da mesma espécie e raridade para ascender.</p>
-              {rarities.map((rank,i)=><div key={rank.name} style={{borderColor:rank.color}}><b style={{color:rank.color}}>{rank.name}</b><span>{["Estado natural","Energia elemental ativa","Energia intensificada","Poder da natureza antiga","Força original dos elementos","Energia cósmica","Evolução suprema"][i]}</span><strong>{rank.chance.toLocaleString("pt-BR")}%</strong></div>)}</div>
+              {rarities.map((rank,i)=><div key={rank.name} style={{borderColor:rank.color}}><b style={{color:rank.color}}>{rank.name}</b><span>{["Estado natural","Energia elemental ativa","Energia intensificada","Poder da natureza antiga","Força original dos elementos","Energia cósmica","Evolução suprema"][i]}</span><strong>{rank.chance.toLocaleString(locale())}%</strong></div>)}</div>
               : <div className="showcase">{seeds.slice(0,20).map((plant,i)=><button key={plant[0]} aria-label={plant[1]+", "+plant[2]+" de energia. "+plant[8]} onClick={()=>{formation(i)}}><Portrait i={i}/><b>{plant[1]}</b><span>{plant[2]} energia</span></button>)}</div>}
               <button className="go" onClick={()=>go("formation")}>Montar equipe</button>
             </div>
@@ -420,7 +421,7 @@ function Panels({ income }: { income: number }) {
         ) : mode === "events" ? (
           <><small>ESTAÇÃO DA COLHEITA</small><h2>Eventos do jardim</h2><div className="event-illustration"><Art id={3}/></div><p>Nenhum evento com data ou prêmio foi configurado. Não há contagem regressiva nem recompensa fictícia.</p><h3>Enquanto o próximo evento não chega</h3><p>Jogue os territórios disponíveis ou colete a produção real da sua estufa.</p><button className="go" onClick={()=>go("campaign")}>Explorar campanha</button><button onClick={()=>go("green")}>Visitar estufa</button></>
         ) : mode === "invites" ? (
-          <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share("Jogue Muta Bloom comigo! https://battle-bloom-pause-play.lovable.app • Minha equipe: "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
+          <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share(t("Jogue Muta Bloom comigo!")+" https://battle-bloom-pause-play.lovable.app • "+t("Minha equipe")+": "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
         ) : mode === "green" ? (
           <>
             <div className="panorama"><small>ESTUFA</small><h2>Reserva<br/>de DNA</h2><span>1 DNA por hora</span></div>
@@ -507,7 +508,7 @@ function Panels({ income }: { income: number }) {
             <button onClick={add}>Salvar amigo</button>
             {saved.friends.map((a, j) => (
               <div className="contact" key={a.name}>
-                <strong>{a.name}</strong>
+                <strong translate="no">{a.name}</strong>
                 <p>{a.ids.map((i) => seeds[i][1]).join(" · ")}</p>
                 <button
                   onClick={() => {
@@ -596,15 +597,15 @@ function UI() {
         <>
 
           <div className={`base-health ${baseCondition} ${g.base.hit > g.t ? "hit" : ""}`} role="progressbar" aria-label="Vida da Muralha Viva" aria-valuemin={0} aria-valuemax={g.base.maxHp} aria-valuenow={Math.ceil(g.base.hp)}>
-            <div><span>Muralha Viva <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString("pt-BR")} / {g.base.maxHp.toLocaleString("pt-BR")} HP</b></div>
+            <div><span>Muralha Viva <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString(locale())} / {g.base.maxHp.toLocaleString(locale())} HP</b></div>
             <div className="base-track"><i style={{ width: `${baseRatio * 100}%` }} /></div>
           </div>
           <div className="scout">
             <small>{stageName(g.stage)}</small>
             <div>
               {g.n < count(g)
-                ? enemies[enemyKind(g.n, count(g), g.stage)]!.name +
-                  " • Fileira " +
+                ? t(enemies[enemyKind(g.n, count(g), g.stage)]!.name) +
+                  t(" • Fileira ") +
                   (lane(g.n) + 1)
                 : "Última onda"}
             </div>
@@ -647,7 +648,7 @@ function UI() {
                   className={"seed "+(i===-1?"pulse-tool":i===-2?"remove-tool":"flower")+(sel===i?" chosen":"")+(cd>0?" cooling":g.power<cost?" expensive":"")}
                   onPointerDown={e=>dragSeed(e,i)} onClick={e=>{if(e.detail===0)sel=i}}>
                   {i<0?<i className="relic"/>:<Portrait i={i}/>}
-                  <span className="seed-title">{label}</span>
+                  <span className="seed-title" translate={i===24?"no":"yes"}>{label}</span>
                   {i>=0&&<><span className="card-tier" aria-hidden="true">{(g.genetics.growth[i]??0)+1}</span><strong><i className="relic"/>{cost}</strong></>}
                   {cd>0&&<span className="cooldown">{i===-1&&<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" pathLength="35" strokeDasharray="35" strokeDashoffset={Math.max(0,g.pulse-g.t)}/></svg>}{cd}s</span>}
                 </button>
@@ -727,7 +728,7 @@ function UI() {
                     <h2 style={{ userSelect: "text" }}>{invite}</h2>
                     <button
                       onClick={() =>
-                        share("Muta Bloom • Amigos → Entrar • " + invite)
+                        share(t("Muta Bloom • Amigos → Entrar • ") + invite)
                       }
                     >
                       Compartilhar convite
@@ -767,9 +768,16 @@ function UI() {
                         {v}
                       </button>
                     ))}
-                    </div><p>
+                    </div>
+                    <label className="language-select">
+                      Idioma
+                      <select value={locale()} onChange={e=>chooseLanguage(e.currentTarget.value)}>
+                        {languages.map(([code,label])=><option key={code} value={code} lang={code}>{label}</option>)}
+                      </select>
+                    </label>
+                    <p>
                       <button aria-pressed={sound} className="audio-switch" onClick={() => (sound = !sound)}>
-                        Som {sound ? "ligado" : "desligado"}
+                        {sound ? "Som ligado" : "Som desligado"}
                       </button>
                     </p>
                   </>

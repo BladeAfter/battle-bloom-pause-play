@@ -1,3 +1,16 @@
+import {
+  ArrowLeft,
+  Download,
+  Upload,
+  FileClock,
+  Send,
+  Power,
+  Wallet as WalletIcon,
+} from "lucide-react";
+import { useRef } from "react";
+import { miniApp } from "@/lib/telegram";
+import { languages, readLanguage, translate } from "@/lib/mutabloom-language";
+import "./wallet.css";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { challengeFn, reserveFn, financeFn } from "@/lib/finance.functions";
@@ -5,11 +18,14 @@ import { quote, ton, type Statement, type Policy } from "@/lib/finance";
 import type { TonConnectUI } from "@tonconnect/ui";
 let connector: TonConnectUI | undefined;
 const labels: Record<string, string> = {
-  deposit: "Depósito",
+  deposit: "Depósito confirmado",
+  canceled: "Cancelado",
+  cancelled: "Cancelado",
+  failed: "Falhou",
   conversion: "Conversão",
   reserve: "Reserva",
   refund: "Estorno",
-  withdraw: "Saque",
+  withdraw: "Saque concluído",
   fee: "Taxa",
   processing: "Em processamento",
   pending: "Aguardando pagamento",
@@ -34,7 +50,9 @@ function Controls({ s, save }: { s: Statement; save: (p: Policy) => void }) {
     <>
       <h2>Controle financeiro · testes</h2>
       <p>Hot wallet · referência inativa</p>
-      <code style={{ overflowWrap: "anywhere" }}>{a.treasuryReference ?? "Endereço ausente ou inválido"}</code>
+      <code style={{ overflowWrap: "anywhere" }}>
+        {a.treasuryReference ?? "Endereço ausente ou inválido"}
+      </code>
       <p>Propriedade e rede pendentes de confirmação. Sem movimentações.</p>
       <p>Depósitos convertidos · {a.deposits} AV</p>
       <p>
@@ -97,6 +115,7 @@ export function Wallet({
     mark(true);
     let stop: (() => void) | undefined, timer: number | undefined;
     function clear() {
+      cleanup.current = undefined;
       stop?.();
       window.clearTimeout(timer);
       mark(false);
@@ -132,7 +151,11 @@ export function Wallet({
           note("Prova inválida ou reserva recusada. Atualize o histórico.");
         }
       });
-      timer = window.setTimeout(clear, 120000);
+      cleanup.current = clear;
+      timer = window.setTimeout(() => {
+        clear();
+        note("Conexão expirada");
+      }, 120000);
       await connector.openModal();
     } catch {
       clear();
@@ -144,7 +167,42 @@ export function Wallet({
     [tab, show] = useState(0),
     [input, enter] = useState(""),
     [offset, page] = useState(0);
-  const [address, set] = useState("");
+  const [link, setLink] = useState<"off" | "busy" | "on">("off");
+  const [wrongNetwork, wrong] = useState(false);
+  const [confirmExit, askExit] = useState(false);
+  const [language, setLanguage] = useState(0);
+  const t = (value: string) => translate(value, language);
+  const lang = languages[language]![0];
+  const fmt = (n: bigint | number) => n.toLocaleString(lang);
+  const screen = useRef<HTMLDivElement>(null);
+  const cleanup = useRef<(() => void) | undefined>(undefined);
+  const manifest = import.meta.env["VITE_TON_MANIFEST_URL"];
+  useEffect(() => {
+    const sync = () => setLanguage(readLanguage());
+    sync();
+    window.addEventListener("storage", sync);
+    const app = miniApp();
+    const fit = () => {
+      const el = screen.current;
+      if (!el) return;
+      el.style.height = app?.viewportStableHeight ? app.viewportStableHeight + "px" : "100dvh";
+      for (const side of ["top", "bottom", "left", "right"] as const) {
+        const inset = (app?.safeAreaInset?.[side] ?? 0) + (app?.contentSafeAreaInset?.[side] ?? 0);
+        el.style.setProperty(
+          "padding-" + side,
+          "max(env(safe-area-inset-" + side + ",0px), " + inset + "px)",
+        );
+      }
+    };
+    fit();
+    const events = ["viewportChanged", "safeAreaChanged", "contentSafeAreaChanged"];
+    events.forEach((e) => app?.onEvent?.(e, fit));
+    return () => {
+      window.removeEventListener("storage", sync);
+      events.forEach((e) => app?.offEvent?.(e, fit));
+    };
+  }, []);
+
   async function load(op: "state" | "configure" | "mission" = "state", policy?: Policy, skip = 0) {
     try {
       const result = await run({ data: { op, id: crypto.randomUUID(), offset: skip, policy } });
@@ -163,168 +221,365 @@ export function Wallet({
     if (!guest) void load();
   }, []);
   useEffect(() => {
-    if (admin) return;
-    let stop: (() => void) | undefined,
-      active = true;
-    async function init() {
-      const manifestUrl = import.meta.env["VITE_TON_MANIFEST_URL"];
-      if (!manifestUrl) return;
+    if (admin || !manifest) return;
+    let alive = true;
+    const stops: Array<() => void> = [];
+    function sync() {
+      if (!alive) return;
+      setLink(connector?.connected ? "on" : "off");
+      wrong(!!connector?.account && connector.account.chain !== "-3");
+      askExit(false);
+    }
+    async function start() {
+      setLink("busy");
       const { TonConnectUI } = await import("@tonconnect/ui");
-      if (!active) return;
-      connector ??= new TonConnectUI({ manifestUrl });
-      const sync = () => set(connector?.account?.address ?? "");
-      stop = connector.onStatusChange(sync);
+      if (!alive) return;
+      connector ??= new TonConnectUI({ manifestUrl: manifest, restoreConnection: true });
+      stops.push(
+        connector.onStatusChange(sync, () => {
+          sync();
+          note("Falha ao conectar carteira");
+          cleanup.current?.();
+        }),
+        connector.onModalStateChange((state) => {
+          if (state.status === "closed" && state.closeReason === "action-cancelled") {
+            cleanup.current?.();
+            sync();
+            note("Conexão cancelada");
+          }
+        }),
+      );
+      await connector.connectionRestored;
       sync();
     }
-    void init().catch(() => note("Conexão indisponível"));
+    void start().catch(() => {
+      if (alive) {
+        setLink("off");
+        note("Conexão indisponível");
+      }
+    });
     return () => {
-      active = false;
-      stop?.();
+      alive = false;
+      stops.forEach((stop) => stop());
+      cleanup.current?.();
     };
-  }, []);
+  }, [admin, manifest]);
+  useEffect(() => {
+    if (link !== "busy") return;
+    const id = setTimeout(() => {
+      setLink(connector?.connected ? "on" : "off");
+      if (!connector?.connected) note("Conexão expirada");
+    }, 120000);
+    return () => clearTimeout(id);
+  }, [link]);
   async function connect() {
-    if (!connector) return note("Aguardando manifesto TON Connect do ambiente de testes.");
+    if (!connector || pending || link === "busy") return;
+    note("");
     try {
-      if (connector.connected) await connector.disconnect();
-      else await connector.openModal();
+      if (connector.connected) {
+        if (!confirmExit) {
+          askExit(true);
+          return;
+        }
+        askExit(false);
+        setLink("busy");
+        await connector.disconnect();
+        setLink(connector.connected ? "on" : "off");
+      } else {
+        setLink("busy");
+        await connector.openModal();
+      }
     } catch {
-      note("Falha ao conectar carteira");
+      setLink(connector.connected ? "on" : "off");
+      note(connector.connected ? "Falha ao desconectar" : "Falha ao conectar carteira");
     }
   }
-  const n = BigInt(input || 0),
-    q = quote(n, s?.fee ?? 1000);
+  if (admin)
+    return (
+      <div className="money embedded">
+        <div>
+          {msg && <p role="status">{t(msg)}</p>}
+          {s?.admin && <Controls s={s} save={(p) => load("configure", p)} />}
+        </div>
+      </div>
+    );
+  const online = link === "on",
+    busy = link === "busy";
+  const n = BigInt(input || 0);
+  const fee = s?.fee ?? 1000,
+    rate = s?.rate ?? 10000;
+  const q = quote(n, fee);
+  const gram = (v: bigint) => {
+    const fraction = (v % 1000000000n)
+      .toString()
+      .padStart(9, "0")
+      .replace(/0{1,5}$/, "");
+    const sep =
+      new Intl.NumberFormat(lang).formatToParts(1.1).find((part) => part.type === "decimal")
+        ?.value ?? ".";
+    return fmt(v / 1000000000n) + sep + fraction + " GRAM";
+  };
+  const art = busy ? "tube" : online ? "shield" : "lock";
   return (
-    <div className={admin ? "money embedded" : "money"}>
-      <div>
-        {close && <button onClick={close}>‹ {guest ? "Jardim" : "Santuário"}</button>}
-        <small>TON TESTNET · SEM VALOR REAL</small>
-        {msg && <p role="status">{msg}</p>}
-        {admin ? (
-          s?.admin && <Controls s={s} save={(p) => load("configure", p)} />
-        ) : (
-          <>
-            <h1>Carteira do jardim</h1>
-            {guest && <p>Abra pelo bot para consultar saldos e histórico.</p>}
-            <div className="balances">
-              <div>
-                <i />
-                Âmbar Vital<b>{s ? BigInt(s.av).toLocaleString("pt-BR") : "—"} AV</b>Consumo no jogo
-              </div>
-              <div>
-                <i />
-                Essência Primordial<b>{s ? BigInt(s.ep).toLocaleString("pt-BR") : "—"} EP</b>
-                {s ? ton(BigInt(s.ep) * 100000n) : "—"} bruto
-              </div>
-            </div>
-            {s && <p>Reservado · {s.held} EP</p>}
-            <button onClick={connect}>
-              {address
-                ? address.slice(0, 8) + "…" + address.slice(-6) + " · Desconectar"
-                : "Conectar carteira"}
+    <div className="bloom-wallet" lang={lang} ref={screen}>
+      <div className="vault">
+        <div className="vault-scene">
+          {close && (
+            <button className="vault-back" aria-label={t("Voltar")} onClick={close}>
+              <ArrowLeft />
             </button>
-            <div>
-              {["Depositar", "Sacar", "Histórico"].map((v, i) => (
+          )}
+          <img className="vault-logo" src="/bloom/mutabloom.webp" alt="Muta Bloom" />
+          <h1>
+            <WalletIcon /> WALLET
+          </h1>
+          <img
+            key={art}
+            className={"vault-emblem " + art}
+            alt=""
+            src={"/bloom/wallet-" + art + ".webp"}
+          />
+          <div className="vault-status" aria-live="polite">
+            <strong>
+              {t(
+                confirmExit
+                  ? "Desconectar carteira?"
+                  : online
+                    ? "Carteira conectada"
+                    : busy
+                      ? "Conectando carteira…"
+                      : "Conecte sua carteira",
+              )}
+            </strong>
+            {online && !confirmExit && (
+              <small>
+                {t(
+                  wrongNetwork ? "Rede incompatível. Use uma carteira de teste." : "Conexão ativa",
+                )}
+              </small>
+            )}
+            {busy ? (
+              <span className="vault-spinner" />
+            ) : (
+              <div>
+                {confirmExit && <button onClick={() => askExit(false)}>{t("Cancelar")}</button>}
                 <button
+                  className={online ? "exit" : ""}
+                  disabled={!manifest || pending}
+                  onClick={connect}
+                >
+                  {online ? (
+                    <>
+                      <Power />
+                      {t(confirmExit ? "Desconectar" : "Sair")}
+                    </>
+                  ) : (
+                    <>
+                      <WalletIcon />
+                      TON Connect
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="vault-content">
+          <div className="vault-coins">
+            {(["av", "ep"] as const).map((coin, i) => (
+              <div key={coin}>
+                <i />
+                <div>
+                  {t(i ? "Essência Primordial" : "Âmbar Vital")}
+                  <b>
+                    {s ? fmt(BigInt(s[coin])) : "—"} {coin.toUpperCase()}
+                  </b>
+                  <small>{t(i ? "Disponível para saque" : "Uso no jogo")}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="vault-tabs">
+            {["Depositar", "Sacar", "Histórico"].map((name, i) => {
+              const Icon = [Download, Upload, FileClock][i]!;
+              return (
+                <button
+                  key={name}
                   aria-pressed={tab === i}
-                  key={v}
+                  disabled={pending}
                   onClick={() => {
                     show(i);
                     enter("");
                     if (i === 2 && !guest) void load();
                   }}
                 >
-                  {v}
+                  <Icon />
+                  {t(name)}
                 </button>
-              ))}
-            </div>
-            {tab < 2 && (
-              <input
-                inputMode="numeric"
-                aria-label={tab ? "EP" : "GRAM"}
-                placeholder={tab ? "Quantidade de EP" : "Quantidade de GRAM"}
-                value={input}
-                onChange={(e) => enter(e.target.value.replace(/\D/g, "").slice(0, 15))}
-              />
+              );
+            })}
+          </div>
+          <div key={tab} className="vault-pane">
+            {tab !== 2 && (
+              <label className="vault-amount">
+                <span>{tab ? "EP" : <Send />}</span>
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-label={tab ? "EP" : "GRAM"}
+                  placeholder={t(tab ? "Quantidade de EP" : "Quantidade de GRAM")}
+                  value={input}
+                  disabled={pending}
+                  onChange={(e) => enter(e.target.value.replace(/\D/g, "").slice(0, 15))}
+                />
+                {tab === 1 && s ? (
+                  <button
+                    disabled={pending}
+                    onClick={() => enter(String(BigInt(s.ep) > BigInt(s.max) ? s.max : s.ep))}
+                  >
+                    MAX
+                  </button>
+                ) : (
+                  <b>{tab ? "EP" : "GRAM"}</b>
+                )}
+              </label>
             )}
             {tab === 0 ? (
               <>
-                <h2>{(n * BigInt(s?.rate ?? 10000)).toLocaleString("pt-BR")} AV</h2>
-                <p>Simulação · 1 GRAM = {(s?.rate ?? 10000).toLocaleString("pt-BR")} AV</p>
-                <p>
-                  Depósitos desativados. Ativo e taxas de rede aguardam validação. Compras digitais
-                  no Telegram exigem Stars.
-                </p>
+                <output className="vault-rate">
+                  <Send />1 GRAM = {fmt(rate)} AV <i />
+                </output>
+                {input && (
+                  <strong className="vault-total">
+                    {t("Você recebe")} · {fmt(n * BigInt(rate))} AV
+                  </strong>
+                )}
+                <button className="vault-action" disabled>
+                  <Send />
+                  {t("Depositar GRAM")}
+                </button>
               </>
             ) : tab === 1 ? (
               <>
-                <p>Bruto · {ton(q.gross)}</p>
                 <p>
-                  Taxa {(s?.fee ?? 1000) / 100}% · {ton(q.fee)}
+                  {t("Prévia em GRAM")} · {fmt(10000)} EP = 1 GRAM
                 </p>
-                <h2>Líquido · {ton(q.net)}</h2>
-                <p>Mínimo {s?.min ?? 10000} EP · antes de taxas de rede</p>
-                <p>
-                  {s && n > BigInt(s.ep) ? "Saldo insuficiente. " : ""}Simulação sem envio de
-                  fundos.
-                </p>
+                <dl>
+                  {[
+                    [t("Bruto"), gram(q.gross)],
+                    [t("Taxa") + " " + (fee / 100).toLocaleString(lang) + "%", gram(q.fee)],
+                    [t("Líquido"), gram(q.net)],
+                  ].map(([name, value]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <small>
+                  {t("Mínimo")} {fmt(s?.min ?? 10000)} EP · {t("Antes das taxas de rede")}
+                </small>
+                {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
+                <button className="vault-action" disabled>
+                  <Upload />
+                  {t("Confirmar saque")}
+                </button>
+                <p>{t("Saques reais desativados.")}</p>
+                {s && (
+                  <p>
+                    {t("Reservado")} · {fmt(BigInt(s.held))} EP
+                  </p>
+                )}
                 {s?.withdraw && (
-                  <button
-                    disabled={
-                      pending ||
-                      !address ||
-                      n < BigInt(s.min) ||
-                      n > BigInt(s.max) ||
-                      n > BigInt(s.ep)
-                    }
-                    onClick={requestTest}
-                  >
-                    Confirmar reserva de teste · TON Proof
-                  </button>
+                  <details>
+                    <summary>{t("Reserva de teste em TON")}</summary>
+                    <p>
+                      {ton(q.gross)} − {ton(q.fee)} = {ton(q.net)}
+                    </p>
+                    <button
+                      disabled={
+                        pending ||
+                        !online ||
+                        wrongNetwork ||
+                        n < BigInt(s.min) ||
+                        n > BigInt(s.max) ||
+                        n > BigInt(s.ep)
+                      }
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            t(
+                              "A carteira será reconectada para validar a prova de teste. Continuar?",
+                            ),
+                          )
+                        )
+                          void requestTest();
+                      }}
+                    >
+                      {t(pending ? "Processando" : "Reservar em TON de teste")} · TON Proof
+                    </button>
+                  </details>
                 )}
               </>
-            ) : (
-              s && (
-                <>
-                  {s.events.map((e) => (
-                    <div className="receipt" key={e.id}>
-                      <b>
-                        {labels[e.kind]} · {new Date(e.at).toLocaleString("pt-BR")}
-                      </b>
+            ) : s ? (
+              <>
+                {s.events.map((e) => {
+                  const Icon =
+                    e.kind === "deposit" ? Download : e.kind === "withdraw" ? Upload : FileClock;
+                  return (
+                    <details className={"vault-event " + e.kind} key={e.id}>
+                      <summary>
+                        <Icon />
+                        {t(labels[e.kind] ?? e.kind)}{" "}
+                        <small>{new Date(e.at).toLocaleString(lang)}</small>
+                      </summary>
                       <p>
                         {e.av} AV · {e.ep} EP · {ton(BigInt(e.nano))}
                       </p>
-                      {e.id}
-                      <br />
-                      Ordem {e.ref}
+                      <small>
+                        ID {e.id} · {t("Ordem")} {e.ref}
+                      </small>
                       {e.hash && (
                         <a
-                          href={"https://testnet.tonviewer.com/transaction/" + e.hash}
+                          href={
+                            "https://testnet.tonviewer.com/transaction/" +
+                            encodeURIComponent(e.hash)
+                          }
                           target="_blank"
                           rel="noreferrer"
                         >
-                          {" "}
-                          Ver transação
+                          {t("Ver transação")}
                         </a>
                       )}
-                    </div>
-                  ))}
-                  {!s.events.length && "Sem movimentos"}
-                  {offset > 0 && (
-                    <button onClick={() => load("state", undefined, offset - 50)}>Anterior</button>
-                  )}
-                  {s.events.length === 50 && (
-                    <button onClick={() => load("state", undefined, offset + 50)}>Próxima</button>
-                  )}
-                </>
-              )
-            )}
+                    </details>
+                  );
+                })}
+                {!s.events.length && <p>{t("Sem movimentos")}</p>}
+                {offset > 0 && (
+                  <button onClick={() => load("state", undefined, offset - 50)}>
+                    {t("Anterior")}
+                  </button>
+                )}
+                {s.events.length === 50 && (
+                  <button onClick={() => load("state", undefined, offset + 50)}>
+                    {t("Próxima")}
+                  </button>
+                )}
+              </>
+            ) : guest ? (
+              <p>{t("Dados indisponíveis")}</p>
+            ) : !msg ? (
+              <p>{t("Carregando saldos…")}</p>
+            ) : null}
             {s?.eligible && (
               <button onClick={() => load("mission")}>
-                Primeiras raízes · resgatar 100 EP de teste
+                {t("Primeiras raízes · resgatar 100 EP de teste")}
               </button>
             )}
-          </>
-        )}
+          </div>
+          {msg && <p role="status">{t(msg)}</p>}
+          {!guest && !s && msg && <button onClick={() => load()}>{t("Atualizar")}</button>}
+        </div>
       </div>
     </div>
   );

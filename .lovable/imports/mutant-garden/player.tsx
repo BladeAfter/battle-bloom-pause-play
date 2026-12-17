@@ -1,3 +1,4 @@
+import {locale} from "./language";
 import React from "react";
 import { Organism } from "./organism.tsx";
 import { flowerArt } from "./botanical.ts";
@@ -101,7 +102,7 @@ export function Badge({ player, open }: { player: Player; open: () => void }) {
       aria-label={"Perfil " + player.name + " nível " + level}
     >
       <Avatar a={player.active} />
-      <span>
+      <span translate={player.name ? "no" : "yes"}>
         {player.name || "Meu perfil"}
         <small>
           Nv. {level}
@@ -133,12 +134,12 @@ export function Profile({
   return (
     <div className="player-sheet">
       <Avatar a={edit ? chosen : p.active} />
-      <h2>{p.name || "Meu perfil"}</h2>
+      <h2 translate={p.name ? "no" : "yes"}>{p.name || "Meu perfil"}</h2>
       <strong>
         Nível {x.level} · {x.xp} / {x.need} XP
       </strong>
       <progress value={x.xp} max={x.need} />
-      <div>{i.joined ? "Desde " + new Date(i.joined).toLocaleDateString("pt-BR") : ""}</div>
+      <div>{i.joined ? "Desde " + new Date(i.joined).toLocaleDateString(locale()) : ""}</div>
       <small>{i.tag}</small>
       <div>
         {i.tag && (

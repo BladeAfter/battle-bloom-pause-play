@@ -1,3 +1,5 @@
+/** @jsxImportSource ./localized */
+import {locale} from "./language";
 import * as React from "react";
 import { seeds } from "./game.ts";
 import { rarities, elements, plantStats, emptyGenetics, skill } from "./genetics.ts";
@@ -16,7 +18,7 @@ type Command = {
   slot: number;
 };
 const rates = [55, 28, 12, 3.5, 1, 0.45, 0.05];
-const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 2 });
 function Odds() {
   const [n, set] = React.useState(5);
   return (
@@ -266,7 +268,7 @@ export function Sanctuary({
                     .filter((b) => b.request !== "preview")
                     .map((b) => (
                       <p key={b.request}>
-                        {new Date(b.at).toLocaleString("pt-BR")} · {fmt(b.price)}
+                        {new Date(b.at).toLocaleString(locale())} · {fmt(b.price)}
                         <br />
                         {b.drops
                           .map((d, j) =>

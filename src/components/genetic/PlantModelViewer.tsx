@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 

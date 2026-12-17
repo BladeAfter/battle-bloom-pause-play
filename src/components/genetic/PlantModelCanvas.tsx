@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";

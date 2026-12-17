@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import {Wallet} from "./Wallet";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";

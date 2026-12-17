@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { GeneticState } from "@/lib/genetic";

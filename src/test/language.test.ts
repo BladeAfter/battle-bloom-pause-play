@@ -1,0 +1,29 @@
+import { expect, it } from "vitest";
+import {
+  languages,
+  languageIndex,
+  translate,
+  readLanguage,
+  languageKey,
+} from "../lib/mutabloom-language";
+import catalog from "../lib/mutabloom-locales.json";
+
+it("defaults to English and retains a supported choice on the device", () => {
+  const previous = localStorage.getItem(languageKey);
+  try {
+    localStorage.removeItem(languageKey);
+    expect(languages[readLanguage()]![0]).toBe("en");
+    expect(languageIndex("unknown")).toBe(0);
+    localStorage.setItem(languageKey, "ru");
+    expect(translate("Ajustes", readLanguage())).toBe("Настройки");
+    expect(translate("Fase 2", 0)).toBe("Stage 2");
+    expect(translate("Fase 2", languageIndex("pt-BR"))).toBe("Fase 2");
+  } finally {
+    if (previous === null) localStorage.removeItem(languageKey);
+    else localStorage.setItem(languageKey, previous);
+  }
+});
+it("covers all 16 language choices, including Portuguese source strings", () => {
+  expect(new Set(languages.map(([id]) => id)).size).toBe(16);
+  expect(Object.values(catalog).every((row) => row.length === 15 && row.every(Boolean))).toBe(true);
+});

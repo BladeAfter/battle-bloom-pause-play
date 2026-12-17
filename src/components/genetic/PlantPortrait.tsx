@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { flowerArt } from "../../../.lovable/imports/mutant-garden/botanical.ts";
 import type { CSSProperties } from "react";
 import { rarities } from "../../../.lovable/imports/mutant-garden/genetics.ts";

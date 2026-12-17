@@ -2330,7 +2330,7 @@ section article {
   font-size: clamp(10px, min(2.85vw, 1.65vh), 17px);
   text-shadow: 0 2px 3px #000;
 }
-.haven nav .game-art,
+.haven nav img,
 .more-glyph {
   width: min(13vw, 7.8vh);
   height: min(13vw, 7.8vh);
@@ -2498,7 +2498,7 @@ section article {
 
 /* Garden destinations */
 .haven nav{background:linear-gradient(#346258,#143d3b 12%,#071e23 90%);border-top:2px solid #edca77;box-shadow:0 -5px 15px #011d20aa}
-.haven nav button{background:radial-gradient(ellipse at 50% 27%,#ffe98c24,transparent 72%);height:100%;border-radius:0;position:relative;color:#fff2ce}
+.haven nav button{background:transparent;height:100%;border-radius:0;position:relative;color:#fff2ce}
 .haven nav button+button:before{content:"";position:absolute;left:-.5vw;height:65%;width:1px;background:linear-gradient(transparent,#ebcc7e77,transparent)}
 .haven nav .more-glyph{border:1px solid #c9a664;border-radius:50%;height:min(11vw,6.8vh);width:min(11vw,6.8vh);background:linear-gradient(#40685c,#0b302b);margin-bottom:.8vh;line-height:1}
 .premium-panel:is(.screen-store,.screen-green,.campaign-panel) article,.intermission article{
@@ -2751,7 +2751,7 @@ html:not(.missing-icons) .game-art[data-art="2"]{clip-path:inset(0 0 0 10%)}
 .haven nav{display:grid;grid-template-columns:repeat(5,minmax(0,120px));gap:0;align-items:stretch;justify-content:center;container-type:size;background:linear-gradient(#385f51 0,#163f3b 12%,#092b2b 56%,#03171c);border-image:linear-gradient(90deg,#896936,#ffeb9e,#bc8137,#fff6ae,#896936) 1}
 .haven nav button{width:100%;min-height:0;margin:0;padding:0;gap:3cqh;line-height:1.1;font-size:clamp(10px,min(2.75vw,17cqh),15px);-webkit-tap-highlight-color:transparent}
 .haven nav button+button:before{left:0}
-.haven nav .game-art,.haven nav .more-glyph{height:min(14vw,66cqh,65px);width:min(14vw,66cqh,65px);margin:0}
+.haven nav img,.haven nav .more-glyph{height:min(14vw,66cqh,65px);width:min(14vw,66cqh,65px);margin:0}
 .haven nav .more-glyph{scale:.78}
 .haven nav sup{right:12%;top:5%;border:1px solid #ffe79e;box-shadow:0 2px 4px #0019;font-size:10px;line-height:1.1;padding:2px 4px}
 .preferences{background:radial-gradient(ellipse,#072e2d80,#011115e6);backdrop-filter:blur(7px);padding:10px}
@@ -2808,20 +2808,21 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 .garden-badge:active{filter:brightness(1.35)}
 .garden-badge:focus-visible{outline:2px solid #ffeb94}
 .garden-face{height:100%;aspect-ratio:1;display:inline-grid;place-items:center;position:relative;flex:none;border:1px solid;border-radius:50%;background:radial-gradient(#449981,#051920);box-shadow:0 0 0 2px #eeb859,0 0 8px #ffcf6980}
-.garden-face>i,.garden-face img{width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
+.garden-face>i,.garden-face>img,.garden-face>canvas.organism{position:absolute;z-index:1;inset:11% 13% 15%;width:74%;height:74%;object-fit:contain;pointer-events:none}
 .garden-face:after{content:"";position:absolute;inset:-14%;background:url(./bloom/genesis.webp) 100% 0/300% 200%;pointer-events:none}
 .garden-badge span{flex:1;min-width:0}
 .haven-bar .garden-badge small{display:flex;align-items:center;gap:5px;color:#ffe6a2;font-size:10px;margin-top:3px}
 .garden-badge progress,.player-sheet progress{position:static;width:100%;min-width:0;height:7px;border:none;background:#04181a;border-radius:5px;overflow:hidden;accent-color:#91f33b;flex:1}
 :is(.garden-badge,.player-sheet) progress::-webkit-progress-bar{background:#02161a}
 :is(.garden-badge,.player-sheet) progress::-webkit-progress-value{background:linear-gradient(#cbff78,#41bc31);box-shadow:0 0 6px #97ff3a}
-.player-sheet>.garden-face{height:86px;margin-top:12px}
+.player-sheet>.garden-face{display:grid;height:86px;width:86px;margin:16px auto}
 .player-sheet progress{display:block;margin:10px auto;width:75%;height:10px}
 .player-sheet>small{letter-spacing:0;font-size:10px;display:block;overflow-wrap:anywhere}
 .avatar-grid,.player-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.player-sheet .avatar-grid button{height:auto;display:block;white-space:normal}
 .player-sheet .avatar-grid button,.player-stats>div{margin:0;font-size:11px;padding:9px 3px;background:#092928;border:1px solid #528175;border-radius:14px;overflow-wrap:anywhere}
 .avatar-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px gold}
-.avatar-grid .garden-face{height:50px;display:grid;margin:4px auto 9px;width:50px}
+.avatar-grid .garden-face{height:50px;display:grid;margin:6px auto 13px;width:50px}
 .player-stats b{display:block;font-size:17px;color:#ffda87}
 .level-up{position:fixed;z-index:160;left:50%;top:25%;transform:translateX(-50%);background:#082d27ed;border:1px solid #ffda69;box-shadow:0 0 30px #ffc52c99;border-radius:25px;padding:14px;pointer-events:none;color:#ffdf76}
 .level-up i{position:absolute;left:50%;top:50%;width:13px;height:13px;background:url(./bloom/genesis.webp) 0 0/300% 200%;animation:award 1.3s ease-out 2}
@@ -2873,3 +2874,41 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 .fine-tones input::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;border:3px solid #fff2cb;background:#16494c;box-shadow:0 2px 6px #0009}
 .workshop :is(.pigments,.gene-input) :focus-visible{outline:2px solid #95fff2;outline-offset:1px}
 @media(max-height:420px){.gene-studio .console.pigments{justify-content:flex-start}}
+
+/* Extend the lab lighting behind the intact chamber artwork. */
+.gene-studio .machine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.gene-studio .machine::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#02161b66,#03212640 65%,#03141999),
+    url(./bloom/incubator.webp) center / cover;
+  filter: blur(9px) saturate(1.35);
+}
+.gene-studio .capsule {
+  background-size: contain;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 12% 88%, transparent),
+    linear-gradient(transparent, black 3% 97%, transparent);
+  mask-composite: intersect;
+}
+.gene-studio .capsule:not(.mix,.feed,.vent) .vapour { opacity: .1; }
+
+.language-select {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:12px 0;color:#ffe3a0;font-size:14px;
+}
+.language-select select {
+  min-width:0;max-width:65%;padding:10px 12px;border:1px solid #cba663;
+  background:#062c2d;color:#fff4d1;border-radius:13px;font:inherit;
+}
+.language-select select:focus-visible {outline:2px solid #9bffe0}
+.haven nav button {overflow-wrap:anywhere}
+.haven nav button img {flex-shrink:1;object-fit:contain;min-height:0}
+.preferences .graphics button {overflow-wrap:anywhere;min-width:0}

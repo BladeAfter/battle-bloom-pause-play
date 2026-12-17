@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import {Originals} from "./Originals";
 import { Ascension } from "./Ascension";
 import {rarities,skill} from "../../../.lovable/imports/mutant-garden/genetics.ts";

@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { mutantFn } from "@/lib/genetic.functions";
@@ -41,7 +42,7 @@ export function Originals({ deck, user }: { deck: number[]; user: string }) {
               <Organism genes={m} />
               <small>Criação Original · {r.name}</small>
               <h2 style={{ color: r.color }}>
-                {m.name} · Nv. {s.level}
+                <span translate="no">{m.name}</span> · Nv. {s.level}
               </h2>
               <p>
                 {describe(m)} · {s.hp} PV · {s.damage} dano · {s.energy} energia

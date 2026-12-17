@@ -1,3 +1,4 @@
+import {locale} from "./language";
 import {Badge,type Player} from "./player.tsx"
 import React from "react";
 const paths = {
@@ -118,9 +119,7 @@ export function Lobby({player,
     const [target, label] = shortcuts[i]!;
     return (
       <button key={target} onClick={() => navigate(target)}>
-        {[1, 3, 6, 7].includes(i) ? (
-          <img src={`./bloom/garden-${target}.webp`} alt="" draggable={false} />
-        ) : <Art id={i} />}
+        <img src={`./bloom/garden-${target}.webp`} alt="" draggable={false} />
         {label}
         {target === "green" && income > 0 && <sup>{income}</sup>}
       </button>
@@ -174,10 +173,10 @@ export function Lobby({player,
           </button>
         )}
         <button className="resource-pill dna-pill" onClick={()=>go("green")} aria-label={dna+" DNA"}>
-          <Icon id="dna"/>{dna.toLocaleString("pt-BR")}
+          <Icon id="dna"/>{dna.toLocaleString(locale())}
         </button>
         <button className="resource-pill amber-pill" onClick={()=>go("wallet")} aria-label={"Âmbar Vital "+(amber??"indisponível")}>
-          <i/>{amber==null?"—":amber.toLocaleString("pt-BR",{notation:amber>=100000?"compact":"standard"})}
+          <i/>{amber==null?"—":amber.toLocaleString(locale(),{notation:amber>=100000?"compact":"standard"})}
         </button>
         <button aria-label="Ajustes" onClick={() => go("settings")}>
           <Icon id="gear" />

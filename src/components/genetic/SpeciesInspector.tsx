@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { rarityNames, stageNames } from "@/lib/genetic";
 import { seeds } from "../../../.lovable/imports/mutant-garden/game.ts";
 import { PlantModelViewer } from "./PlantModelViewer";

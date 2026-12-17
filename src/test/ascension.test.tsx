@@ -1,3 +1,4 @@
+import {chooseLanguage,locale} from "../../.lovable/imports/mutant-garden/language";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +9,8 @@ const rpc = vi.hoisted(() => vi.fn(async () => ({ id: "new" })));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => rpc }));
 vi.mock("@/lib/genetic.functions", () => ({ ascendFn: rpc }));
 it("confirma três exemplares elegíveis e mantém o maior nível", async () => {
+  const previous = locale();
+  chooseLanguage("pt-BR");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   document.body.append(host);
@@ -59,6 +62,7 @@ it("confirma três exemplares elegíveis e mantém o maior nível", async () => 
     });
     expect(host.textContent).toContain("Nível 4");
   } finally {
+    chooseLanguage(previous);
     await act(async () => root.unmount());
     host.remove();
     HTMLDialogElement.prototype.showModal = show;

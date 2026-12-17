@@ -1,3 +1,4 @@
+import {locale} from "./language";
 import { Palette, PigmentButton, type Pigments } from "./palette.tsx";
 import React from "react";
 import {
@@ -167,7 +168,7 @@ export function Editor({ library, submit, deck }: EditorProps) {
                 {library.items.map((m) => (
                   <button key={m.id} onClick={() => select(m.id)}>
                     <Organism genes={m} />
-                    {m.name} · {rarities[m.rank]!.name}
+                    <span translate="no">{m.name}</span> · {rarities[m.rank]!.name}
                     {m.slot >= 0 ? " · Em equipe" : ""}
                   </button>
                 ))}
@@ -181,10 +182,10 @@ export function Editor({ library, submit, deck }: EditorProps) {
                         Criação Original · Nv. {s.level} · {item.xp} XP
                       </small>
                       <h2 style={{ color: label!.color }}>
-                        {item.name} · {label!.name}
+                        <span translate="no">{item.name}</span> · {label!.name}
                       </h2>
                       <small>
-                        {code(item)} · {new Date(item.at).toLocaleDateString("pt-BR")}
+                        {code(item)} · {new Date(item.at).toLocaleDateString(locale())}
                       </small>
                     </>
                   ) : (
@@ -256,7 +257,7 @@ export function Editor({ library, submit, deck }: EditorProps) {
                           </div>
                         </>
                       )}
-                      {confirm && <strong>{genes.name} · Confirmar criação?</strong>}
+                      {confirm && <strong><span translate="no">{genes.name}</span> · Confirmar criação?</strong>}
                     </>
                   )}
                   <b>{describe(g)}</b>
@@ -282,7 +283,7 @@ export function Editor({ library, submit, deck }: EditorProps) {
                       <summary>Probabilidades de raridade</summary>
                       {rarities.map((r, j) => (
                         <div key={j} style={{ color: r.color }}>
-                          {r.name} · {(s.weights[j]! / 1000).toLocaleString("pt-BR")}%
+                          {r.name} · {(s.weights[j]! / 1000).toLocaleString(locale())}%
                         </div>
                       ))}
                     </details>
