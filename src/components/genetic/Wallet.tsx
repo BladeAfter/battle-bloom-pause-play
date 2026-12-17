@@ -33,6 +33,9 @@ function Controls({ s, save }: { s: Statement; save: (p: Policy) => void }) {
   return (
     <>
       <h2>Controle financeiro · testes</h2>
+      <p>Hot wallet · referência inativa</p>
+      <code style={{ overflowWrap: "anywhere" }}>{a.treasuryReference ?? "Endereço ausente ou inválido"}</code>
+      <p>Propriedade e rede pendentes de confirmação. Sem movimentações.</p>
       <p>Depósitos convertidos · {a.deposits} AV</p>
       <p>
         Saques líquidos · {ton(BigInt(a.withdrawn))} · {a.pending} pendentes

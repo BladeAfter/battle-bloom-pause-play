@@ -1,3 +1,4 @@
+import { Palette, PigmentButton, type Pigments } from "./palette.tsx";
 import React from "react";
 import {
   analyze,
@@ -39,7 +40,9 @@ export function Editor({ library, submit, deck }: EditorProps) {
   const lock = React.useRef(false),
     request = React.useRef("");
   const item = library.items.find((m) => m.id === selected);
-  const g = item ?? genes,
+  const [draft, preview] = React.useState<Pigments | null>(null);
+  const consoleRef = React.useRef<HTMLDivElement>(null);
+  const g = item ?? (draft ? { ...genes, ...draft } : genes),
     s = analyze(g, item?.xp, item?.rank),
     running = start > 0 && Date.now() - start < 3600;
   const elapsed = Date.now() - start,
@@ -103,7 +106,27 @@ export function Editor({ library, submit, deck }: EditorProps) {
           )}
         </div>
       </div>
-      <div className="console genome" aria-live="polite">
+      {draft && (
+        <Palette
+          draft={draft}
+          preview={preview}
+          close={(accept) => {
+            if (accept) edit(draft);
+            preview(null);
+            requestAnimationFrame(() =>
+              consoleRef.current
+                ?.querySelector<HTMLButtonElement>(".pigment-button")
+                ?.focus({ preventScroll: true }),
+            );
+          }}
+        />
+      )}
+      <div
+        ref={consoleRef}
+        style={draft ? { display: "none" } : undefined}
+        className="console genome"
+        aria-live="polite"
+      >
         {running ? (
           <strong>
             {stage === "feed"
@@ -224,15 +247,12 @@ export function Editor({ library, submit, deck }: EditorProps) {
                               maxLength={20}
                               onChange={(e) => edit({ name: e.target.value })}
                             />
-                            {(["primary", "secondary"] as const).map((v, j) => (
-                              <input
-                                key={v}
-                                type="color"
-                                aria-label={j ? "Cor secundária" : "Cor principal"}
-                                value={genes[v]}
-                                onChange={(e) => edit({ [v]: e.target.value })}
-                              />
-                            ))}
+                            <PigmentButton
+                              colors={genes}
+                              open={() =>
+                                preview({ primary: genes.primary, secondary: genes.secondary })
+                              }
+                            />
                           </div>
                         </>
                       )}

@@ -1,4 +1,4 @@
-# Mutant Garden — The Last Harvest · 0.3
+# Muta Bloom · 0.3
 
 Abra Mutant-Garden-03.html no navegador com WebGL 2. O HTML contém o jogo solo inteiro. Em celulares, prefira a horizontal. O progresso de treino fica no armazenamento do navegador quando permitido. Abrir de outro endereço pode iniciar um novo perfil.
 

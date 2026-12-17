@@ -118,7 +118,9 @@ export function Lobby({player,
     const [target, label] = shortcuts[i]!;
     return (
       <button key={target} onClick={() => navigate(target)}>
-        <Art id={i} />
+        {[1, 3, 6, 7].includes(i) ? (
+          <img src={`./bloom/garden-${target}.webp`} alt="" draggable={false} />
+        ) : <Art id={i} />}
         {label}
         {target === "green" && income > 0 && <sup>{income}</sup>}
       </button>
@@ -181,7 +183,7 @@ export function Lobby({player,
           <Icon id="gear" />
         </button>
       </div>
-      <img className="haven-title" src="./bloom/title.webp" alt="Mutant Garden" />
+      <img className="haven-title" src="./bloom/mutabloom.webp" alt="MUTA BLOOM" />
       <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
         {greeting && <><span>O jardim conta com você!</span>{[0,1,2,3,4,5].map(n=><i key={n} aria-hidden="true" style={{left:(n%2?92:1)+"%",top:(18+Math.floor(n/2)*28)+"%",animationDelay:n*.07+"s"}}/>)}</>}
       </button>
@@ -205,17 +207,20 @@ export function Lobby({player,
         </button>
       </nav>
       {more && (
-        <dialog ref={dialog} onClose={() => setMore(false)} aria-label="Mais opções">
+        <dialog ref={dialog} onClose={() => setMore(false)} className="garden-menu" aria-labelledby="garden-title">
           <button onClick={() => setMore(false)} aria-label="Fechar">
             ✕
           </button>
-          <h2>Meu jardim</h2>
+          <h2 id="garden-title">
+            <small>◆ Setor {Math.floor(stage / 10) + 1} ◆</small>
+            Meu jardim
+          </h2>
           <div>{[1, 3, 6, 7].map(shortcut)}</div>
           {account && <button onClick={() => navigate("account")}>Laboratório genético</button>}
           <p>
-            Setor {Math.floor(stage / 10) + 1} · {account ? "Vitória validada + recursos" : "Vitória solo +2 DNA"}
+            {account ? "Vitória validada" : "Vitória solo"} <strong>{account ? "+ recursos" : "+2 DNA"}</strong>
           </p>
-          <button disabled={low} onClick={() => setMotion(!motion)}>
+          <button aria-pressed={motion} disabled={low} onClick={() => setMotion(!motion)}>
             {low ? "Animações reduzidas" : motion ? "Pausar cenário" : "Animar cenário"}
           </button>
         </dialog>

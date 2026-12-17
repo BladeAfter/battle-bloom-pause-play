@@ -23,7 +23,7 @@ export function GeneticShell({ state, active, children }: { state: GeneticState;
     <main className="genetic-lab">
       <div className="lab-atmosphere" aria-hidden="true" style={{ backgroundImage: `url(${lobbyArt.url})` }}><i /><i /><i /></div>
       <header className="lab-header">
-        <Link to="/" className="lab-brand" aria-label="Voltar ao jardim"><span>MG</span><div><b>MUTANT GARDEN</b><small>LABORATÓRIO GENÉTICO</small></div></Link>
+        <Link to="/" className="lab-brand" aria-label="Voltar ao jardim"><img width="46" height="46" src="/mutabloom-192.png" alt="Muta Bloom" /><div><b>MUTA BLOOM</b><small>LABORATÓRIO GENÉTICO</small></div></Link>
         <div className="lab-resources" aria-label="Seus recursos">
           <span><small>BIOMOEDAS</small><b>{profile.biomoedas.toLocaleString("pt-BR")}</b></span>
           <span><small>BIOENERGIA</small><b>{profile.bioenergia.toLocaleString("pt-BR")}</b></span>

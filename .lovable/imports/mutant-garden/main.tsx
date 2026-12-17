@@ -420,7 +420,7 @@ function Panels({ income }: { income: number }) {
         ) : mode === "events" ? (
           <><small>ESTAÇÃO DA COLHEITA</small><h2>Eventos do jardim</h2><div className="event-illustration"><Art id={3}/></div><p>Nenhum evento com data ou prêmio foi configurado. Não há contagem regressiva nem recompensa fictícia.</p><h3>Enquanto o próximo evento não chega</h3><p>Jogue os territórios disponíveis ou colete a produção real da sua estufa.</p><button className="go" onClick={()=>go("campaign")}>Explorar campanha</button><button onClick={()=>go("green")}>Visitar estufa</button></>
         ) : mode === "invites" ? (
-          <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share("Jogue Mutant Garden comigo! https://battle-bloom-pause-play.lovable.app • Minha equipe: "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
+          <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share("Jogue Muta Bloom comigo! https://battle-bloom-pause-play.lovable.app • Minha equipe: "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
         ) : mode === "green" ? (
           <>
             <div className="panorama"><small>ESTUFA</small><h2>Reserva<br/>de DNA</h2><span>1 DNA por hora</span></div>
@@ -481,7 +481,7 @@ function Panels({ income }: { income: number }) {
             <h3>Minha equipe • {profileCode()}</h3>
             <button
               onClick={() =>
-                share(saved.nick + " • Mutant Garden • " + profileCode())
+                share(saved.nick + " • Muta Bloom • " + profileCode())
               }
             >
               Compartilhar código
@@ -727,7 +727,7 @@ function UI() {
                     <h2 style={{ userSelect: "text" }}>{invite}</h2>
                     <button
                       onClick={() =>
-                        share("Mutant Garden • Amigos → Entrar • " + invite)
+                        share("Muta Bloom • Amigos → Entrar • " + invite)
                       }
                     >
                       Compartilhar convite

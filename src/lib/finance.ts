@@ -23,6 +23,7 @@ export type Statement = Policy & {
     nano: string;
   }[];
   admin: null | {
+    treasuryReference?: string | null;
     reserve: string;
     ep: string;
     pending: number;

@@ -2199,8 +2199,6 @@ section article {
 .haven-bar button,
 .haven nav,
 .haven nav button,
-.haven dialog div,
-.haven dialog div button,
 .haven .embark {
   display: flex;
   align-items: center;
@@ -2326,16 +2324,14 @@ section article {
   gap: 1vw;
   padding-bottom: env(safe-area-inset-bottom);
 }
-.haven nav button,
-.haven dialog div button {
+.haven nav button {
   flex-direction: column;
   width: min(18vw, 122px);
   font-size: clamp(10px, min(2.85vw, 1.65vh), 17px);
   text-shadow: 0 2px 3px #000;
 }
 .haven nav .game-art,
-.more-glyph,
-.haven dialog div .game-art {
+.more-glyph {
   width: min(13vw, 7.8vh);
   height: min(13vw, 7.8vh);
   filter: drop-shadow(0 3px 3px #0009);
@@ -2354,24 +2350,104 @@ section article {
   border-radius: 20px;
   padding: 2px 6px;
 }
-.haven dialog {
-  width: min(92%, 480px);
-  background: linear-gradient(#185143, #092631);
-  border: 2px solid #ecc77d;
-  color: #fff7cf;
+.haven .garden-menu {
+  width: min(94vw, 450px);
+  max-width: 96vw;
+  max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  padding: 0 0 14px;
+  text-align: center;
+  color: #fff5cd;
+  border-radius: 26px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#042b2c44, #062924ee 28%, #031e20 96%) padding-box,
+    url(./bloom/trail.webp) center top / cover padding-box,
+    linear-gradient(120deg,#906124,#fff7ac 18%,#c58837 48%,#ffe599 85%,#976327) border-box;
+  box-shadow: inset 0 0 0 3px #031913aa, inset 0 0 26px #001413, 0 14px 54px #001015cc;
+}
+.garden-menu::backdrop {
+  background: #011520bd;
+  backdrop-filter: blur(5px);
+}
+.garden-menu h2 {
+  margin: 0;
+  padding: 20px 0 10px;
+  font-size: 28px;
+  line-height: 1.2;
+  text-shadow: 0 3px 0 #452608, 0 0 10px #000;
+}
+.garden-menu small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  font-size: 11px;
+  color: #ffdc78;
+}
+.haven .garden-menu button {
+  -webkit-tap-highlight-color: transparent;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  user-select: none;
+  touch-action: manipulation;
+}
+.haven .garden-menu > button {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
   border-radius: 24px;
+  border: 1px solid #cca453;
+  background: linear-gradient(#206359,#073636);
+  box-shadow: inset 0 2px 2px #ceffdb44, 0 3px 4px #0006;
 }
-.haven dialog::backdrop {
-  background: #021319ad;
-}
-.haven dialog > button:first-child {
-  float: right;
+.haven .garden-menu > button:first-child {
+  position: absolute;
+  top: 9px;
+  right: 9px;
   width: 40px;
+  padding: 0;
+  font-size: 18px;
 }
-.haven dialog > button:not(:first-child) {
-  padding: 0 14px;
-  border: 1px solid #ebca82;
-  border-radius: 18px;
+.garden-menu div {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  padding: 0 4% 10px;
+  background: radial-gradient(ellipse,#3f946a44,transparent 72%);
+}
+.haven .garden-menu div button {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0 10px;
+  font-size: 16px;
+  text-shadow: 0 2px 3px black;
+  border-radius: 16px;
+}
+.garden-menu img {
+  width: min(32vw,19dvh,132px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 5px 4px #00190f);
+  transition: transform .18s;
+  pointer-events: none;
+}
+.garden-menu button:is(:hover,:focus-visible) img { transform: translateY(-3px); }
+.garden-menu button:active img { transform: scale(.94); }
+.garden-menu button:focus-visible { outline: 2px solid #ffe392; }
+.garden-menu p {
+  margin: 0 auto 10px;
+  padding-top: 12px;
+  font-size: 14px;
+  color: #d2eade;
+  background: linear-gradient(90deg,transparent,#e4c876,transparent) top center / 86% 1px no-repeat;
+}
+.garden-menu strong { display: inline; color: #c0ff72; margin-left: 5px; }
+@media (max-height: 570px) {
+  .haven .garden-menu { padding-bottom: 7px; }
+  .garden-menu h2 { padding: 7px 0 0; font-size: 22px; }
+  .garden-menu div { grid-template-columns: repeat(4,1fr); padding: 0 2% 4px; }
+  .haven .garden-menu div button { font-size: clamp(11px,3vw,14px); padding: 0 0 4px; }
+  .garden-menu img { width: min(21vw,27dvh,96px); }
+  .garden-menu p { padding-top: 5px; margin-bottom: 4px; font-size: 13px; }
 }
 @media (min-aspect-ratio: 3/2) {
   .vista {
@@ -2389,9 +2465,9 @@ section article {
   }
   .haven-title {
     left: 19%;
-    top: 24%;
+    top: 18%;
     width: 35vw;
-    height: auto;
+    height: 17%;
   }
   .haven .adventure {
     left: 19%;
@@ -2764,3 +2840,36 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 @media(max-aspect-ratio:73/100){.gene-studio{grid-template-rows:minmax(100px,1fr) minmax(262px,54%)}.gene-studio .genome{padding:7px;gap:4px}}
 @media(min-aspect-ratio:6/5) and (min-width:880px){.gene-studio .gene-choices{display:grid;grid-template-columns:repeat(3,1fr)}.gene-studio .gene-choices button{min-width:0}}
 @media(max-width:360px){.haven-bar .garden-badge .garden-face{height:32px}.haven-bar .garden-badge small{font-size:9px}.haven .haven-bar .garden-badge{padding-right:5px}}
+
+/* Pigments use the console's footprint so the specimen stays in view. */
+.workshop .genome :is(.pigment-button,.pigments button,.pigment-grid button,.pigment-targets button,.pigment-label button){
+ display:flex;align-items:center;justify-content:center;padding:0;gap:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+.genome :is(.pigment-button,.pigment-targets,.pigment-grid) i{
+ display:block;position:relative;width:22px;aspect-ratio:1;flex:none;border-radius:50%;border:1px solid #ffedbcab;
+ background:radial-gradient(ellipse 23% 14% at 32% 21%,#fffe,transparent),radial-gradient(ellipse at 47% 84%,#fff6,transparent 36%),radial-gradient(circle at 47% 38%,#ffffff17 20%,transparent 40%,#0007 77%),var(--pigment);
+ box-shadow:inset 0 1px 3px #ffffff77,0 0 0 2px #021217,0 3px 5px #0009
+}
+.workshop .genome .pigment-button{padding-inline:12px;font-size:13px;color:#ffe5a7;border-color:#9f8655;min-height:38px}
+.pigment-button i+i{margin-left:-15px}
+.gene-studio .console.pigments{justify-content:center;gap:clamp(3px,1dvh,12px);padding:clamp(8px,2dvh,22px) clamp(10px,4vw,28px);background:radial-gradient(ellipse at top,#1b4548,transparent 74%),linear-gradient(#0a232c,#041318);border-color:#66b5ac;box-shadow:inset 0 2px #b9fff74a,inset 0 0 0 4px #04161e,0 -4px 30px #0cbda61c}
+.pigments>div{display:flex;align-items:center;gap:8px;flex:none;width:min(100%,440px);margin-inline:auto}
+.pigments .pigment-targets{padding:4px;border:1px solid #366060;border-radius:16px;background:#04151b;box-shadow:inset 0 3px 8px #0009}
+.workshop .pigment-targets button{flex:1;min-height:40px;font-size:clamp(12px,3.3vw,15px);background:none;border:1px solid transparent;box-shadow:none;color:#a5c6c5}
+.workshop .pigment-targets button[aria-pressed=true]{background:linear-gradient(#346264,#143639);box-shadow:inset 0 2px #fff2,0 1px 6px #0008;border:1px solid #ddc289;color:#fff2c8}
+.pigments .pigment-label{justify-content:space-between;padding:0 6px;color:#ffe8ad;font-size:15px}
+.workshop .pigment-label button{background:none;box-shadow:none;border:none;color:#88ece0;min-height:34px;font-size:13px}
+.pigments .pigment-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 0}
+.workshop .pigment-grid button{background:none;border:none;box-shadow:none;min-height:44px}
+.pigments .pigment-grid i{width:clamp(29px,min(8.6vw,5.4dvh),41px)}
+.pigment-grid [aria-pressed=true] i{outline:2px solid #ffe392;outline-offset:3px;box-shadow:0 0 16px var(--pigment)}
+.pigment-grid [aria-pressed=true] i:after{content:"";position:absolute;left:37%;top:22%;width:21%;height:40%;border:solid white;border-width:0 3px 3px 0;transform:rotate(45deg);filter:drop-shadow(0 1px 2px #000)}
+.pigments .pigment-actions{padding-top:6px}
+.pigment-actions button:first-child{flex:2}
+.pigment-actions .ignite{flex:3}
+.pigments .fine-tones{display:grid;gap:0}
+.fine-tones label{display:flex;align-items:center;justify-content:space-between;color:#c9e0df;font-size:12px;height:34px}
+.fine-tones input{appearance:none;width:70%;height:10px;border-radius:10px;touch-action:none;box-shadow:0 0 0 1px #70afa955}
+.fine-tones input::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;border:3px solid #fff2cb;background:#16494c;box-shadow:0 2px 6px #0009}
+.workshop :is(.pigments,.gene-input) :focus-visible{outline:2px solid #95fff2;outline-offset:1px}
+@media(max-height:420px){.gene-studio .console.pigments{justify-content:flex-start}}

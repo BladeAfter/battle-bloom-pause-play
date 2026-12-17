@@ -8,12 +8,12 @@ export const Route = createFileRoute("/_authenticated/loja")({
   loader: ({ context }) => context.queryClient.ensureQueryData(geneticStateQuery()),
   head: () => ({
     meta: [
-      { title: "Santuário da Gênese • Mutant Garden" },
+      { title: "Santuário da Gênese • Muta Bloom" },
       {
         name: "description",
         content: "Troque recursos conquistados no jogo por sementes e melhorias.",
       },
-      { property: "og:title", content: "Santuário da Gênese • Mutant Garden" },
+      { property: "og:title", content: "Santuário da Gênese • Muta Bloom" },
       { property: "og:description", content: "Invocações com Âmbar Vital." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

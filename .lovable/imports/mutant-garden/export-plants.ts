@@ -122,7 +122,7 @@ async function buildSpecies(species: number) {
   model.castShadow = true;
   model.receiveShadow = true;
   const scene = new T.Group();
-  scene.name = `Mutant Garden — ${model.name}`;
+  scene.name = `Muta Bloom — ${model.name}`;
   scene.add(model);
   scene.userData = { species, anatomy: "original", growth: 4, rarity: 6 };
   const animations = clips.map((name) => animation(species, name, bones));

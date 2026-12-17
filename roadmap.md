@@ -1,4 +1,4 @@
-# Reformulação de Mutant Garden
+# Reformulação de Muta Bloom
 - [x] Restringir as configurações visíveis aos jogadores e confirmar a correção com nova verificação de segurança.
 - [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
 - [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.

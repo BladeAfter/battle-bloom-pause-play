@@ -1,0 +1,14 @@
+{
+  "name": "Muta Bloom",
+  "short_name": "MUTA BLOOM",
+  "lang": "pt-BR",
+  "description": "EVOLUA. SOFRA MUTAÇÕES. CONQUISTE.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#051e25",
+  "theme_color": "#102f27",
+  "icons": [
+    {"src": "/mutabloom-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/mutabloom-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

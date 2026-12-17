@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import worldArt from "@/assets/mutant-premium-world.webp.asset.json";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Redefinir senha • Mutant Garden" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Redefinir senha • Muta Bloom" }, { name: "robots", content: "noindex" }] }),
   component: ResetPasswordPage,
 });
 

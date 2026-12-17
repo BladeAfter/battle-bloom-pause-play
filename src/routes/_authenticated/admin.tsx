@@ -5,7 +5,7 @@ import { GeneticError, GeneticNotFound } from "@/components/genetic/RouteStates"
 
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: ({ context }) => context.queryClient.ensureQueryData(geneticStateQuery()),
-  head: () => ({ meta: [{ title: "Administração • Mutant Garden" }, { name: "description", content: "Balanceamento protegido de probabilidades, dificuldade e produção." }, { property: "og:title", content: "Administração • Mutant Garden" }, { property: "og:description", content: "Controle administrativo da progressão genética." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Administração • Muta Bloom" }, { name: "description", content: "Balanceamento protegido de probabilidades, dificuldade e produção." }, { property: "og:title", content: "Administração • Muta Bloom" }, { property: "og:description", content: "Controle administrativo da progressão genética." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   errorComponent: GeneticError,
   notFoundComponent: GeneticNotFound,
   component: AdminPage,

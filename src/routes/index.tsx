@@ -18,15 +18,15 @@ import type { z } from "zod";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Mutant Garden • The Last Harvest" },
+      { title: "Muta Bloom" },
       {
         name: "description",
-        content: "Defenda seu jardim, plante sua equipe e enfrente os infectados em Mutant Garden.",
+        content: "Defenda seu jardim, plante sua equipe e enfrente os infectados em Muta Bloom.",
       },
-      { property: "og:title", content: "Mutant Garden • The Last Harvest" },
+      { property: "og:title", content: "Muta Bloom" },
       {
         property: "og:description",
-        content: "O jardim dos sobreviventes espera por você. Jogue a edição solo original.",
+        content: "EVOLUA. SOFRA MUTAÇÕES. CONQUISTE.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -144,7 +144,7 @@ function Index() {
     <main className="game-shell">
       <iframe
         ref={frame}
-        title="Mutant Garden — The Last Harvest"
+        title="Muta Bloom"
         src="/mutant-garden.html"
         className="game-frame"
         allow="autoplay; fullscreen"

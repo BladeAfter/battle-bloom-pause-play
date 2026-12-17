@@ -38,6 +38,10 @@ export const financeFn = createServerFn({ method: "POST" })
       v: data.op === "configure" ? data.policy : { offset: data.offset },
     });
     if (reply.error) throw Error("Operação indisponível");
+    if (reply.data.admin) {
+      const { treasuryReference } = await import("./treasury.server");
+      reply.data.admin.treasuryReference = treasuryReference();
+    }
     return reply.data;
   });
 

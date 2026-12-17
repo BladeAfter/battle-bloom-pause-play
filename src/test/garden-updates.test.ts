@@ -58,3 +58,11 @@ it("custom genes drive placement and burn", () => {
   for (let j = 0; j < 20; j++) tick(g);
   expect(g.e[0]!.effects.burn).toBeTruthy();
 });
+
+import { treasuryReference } from "../lib/treasury.server";
+it("normaliza a referência TON e rejeita checksum inválido", () => {
+  const address = WalletContractV4.create({workchain: 0, publicKey: Buffer.alloc(32, 1)}).address.toString({bounceable:false});
+  expect(treasuryReference(" "+address+" ")).toBe(address);
+  expect(treasuryReference(address.slice(0,-1)+(address.endsWith("A")?"B":"A"))).toBeNull();
+  expect(treasuryReference("")).toBeNull();
+});
