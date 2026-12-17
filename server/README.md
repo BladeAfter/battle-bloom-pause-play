@@ -21,4 +21,19 @@ Para a bancada conectada, aplique `server/hybrid-lab.sql` depois de `server/asce
 
 Aplique `genesis.sql` depois de `ascensao-elemental.sql` no banco do projeto. A função autenticada `genesis` usa o jogador da sessão. A carteira começa zerada. Os sorteios usam os sete patamares com chances de 55%, 28%, 12%, 3,5%, 1%, 0,45% e 0,05%. Cada espécie tem peso igual no patamar.
 
-Apenas o serviço de liquidação pode chamar `credit_amber` após verificar beneficiário, valor e confirmação do pagamento. Use o identificador único do recibo e o valor em nanoTON. Não aceite comprovantes enviados pelo cliente como confirmação. O projeto não inclui checkout nem verificação de pagamentos. A prévia solo não movimenta saldo nem inventário.
+O saldo de AV é de consumo. Não utilize a operação legada de crédito em nanoTON para GRAM. A carteira isolada desabilita essa operação.
+
+## Criações e identidade
+
+No Lovable, aplique `mutants.sql` depois de `hybrid-lab.sql` e `player.sql` depois de `mutants.sql`. A criação exige a função autenticada, que calcula a partir dos genes validados e passa o resultado à operação SQL exclusiva do servidor. Não disponibilize o papel de serviço no navegador. A coleção guarda o genoma e calcula a progressão pela experiência. Uma criação pode ocupar qualquer vaga da equipe sem substituir a planta no inventário. A cada três vitórias verificadas na formação, a criação sobe um nível até o nível 10.
+
+Vitórias anteriores vêm das partidas verificadas. Abates e derrotas contam a partir da instalação do registro de resultados. O ID público é aleatório. O servidor valida a assinatura e o prazo do initData antes de iniciar a sessão Telegram. O nome e a foto recebidos pelo SDK são usados só para apresentação.
+
+## Carteira em ambiente isolado
+
+Use exclusivamente outro projeto de banco, sem jogadores nem ativos reais. Depois de genesis.sql e player.sql, aplique wallet-test.sql. Não ative essa instalação em produção. O código de teste não faz transferências externas. O fluxo inteiro de liquidação é exercitado com eventos de teste em finance.test.mjs. Execute `node server/ascensao.test.mjs` com PGlite instalado. O teste não usa banco remoto.
+
+- Configure MUTANT_FINANCE_ENV como isolated-testnet, MUTANT_TON_DOMAIN como o domínio exato do aplicativo e VITE_TON_MANIFEST_URL como a URL HTTPS pública do manifesto oficial da aplicação. O manifesto precisa de url, name e iconUrl. A identidade da sessão precisa ser do Telegram. A reserva exige TON Proof v2 de carteira padrão V4 ou V5R1 na testnet, com assinatura recente vinculada ao jogador, à taxa, à quantidade e ao pedido.
+- O orçamento e a reserva começam zerados. A administração ajusta limites e pausa as operações. A primeira missão de campanha permite uma recompensa única de 100 EP de teste quando há reserva e orçamento. Saldo reservado continua na obrigação. Transações em processamento precisam de conciliação, nunca trate um timeout como falha definitiva. Reservas pendentes sem processamento expiram em 15 minutos ao atualizar o extrato.
+- Não há monitor de rede, custódia nem assinatura de saques. O papel de serviço é o único autorizado a enviar eventos de processamento e liquidação. As provas de depósito usadas no teste são dados de teste, não constituem validação em rede. Não aponte um webhook externo para a função SQL. Antes de qualquer nova integração, verificar rede, master, casas decimais, carteiras Jetton derivadas, beneficiário, remetente, identificador da ordem, quantidade, sucesso, finalização e unicidade da operação por um indexador independente. A reserva deve ser conciliada com a tesouraria. Não confunda GRAM com TON.
+- Compras digitais no Telegram exigem Stars segundo a seção 6.2 de https://telegram.org/tos/bot-developers . Não aceite cripto em troca de AV no aplicativo. Operações reais, gacha pago e prêmios conversíveis pendem de análise jurídica por jurisdição, controles antifraude, validação de contratos e revisão de segurança.

@@ -54,6 +54,7 @@ export function fields(g: Game, hit: Hit) {
 }
 type Hit = (enemy: Enemy, amount: number) => void;
 export function damagePlant(p: Plant, damage: number) {
+  damage*=1-(p.armor??0)/100;
   const absorbed = Math.min(p.barrier ?? 0, damage);
   p.barrier = (p.barrier ?? 0) - absorbed;
   p.h -= damage - absorbed;

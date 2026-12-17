@@ -1,3 +1,4 @@
+import {Badge,type Player} from "./player.tsx"
 import React from "react";
 const paths = {
   store: "M4 10v11h16V10M2 10l3-7h14l3 7Q20 14 17 10Q15 14 12 10Q9 14 7 10Q4 14 2 10ZM9 21v-6h6v6",
@@ -65,30 +66,24 @@ export function Art({ id }: { id: number }) {
     </span>
   );
 }
-export function Lobby({
+export function Lobby({player,
   go,
-  name,
   dna,
   income,
   stage,
   title,
   low,
-  level,
-  wins,
   account,
   amber,
   coins,
   crystals,
 }: {
-  go: (v: string) => void;
-  name: string;
+  player:Player;go: (v: string) => void;
   dna: number;
   income: number;
   stage: number;
   title: string;
   low: boolean;
-  level: number;
-  wins: number;
   account: boolean;
   amber:number|null;
   coins: number;
@@ -167,13 +162,7 @@ export function Lobby({
         </div>
       )}
       <div className="haven-bar">
-        <button onClick={() => go("profile")} aria-label={name + " · " + wins + " vitórias"}>
-          <span className="portrait" />
-          <span>
-            {name}
-            <small>FASE {level + 1}</small>
-          </span>
-        </button>
+        <Badge player={player} open={()=>go("profile")}/>
         {account && (
           <button onClick={() => go("store")} aria-label="Biomoedas e cristais">
             <Art id={8} />
@@ -185,7 +174,7 @@ export function Lobby({
         <button className="resource-pill dna-pill" onClick={()=>go("green")} aria-label={dna+" DNA"}>
           <Icon id="dna"/>{dna.toLocaleString("pt-BR")}
         </button>
-        <button className="resource-pill amber-pill" onClick={()=>go("store")} aria-label={"Âmbar Vital "+(amber??"indisponível")}>
+        <button className="resource-pill amber-pill" onClick={()=>go("wallet")} aria-label={"Âmbar Vital "+(amber??"indisponível")}>
           <i/>{amber==null?"—":amber.toLocaleString("pt-BR",{notation:amber>=100000?"compact":"standard"})}
         </button>
         <button aria-label="Ajustes" onClick={() => go("settings")}>

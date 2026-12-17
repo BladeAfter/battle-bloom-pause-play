@@ -641,7 +641,7 @@ export function garden() {
         u,
         memory.growth,
         memory.rank,
-        { variant:g.genetics.forms[p.i]??-1,next: p.a - g.t, hurt: Math.max(0, 1 - (t - memory.hurt) / 0.4), detail: q },
+        { genes:g.mutant,variant:g.genetics.forms[p.i]??-1,next: p.a - g.t, hurt: Math.max(0, 1 - (t - memory.hurt) / 0.4), detail: q },
       );
       hp(x, y - 0.061 * u, z, p.h / p.m, "#9fff2c");
     }
@@ -652,7 +652,7 @@ export function garden() {
       }
     wilting = wilting.filter((memory) => t - memory.at < 0.7);
     for (const memory of wilting)
-      plant(memory.i, memory.x, memory.y, memory.y / v * -1.65 + 1.6 * 1.65, t, 0, u, memory.growth, memory.rank, { fade: (t - memory.at) / 0.7, detail: 0 });
+      plant(memory.i, memory.x, memory.y, memory.y / v * -1.65 + 1.6 * 1.65, t, 0, u, memory.growth, memory.rank, { genes:g.mutant,fade: (t - memory.at) / 0.7, detail: 0 });
     for (const fallen of g.fallen) {
       const x = fallen.x - 4;
       const y = (1.6 - fallen.y) * v;

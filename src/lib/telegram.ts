@@ -8,7 +8,7 @@ const openTelegram = createServerFn({ method: "POST" })
     return telegramLogin(data);
   });
 type Insets = Partial<Record<"top"|"left"|"bottom"|"right", number>>;
-type MiniApp = { initData:string;ready:()=>void;viewportStableHeight?:number;safeAreaInset?:Insets;contentSafeAreaInset?:Insets;onEvent?:(name:string,fn:()=>void)=>void;offEvent?:(name:string,fn:()=>void)=>void };
+type MiniApp = { initDataUnsafe?:{user?:{id:number;first_name:string;last_name?:string;username?:string;photo_url?:string}}; initData:string;ready:()=>void;viewportStableHeight?:number;safeAreaInset?:Insets;contentSafeAreaInset?:Insets;onEvent?:(name:string,fn:()=>void)=>void;offEvent?:(name:string,fn:()=>void)=>void };
 export function miniApp() {
   return (window as Window & { Telegram?: { WebApp?: MiniApp } }).Telegram?.WebApp;
 }

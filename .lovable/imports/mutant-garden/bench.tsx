@@ -1,3 +1,4 @@
+import { Editor, type EditorProps } from "./editor.tsx";
 import { Reaction } from "./reaction.tsx";
 import React from "react";
 import {
@@ -40,6 +41,7 @@ export function specimen(f: Finding) {
   );
 }
 export function Bench({
+  editor,
   dna,
   ranks,
   owned,
@@ -51,6 +53,7 @@ export function Bench({
   team,
   busy,
 }: {
+  editor: EditorProps;
   dna: number;
   ranks: number[];
   owned: number[];
@@ -62,6 +65,7 @@ export function Bench({
   team: () => void;
   busy: boolean;
 }) {
+  const [custom, switchTab] = React.useState(false);
   const [slots, set] = React.useState([-1, -1]);
   const [drawer, open] = React.useState(-1);
   const [error, report] = React.useState("");
@@ -115,7 +119,7 @@ export function Bench({
     );
   return (
     <section className="workshop">
-      <div className="bench">
+      <div className={custom ? "bench editing" : "bench"}>
         <div className="lab-top">
           <button disabled={busy} aria-label="Fechar laboratório" onClick={close}>
             ×
@@ -123,140 +127,160 @@ export function Bench({
           <strong>Laboratório</strong>
           <b>{dna} DNA</b>
         </div>
-        <div className="machine">
-          <div
-            className={
-              "capsule " +
-              stage +
-              (revealed && rising ? " upgrade" : "") +
-              (result?.kind === 6 && result.rank - result.base === 2 ? " unstable" : "")
-            }
-            style={
-              {
-                "--a": color(ids[0]!),
-                "--b": color(ids[1]!),
-                "--glow": revealed ? r?.color : "#9fffff",
-              } as React.CSSProperties
-            }
+        <div className="lab-modes">
+          <button aria-pressed={!custom} onClick={() => switchTab(false)}>
+            Fusão Genética
+          </button>
+          <button
+            aria-pressed={custom}
+            disabled={busy || !!pending}
+            onClick={() => switchTab(true)}
           >
-            {pending && origin > 0 && (
-              <Reaction
-                start={origin}
-                a={color(pending.a)}
-                b={color(pending.b)}
-                upgrade={pending.rank > pending.base}
-              />
-            )}
-            <div className="glass">
-              {ids.map((id, j) =>
-                id < 0 ? null : <i className={"serum dose" + j} key={j + "-" + id} />,
-              )}
-              {pair && (
-                <div className="embryo" key={stage}>
-                  {result && stage !== "feed" ? specimen(result) : portrait(5)}
-                </div>
-              )}
-              <div className="vapour" />
-            </div>
-            {ids.map((id, j) =>
-              id < 0 ? null : <i key={j + "-" + id + "-" + stage} className={"line dose" + j} />,
-            )}
-          </div>
+            Gênese Mutante
+          </button>
         </div>
-        <div className="console">
-          {revealed && r && seed && stats ? (
-            <div className="discovery">
-              <strong style={{ color: r.color }}>
-                {rising ? "Novo patamar alcançado · " : ""}
-                {r.name}
-              </strong>
-              <h2>{title(result)}</h2>
-              <div>
-                {ids.map((i) => seeds[i]![1]).join(" + ")} · {stats.hp} PV · {seed[2]} energia
-              </div>
-              <p>
-                {result.kind === 6 ? "Mordida com queimadura por 4 s" : seed[8]} ·{" "}
-                {+(seed[7] * stats.damage).toFixed(1)} de dano
-              </p>
-              <button className="ignite" onClick={() => collection(result.kind)}>
-                Ver na coleção
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="sockets">
-                {ids.map((id, j) => (
-                  <button
-                    key={j}
-                    disabled={!!result || busy}
-                    onClick={() => {
-                      report("");
-                      open(j);
-                    }}
-                    style={{ "--liquid": color(id) } as React.CSSProperties}
-                  >
-                    <i className={"vial " + (id >= 0 ? "loaded" : "")} />
-                    <span>
-                      {id < 0 ? "Inserir DNA" : seeds[id]![1]}
-                      <small>{id < 0 ? "Amostra " + (j + 1) : traits[id]}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {pending ? (
-                <div
-                  className="sequencer"
-                  role="progressbar"
-                  aria-label="Fusão"
-                  aria-valuenow={Math.round((100 * elapsed) / incubationMs)}
-                >
-                  <span style={{ width: (100 * elapsed) / incubationMs + "%" }} />
-                </div>
-              ) : pair && odds ? (
-                <button disabled={!!result} className="odds" onClick={() => open(2)}>
-                  {100 - odds[pair.base]!}% de chance de subir de raridade · ⓘ
-                </button>
-              ) : (
-                <p>
-                  {slots.some((i) => i >= 0)
-                    ? "Insira uma amostra compatível"
-                    : "Escolha duas amostras de DNA"}
-                </p>
-              )}
-              {error && <div role="alert">{error}</div>}
-              <button
-                className="ignite"
-                disabled={!!result || busy || !pair || dna < fee || unavailable(pair.kind)}
-                onClick={async () => {
-                  if (!pair) return;
-                  try {
-                    await start(pair);
-                  } catch (e) {
-                    report(e instanceof Error ? e.message : "Falha ao salvar");
-                  }
-                }}
+        {custom ? (
+          <Editor {...editor} />
+        ) : (
+          <>
+            <div className="machine">
+              <div
+                className={
+                  "capsule " +
+                  stage +
+                  (revealed && rising ? " upgrade" : "") +
+                  (result?.kind === 6 && result.rank - result.base === 2 ? " unstable" : "")
+                }
+                style={
+                  {
+                    "--a": color(ids[0]!),
+                    "--b": color(ids[1]!),
+                    "--glow": revealed ? r?.color : "#9fffff",
+                  } as React.CSSProperties
+                }
               >
-                {result
-                  ? stage === "feed"
-                    ? "Conduzindo DNA…"
-                    : stage === "mix"
-                      ? "Recombinando hélices…"
-                      : "Despressurizando…"
-                  : busy
-                    ? "Registrando…"
-                    : (dna < fee ? "DNA insuficiente" : "Iniciar fusão") + " · " + fee + " DNA"}
-              </button>
-              <div className="tools">
-                <button disabled={!!result || busy} onClick={team}>
-                  Formação 6/6
-                </button>
-                <button disabled={!!result || busy} onClick={() => open(3)}>
-                  Descobertas · {findings.length}
-                </button>
+                {pending && origin > 0 && (
+                  <Reaction
+                    start={origin}
+                    a={color(pending.a)}
+                    b={color(pending.b)}
+                    upgrade={pending.rank > pending.base}
+                  />
+                )}
+                <div className="glass">
+                  {ids.map((id, j) =>
+                    id < 0 ? null : <i className={"serum dose" + j} key={j + "-" + id} />,
+                  )}
+                  {pair && (
+                    <div className="embryo" key={stage}>
+                      {result && stage !== "feed" ? specimen(result) : portrait(5)}
+                    </div>
+                  )}
+                  <div className="vapour" />
+                </div>
+                {ids.map((id, j) =>
+                  id < 0 ? null : (
+                    <i key={j + "-" + id + "-" + stage} className={"line dose" + j} />
+                  ),
+                )}
               </div>
-            </>
-          )}
-        </div>
+            </div>
+            <div className="console">
+              {revealed && r && seed && stats ? (
+                <div className="discovery">
+                  <strong style={{ color: r.color }}>
+                    {rising ? "Novo patamar alcançado · " : ""}
+                    {r.name}
+                  </strong>
+                  <h2>{title(result)}</h2>
+                  <div>
+                    {ids.map((i) => seeds[i]![1]).join(" + ")} · {stats.hp} PV · {seed[2]} energia
+                  </div>
+                  <p>
+                    {result.kind === 6 ? "Mordida com queimadura por 4 s" : seed[8]} ·{" "}
+                    {+(seed[7] * stats.damage).toFixed(1)} de dano
+                  </p>
+                  <button className="ignite" onClick={() => collection(result.kind)}>
+                    Ver na coleção
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="sockets">
+                    {ids.map((id, j) => (
+                      <button
+                        key={j}
+                        disabled={!!result || busy}
+                        onClick={() => {
+                          report("");
+                          open(j);
+                        }}
+                        style={{ "--liquid": color(id) } as React.CSSProperties}
+                      >
+                        <i className={"vial " + (id >= 0 ? "loaded" : "")} />
+                        <span>
+                          {id < 0 ? "Inserir DNA" : seeds[id]![1]}
+                          <small>{id < 0 ? "Amostra " + (j + 1) : traits[id]}</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {pending ? (
+                    <div
+                      className="sequencer"
+                      role="progressbar"
+                      aria-label="Fusão"
+                      aria-valuenow={Math.round((100 * elapsed) / incubationMs)}
+                    >
+                      <span style={{ width: (100 * elapsed) / incubationMs + "%" }} />
+                    </div>
+                  ) : pair && odds ? (
+                    <button disabled={!!result} className="odds" onClick={() => open(2)}>
+                      {100 - odds[pair.base]!}% de chance de subir de raridade · ⓘ
+                    </button>
+                  ) : (
+                    <p>
+                      {slots.some((i) => i >= 0)
+                        ? "Insira uma amostra compatível"
+                        : "Escolha duas amostras de DNA"}
+                    </p>
+                  )}
+                  {error && <div role="alert">{error}</div>}
+                  <button
+                    className="ignite"
+                    disabled={!!result || busy || !pair || dna < fee || unavailable(pair.kind)}
+                    onClick={async () => {
+                      if (!pair) return;
+                      try {
+                        await start(pair);
+                      } catch (e) {
+                        report(e instanceof Error ? e.message : "Falha ao salvar");
+                      }
+                    }}
+                  >
+                    {result
+                      ? stage === "feed"
+                        ? "Conduzindo DNA…"
+                        : stage === "mix"
+                          ? "Recombinando hélices…"
+                          : "Despressurizando…"
+                      : busy
+                        ? "Registrando…"
+                        : (dna < fee ? "DNA insuficiente" : "Iniciar fusão") + " · " + fee + " DNA"}
+                  </button>
+                  <div className="tools">
+                    <button disabled={!!result || busy} onClick={team}>
+                      Formação 6/6
+                    </button>
+                    <button disabled={!!result || busy} onClick={() => open(3)}>
+                      Descobertas · {findings.length}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
       {drawer >= 0 && (
         <div className="scrim" onClick={() => open(-1)}>

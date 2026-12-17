@@ -143,7 +143,7 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
     tick(game);
   }
   if (cursor !== valid.actions.length) throw new Error("Existem ações depois do encerramento");
-  if (game.end !== "Jardim protegido" || game.base.hp <= 0 || game.n !== count(game)) {
+  if (valid.loss ? game.base.hp > 0 || game.end !== "Base destruída" : game.end !== "Jardim protegido" || game.base.hp <= 0 || game.n !== count(game)) {
     throw new Error("O replay não comprova uma vitória");
   }
   return { stage: valid.stage, actions: valid.actions.length, ticks: game.step, kills: game.kills };
@@ -172,4 +172,30 @@ export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
     genetics,
     rules: difficultySchema.parse(configResult.data.value),
   };
+}
+
+import type {Library,Genome} from "../../.lovable/imports/mutant-garden/mutant.ts"
+import {analyze,validate,drawRank} from "../../.lovable/imports/mutant-garden/mutant.ts"
+export async function mutantCommand(userId:string,cmd:{action:"list"|"create"|"equip";id:string;slot:number;genes?:Genome|undefined}):Promise<Library>{
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server")
+ const rpc=supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (name:string,args:Record<string,unknown>)=>Promise<{data:Library,error:{message:string}|null}>
+ async function call(action:string,price=0,rarity=0){
+ const {data,error}=await rpc("mutant_collection",{u:userId,action,ref:cmd.id,spec:cmd.genes??{},price,rarity,position_id:cmd.slot})
+ if(error)throw Error("Gênese indisponível. Confira sua coleção e seu saldo.")
+ return data
+ }
+ if(cmd.action!=="create")return call(cmd.action)
+ const genes=cmd.genes,lib=await call("list")
+ if(!genes)throw Error("Genes ausentes")
+ if(lib.items.some(m=>m.id===cmd.id))return lib
+ validate(genes,lib.unlocks)
+ const cost=analyze(genes).cost
+ if(lib.dna<cost)throw Error("DNA insuficiente")
+ return call("create",cost,drawRank(genes))
+}
+
+export async function recordStats(owner:string,match:string,kills:number,won:boolean){
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server")
+ const {error}=await (supabaseAdmin as unknown as SupabaseClient).from("garden_results").insert({owner,match,kills,won})
+ if(error&&error.code!=="23505")console.warn("Estatísticas indisponíveis",error.code)
 }

@@ -48,11 +48,13 @@ function Odds() {
 }
 import { flowerArt as portrait } from "./botanical.ts";
 export function Sanctuary({
+  walletPage,
   invoke,
   exit,
   extras,
   collection,
 }: {
+  walletPage?:()=>void;
   invoke?: (data: Command) => Promise<Wallet>;
   exit: () => void;
   extras: () => void;
@@ -144,10 +146,10 @@ export function Sanctuary({
           <button onClick={exit} aria-label="Voltar">
             ×
           </button>
-          <b>
+          <button className="balance" disabled={!walletPage} onClick={walletPage}>
             <i />
             {invoke ? (wallet ? fmt(wallet.balance) : "…") : "0"} Âmbar Vital
-          </b>
+          </button>
           <button onClick={() => show("odds")}>Chances</button>
         </div>
         <h2>Santuário da Gênese</h2>
@@ -282,9 +284,7 @@ export function Sanctuary({
                   <h2>Invocar ×{popup}</h2>
                   <p>{popup === 1 ? "10.000" : "45.000"} Âmbar Vital</p>
                   <p>
-                    Referência de compra
-                    <br />
-                    10.000 Âmbar Vital = 1 TON
+                    Âmbar Vital é exclusivo para consumo no jogo.
                   </p>
                   {!invoke ? (
                     "Abra pelo bot do Telegram para invocar."

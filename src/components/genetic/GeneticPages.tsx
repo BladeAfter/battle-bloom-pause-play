@@ -1,3 +1,4 @@
+import {Originals} from "./Originals";
 import { Ascension } from "./Ascension";
 import {rarities,skill} from "../../../.lovable/imports/mutant-garden/genetics.ts";
 import { useState } from "react";
@@ -86,6 +87,7 @@ export function CollectionPage() {
   return (
     <GeneticShell state={state} active="Coleção">
       <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{new Set(state.plants.map(p=>p.species)).size}/24 espécies · {state.plants.length} exemplares. Selecione seis titulares. Abra uma planta para comparar, bloquear ou ascender.</p></section>
+      <Originals user={state.profile.userId} deck={state.profile.selectedDeck}/>
       <div className="collection-toolbar"><span>Equipe: <b>{deck.length}/6</b></span><button className="primary-action" disabled={deck.length !== 6 || mutation.isPending} onClick={() => mutation.mutate({ data: { deck } })}>Salvar equipe</button></div>
       <MutationMessage error={mutation.error ?? implantMutation.error} />
       {inspectedPlant && <SpeciesInspector species={inspectedPlant.species} rarity={inspectedPlant.rarity} stage={inspectedPlant.geneticStage} onClose={() => setInspected(null)} />}

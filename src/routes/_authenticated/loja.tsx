@@ -1,3 +1,4 @@
+import {Wallet} from "@/components/genetic/Wallet";
 import { createFileRoute } from "@tanstack/react-router";
 import { geneticStateQuery } from "@/lib/genetic-query";
 import { ShopPage } from "@/components/genetic/MorePages";
@@ -32,12 +33,15 @@ import { Sanctuary } from "../../../.lovable/imports/mutant-garden/sanctuary";
 
 function SanctuaryPage() {
   const [resources, set] = useState(false);
+  const [walletOpen,toggle]=useState(()=>window.location.hash==="#carteira");
   const navigate = useNavigate();
   const client = useQueryClient();
   const call = useServerFn(genesisFn);
+  if(walletOpen)return <Wallet close={()=>toggle(false)}/>;
   if (resources) return <ShopPage />;
   return (
     <Sanctuary
+      walletPage={()=>toggle(true)}
       exit={() => navigate({ to: "/" })}
       collection={() => navigate({ to: "/colecao" })}
       extras={() => set(true)}

@@ -73,14 +73,23 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { loadBattleRules, replayVictory } = await import("./genetic.server");
     const battle = await loadBattleRules(context.supabase, context.userId, data.deck);
+    if(data.mutantId){
+      const {mutantCommand}=await import("./genetic.server");
+      const active=(await mutantCommand(context.userId,{action:"list",id:data.mutantId,slot:-1})).items.find(m=>m.slot>=0&&m.id===data.mutantId);
+      if(!active)throw Error("Formação alterada");
+      battle.genetics.mutant=active;
+    }
     if (data.stage > battle.highestStage) throw new Error("Esta fase ainda está bloqueada");
-    replayVictory(data, battle.genetics, battle.rules, battle.baseLevel);
+    const replay=replayVictory(data, battle.genetics, battle.rules, battle.baseLevel);
+    const {recordStats}=await import("./genetic.server");
+    if(data.loss){await recordStats(context.userId,data.matchId,replay.kills,false);return {duplicate:false,reward:0}}
     const { data: result, error } = await context.supabase.rpc("record_verified_victory", {
       p_match_id: data.matchId,
       p_stage: data.stage,
       p_action_count: data.actions.length,
     });
     if (error) throw new Error(error.message);
+    await recordStats(context.userId,data.matchId,replay.kills,true);
     return result;
   });
 
@@ -150,4 +159,19 @@ export const genesisFn=createServerFn({method:"POST"})
  const result=await rpc("genesis",{p_action:data.action,p_request:data.request,p_count:data.count,p_slot:data.slot});
  if(result.error)throw Error(result.error.code==="PGRST202"?"O Santuário aguarda ativação no servidor.":result.error.message);
  return z.object({balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
+})
+
+export const mutantFn=createServerFn({method:"POST"})
+.inputValidator(z.object({action:z.enum(["list","create","equip"]),id:z.string().uuid(),slot:z.number().int().min(-1).max(5),genes:z.object({name:z.string().trim().min(1).max(20),parts:z.array(z.number().int().min(0).max(7)).length(10),primary:z.string().length(7),secondary:z.string().length(7)}).optional()}))
+.middleware([requireSupabaseAuth])
+.handler(async({context,data})=>(await import("./genetic.server")).mutantCommand(context.userId,data))
+
+export const identityFn=createServerFn({method:"POST"})
+.inputValidator(z.object({name:z.string().trim().min(2).max(24),avatar:z.string().max(50)}).nullable())
+.middleware([requireSupabaseAuth])
+.handler(async({context,data})=>{
+ const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (name:string,args:Record<string,unknown>)=>Promise<{data:unknown,error:unknown}>
+ const reply=await rpc("garden_identity",{n:data?.name??null,a:data?.avatar??null})
+ if(reply.error)throw Error("Perfil indisponível")
+ return z.object({tag:z.string(),avatar:z.string(),joined:z.string(),wins:z.number(),losses:z.number(),kills:z.number(),summons:z.number(),milestones:z.number()}).parse(reply.data)
 })

@@ -7,11 +7,13 @@ export function Reaction({
   a,
   b,
   upgrade,
+  element,
 }: {
   start: number;
   a: string;
   b: string;
   upgrade: boolean;
+  element?: number;
 }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
   React.useEffect(() => {
@@ -75,6 +77,44 @@ export function Reaction({
       if (typeof c.roundRect === "function") c.roundRect(81, 61, 238, 246, 32);
       else c.rect(81, 61, 238, 246);
       c.clip();
+      if (element !== undefined) {
+        const pigment = ["#ff641a", "#6eeaff", "#ffe657", "#b7ff54", "#b886ff", "#ffeeb9"][
+          element
+        ]!;
+        const depth = clamp((t - 0.08) * 3.5) * clamp((1 - t) * 5);
+        const line = 310 - depth * 238;
+        c.save();
+        const fluid = c.createLinearGradient(0, line, 0, line + 215);
+        fluid.addColorStop(0, pigment);
+        fluid.addColorStop(0.09, pigment + "40");
+        fluid.addColorStop(1, b + "80");
+        c.fillStyle = fluid;
+        c.beginPath();
+        c.moveTo(78, 315);
+        for (let x = 78; x <= 322; x += 4)
+          c.lineTo(x, line + 3 * Math.sin(x * 0.065 + 36 * t) + 2 * Math.cos(x * 0.09 - 52 * t));
+        c.lineTo(322, 315);
+        c.globalAlpha = 0.53;
+        c.fill();
+        for (const side of [-1, 1]) {
+          const u = clamp(t * 8) * clamp((1 - t) * 8);
+          glow(2, 200 + side * 112, 65 + 236 * u, 22, 0.95);
+          if (t > 0.52 && t < 0.84) {
+            c.beginPath();
+            c.moveTo(200 + side * 117, 88);
+            for (let n = 1; n <= 15; n++)
+              c.lineTo(
+                200 + side * (117 - 7 * n) + Math.sin(n * 47 + Math.floor(t * 98)) * 10,
+                88 + n * 6,
+              );
+            c.strokeStyle = pigment;
+            c.globalAlpha = 0.94;
+            c.lineWidth = 1.7;
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
       // Interleaved helices with depth attenuation and molecular bonds.
       for (let n = 0; n < 82 && mix > 0; n++) {
         const u = n / 81,
@@ -151,6 +191,6 @@ export function Reaction({
     }
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [start, a, b, upgrade]);
+  }, [start, a, b, upgrade, element]);
   return <canvas ref={ref} aria-hidden="true" className="reaction" />;
 }

@@ -1,3 +1,4 @@
+import {analyze,describe} from "./mutant.ts";
 import {burst,damagePlant,fields,impact,pulse,roll,type Field} from "./ascension.ts";
 import { applyStatus, advanceStatus, HZ, type StatusEffects } from "./status-effects.ts";
 import { getStageConfig, type StageRules } from "./stages.ts";
@@ -112,6 +113,7 @@ export function enemyKind(n: number, total: number, stage = 0) {
                   ? 1
                   : 0;
 }
+export function combatSeed(g:Game,i:number){return i===24?g.custom!:seeds[i]!}
 export function start(
   deck = base,
   stage = 0,
@@ -120,11 +122,18 @@ export function start(
   baseLevel = 1,
 ) {
   const baseState = baseStats(baseLevel);
+  const m=genetics.mutant, team=[...deck], growth=[...genetics.growth], rarity=[...genetics.rarity]
+  const mutation=m?analyze(m,m.xp,m.rank):null
+  let custom:typeof seeds[number]|null=null
+  if(m&&mutation){
+    team[m.slot]=24;rarity[24]=m.rank;growth[24]=mutation.level-1
+    custom=["Mutant",m.name,mutation.energy,6,mutation.hp,mutation.range,mutation.interval,mutation.damage,describe(m)]
+  }
   return {
-    deck: [...deck],
+    deck:team,custom,mutation,mutant:m,
     stage,
     config: getStageConfig(stage, rules),
-    genetics: { forms: [...(genetics.forms??[])], growth: [...genetics.growth], rarity: [...genetics.rarity], implant: [...genetics.implant] },
+    genetics: { forms: [...(genetics.forms??[])], growth,rarity, implant: [...genetics.implant] },
     t: 0,
     step: 0,
     randomState: (stage + 1) >>> 0,
@@ -132,7 +141,7 @@ export function start(
     bursts: [] as {kind:number|"gold"|"arcane"|"electric"|"meteor"|"earth"|"fire"|"storm"|"ice"; x:number; y:number; at:number; dx:number; dy:number}[],
     power: 220,
     base: { ...baseState, hp: baseState.maxHp, hit: 0, impacts: [-10,-10,-10,-10,-10], pulse: 0, defenseAt: 1, collapsedAt: 0 },
-    cd: seeds.map(() => 0),
+    cd: Array<number>(m?25:24).fill(0),
     pulse: 0,
     pulseRow: -1,
     kills: 0,
@@ -141,7 +150,7 @@ export function start(
     bossIntro: 0,
     bossDefeated: "",
     bossCast: null as null | { row: number; until: number; skill: string },
-    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; shots?: number; regenAt?:number|undefined; barrier?:number; radiance?:number; vigor?:number; pulseAt?:number; ultimateAt?:number; tox: number }[],
+    p: [] as { x: number; y: number; i: number; h: number; m: number; a: number; armor?:number; shots?: number; regenAt?:number|undefined; barrier?:number; radiance?:number; vigor?:number; pulseAt?:number; ultimateAt?:number; tox: number }[],
     e: [] as {
       x: number;
       y: number;
@@ -189,20 +198,22 @@ export function act(g: Game, i: number, x: number, y: number) {
     return;
   }
   if (i === -2 && p) {
-    g.power += Math.floor(seeds[p.i]![2] / 4);
+    g.power += Math.floor(combatSeed(g,p.i)[2] / 4);
     g.p.splice(g.p.indexOf(p), 1);
     return;
   }
   if (p || !g.deck.includes(i) || (g.cd[i] ?? Infinity) > g.t) return;
-  const s = seeds[i]!;
+  const s = combatSeed(g,i);
   if (g.power < s[2]) return;
   const stats = plantStats(g.genetics, i, s[4], s[6]);
+  if(i===24)stats.hp=s[4];
   g.power -= s[2];
   g.cd[i] = g.t + s[3] * Math.max(0.8, 1 - (g.genetics.growth[i] ?? 0) * 0.04);
   g.p.push({
     x,
     y,
     i,
+    armor:i===24?g.mutation!.armor:0,
     h: stats.hp,
     m: stats.hp,
     a: g.t + (s[5] ? 0.3 : stats.interval),
@@ -306,11 +317,11 @@ export function tick(g: Game) {
     g.bossCast = null;
   }
   for (const p of g.p) {
-    const s = seeds[p.i]!;
+    const s = combatSeed(g,p.i);
     const stats = plantStats(g.genetics, p.i, s[4], s[6]);
     if (p.tox > t) damagePlant(p,.3);
     if (p.h <= 0) continue;
-    pulse(g,p,stats,wound);
+    if(p.i===24)stats.interval=s[6];else pulse(g,p,stats,wound);
     if (p.i === 3 && g.step >= (p.regenAt ?? Infinity)) {
       if(p.h<p.m)burst(g,14,p);
       p.h = Math.min(p.m, p.h + (stats.rank?20:10));
@@ -334,13 +345,28 @@ export function tick(g: Game) {
   }
   g.b = g.b.filter((b) => {
     const i = b.i;
-    const stats = plantStats(g.genetics, i, seeds[i]![4], seeds[i]![6]);
+    const stats = plantStats(g.genetics, i, combatSeed(g,i)[4], combatSeed(g,i)[6]);
     if(b.boosted)stats.damage*=1.25;
     b.x += 0.24;
     let a: Enemy | undefined;
     for (const e of g.e)
       if (e.h > 0 && e.y === b.y && e.x >= b.x - 0.32 && e.x <= b.x + 0.18 && (!a || e.x < a.x)) a = e;
     if (!a) return b.x < 9.4;
+    if(i===24){
+      const m=g.mutation!
+      const victims=m.attack===1?chain(g,a,0).slice(0,3):m.attack===2?[a,...g.e.filter(e=>e!==a&&e.h>0&&Math.hypot(e.x-a!.x,e.y-a!.y)<1.45).slice(0,4)]:[a]
+      for(const [n,e] of victims.entries()){
+        const scale=n?(m.attack===1?m.chain**n:.5):1
+        wound(e,m.damage*scale*(b.boosted?1.25:1))
+        if(m.effect===0)applyStatus(e.effects,g.step,"burn",3,m.dot*scale)
+        if(m.effect===1)applyStatus(e.effects,g.step,"slow",3,m.slow)
+        if(m.effect===2)e.tox=t+1.6*m.potency
+        if(m.effect===3)e.root=Math.max(e.root,t+.55*m.potency)
+        e.hit=t+.14
+        burst(g,n&&m.attack===1?"electric":m.attack===2?"arcane":[0,1,2,4,8,5][m.element]!,victims[Math.max(0,n-1)]!,e)
+      }
+      return false
+    }
     const targets = i === 2 ? chain(g, a,stats.rank) : [a];
     if ([4, 7, 19, 20, 21, 9, 11, 13].includes(i)) {
       for (const other of g.e) {

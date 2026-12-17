@@ -1,3 +1,8 @@
+import {Profile,progress,type Player,type Identity,type Edit,type PortraitItem} from "./player.tsx"
+import {combatSeed} from "./game.ts"
+import {Organism} from "./organism.tsx"
+import {drawRank,analyze,validate,type Creation,type Library} from "./mutant.ts"
+import type {Command} from "./editor.tsx"
 import { flowerArt } from "./botanical.ts";
 import { Sanctuary } from "./sanctuary.tsx";
 import {Bench,specimen} from "./bench.tsx";
@@ -26,11 +31,13 @@ const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
   profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
-  plants: { hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
+  plants: { id:string;hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
+let library:Library|undefined;
 let amber:number|null=null;
-type CloudBridge = { amber:()=>Promise<number>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+let identity:Identity|undefined;
+type CloudBridge = { previewWallet:()=>void; telegram?:{first_name:string;last_name?:string;username?:string;photo_url?:string};identity:(data:Edit|null)=>Promise<Identity>; mutants:(data:Command)=>Promise<Library>; amber:()=>Promise<number>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
 type Archive={findings:Finding[];pending:number};
 let records:Archive={findings:[],pending:-1},busy=false;
 function archive(){return account?records:saved}
@@ -53,12 +60,14 @@ function battleGenetics(): GeneticSnapshot {
     snapshot.rarity[f.kind]=f.rank;
     (snapshot.forms??=[])[f.kind]=form(f)
   }
+  const active=getLibrary().items.find(m=>m.slot>=0)
+  if(active)snapshot.mutant=active
   return snapshot;
 }
 const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty, account?.profile.baseLevel ?? 1);
 let syncing=false;
 async function syncCloud() {
-  if(syncing||mode==="play"||mode==="pause")return;
+  if(syncing||mode==="play"&&!g.end||mode==="pause")return;
   syncing=true;
   try {
     const current = (await cloud()?.getState()) ?? null;
@@ -67,12 +76,14 @@ async function syncCloud() {
     if (account) {
       void cloud()!.amber().then(value=>amber=value).catch(()=>amber=null);
       records=await cloud()!.experiment("list",0,0,0).catch(()=>records);
+      library=await cloud()!.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined)
+      identity=await cloud()!.identity(null).catch(()=>undefined);
       saved.nick = account.profile.nickname;
       saved.level = account.profile.highestStage;
       saved.deck = [...account.profile.selectedDeck];
       saved.dna = account.profile.dnaSamples;
       stage = Math.min(stage, saved.level);
-      g = newBattle();
+      if(mode!=="play")g = newBattle();
     }
   } catch {
     if(account){note("Não foi possível atualizar a conta");return}
@@ -82,8 +93,9 @@ async function syncCloud() {
 window.addEventListener("mutant-cloud-ready", syncCloud);
 if (cloud()) queueMicrotask(syncCloud);
 let saved = {
+  mutants:[] as Creation[],publicId:crypto.randomUUID(),joined:Date.now(),losses:0,kills:0,avatar:"",
   level: 0,
-  nick: "Guardião",
+  nick: "",
   wins: 0,
   stage: -1,
   friends: [] as { name: string; ids: number[] }[],
@@ -97,6 +109,49 @@ let saved = {
 try {
   Object.assign(saved, JSON.parse(localStorage.mg1 || "{}"));
 } catch {}
+try{if(!JSON.parse(localStorage.getItem("mg1")||"{}").publicId)persist()}catch{}
+function player():Player{
+ const tg=cloud()?.telegram
+ const items=getLibrary().items
+ const gallery:PortraitItem[]=account?account.plants.map(p=>({key:"p:"+p.id,name:seeds[p.species]![1],species:p.species,rank:p.rarity,form:p.hybridForm??null})):samples().map(i=>{
+ const f=saved.findings.find(a=>a.kind===i)
+ return {key:"p:"+i,name:seeds[i]![1],species:i,rank:f?.rank??0,form:f?form(f):-1}
+ })
+ for(const m of items)gallery.push({key:"m:"+m.id,name:m.name,rank:m.rank,genes:m})
+ const pic=tg?.photo_url
+ if(pic?.startsWith("https://"))gallery.unshift({key:"telegram",name:"Telegram",photo:pic,rank:0})
+ const data:Identity=account?identity??{tag:"",avatar:"",joined:"",kills:0,wins:0,losses:0,summons:0,milestones:0}:{tag:"MG-"+saved.publicId.replaceAll("-","").toUpperCase(),avatar:saved.avatar,joined:new Date(saved.joined).toISOString(),kills:saved.kills,wins:saved.wins,losses:saved.losses,summons:0,milestones:Number(saved.level>=1)+Number(saved.level>=10)}
+ const found=archive().findings.length
+ return {identity:data,gallery,active:gallery.find(a=>a.key===data.avatar)??gallery[0]!,stage:saved.level,name:(saved.nick!=="Guardião"&&saved.nick)||[tg?.first_name,tg?.last_name].filter(Boolean).join(" ")||tg?.username||"",found,created:items.length,progress:progress(data,saved.level,found,items.length)}
+}
+async function savePlayer(edit:Edit){
+ if(!player().gallery.some(a=>a.key===edit.avatar))throw Error()
+ if(account)identity=await cloud()!.identity(edit)
+ saved.nick=edit.name;saved.avatar=edit.avatar;persist()
+}
+function getLibrary():Library{
+ return {items:account?library?.items??[]:saved.mutants,dna:saved.dna,unlocks:account?library?.unlocks??[true]:[true,saved.mutants.some(m=>m.xp>=3),saved.findings.length>0,saved.level>=10,saved.findings.some(f=>f.rank>=5)]}
+}
+async function submit(cmd:Command){
+ if(account){
+ const next=await cloud()!.mutants(cmd);library=next;saved.dna=next.dna;return next
+ }
+ const commit=()=>{
+ const lib=getLibrary()
+ const disk=JSON.parse(localStorage.mg1||"{}")
+ if(disk.dna!==saved.dna||JSON.stringify(disk.mutants??[])!==JSON.stringify(saved.mutants))throw Error("Reabra o jogo para atualizar a coleção")
+ if(cmd.action==="create"&&cmd.genes&&!lib.items.some(m=>m.id===cmd.id)){
+ validate(cmd.genes,lib.unlocks)
+ const cost=analyze(cmd.genes).cost
+ if(lib.dna<cost)throw Error("DNA insuficiente")
+ lib.dna-=cost
+ lib.items=[{...cmd.genes,id:cmd.id,owner:saved.publicId,xp:0,at:Date.now(),slot:-1,rank:drawRank(cmd.genes)},...lib.items]
+ }else if(cmd.action==="equip")lib.items=lib.items.map(m=>({...m,slot:m.id===cmd.id?cmd.slot:-1}))
+ const next={...saved,dna:lib.dna,mutants:lib.items}
+ localStorage.mg1=JSON.stringify(next);saved=next;return lib
+ }
+ return navigator.locks?await navigator.locks.request("mg1-lab",commit):commit()
+}
 function samples(){
  return account?account.plants.filter(p=>p.representative!==false).map(p=>p.species):[...seeds.keys()].filter(i=>i<20||saved.hybrids.includes(i))
 }
@@ -190,7 +245,7 @@ function home() {
   g = newBattle();
   speed = 1;
   defeatUntil = 0;
-  sel = saved.deck[0];
+  sel = g.deck[0];
 }
 function play() {
   home();
@@ -240,7 +295,7 @@ function place(e: { clientX: number; clientY: number }) {
   if (y < 0 || y > 4 || x < 0 || x > 8) return;
   if (sel >= 0 && g.p.some((p) => p.x === x && p.y === y))
     return note("Posição ocupada");
-  if (sel >= 0 && g.power < seeds[sel][2]) return note("Energia insuficiente");
+  if (sel >= 0 && g.power < combatSeed(g,sel)[2]) return note("Energia insuficiente");
   if ((sel === -1 ? g.pulse : g.cd[sel]) > g.t)
     return note("Aguarde a recarga");
   if (ws) ws.send(JSON.stringify([sel, x, y]));
@@ -266,6 +321,7 @@ function dragSeed(e: React.PointerEvent<HTMLButtonElement>, i: number) {
   el.onpointercancel = () => view.highlight(-100, -100);
 }
 function Portrait({ i }: { i: number }) {
+  if(i===24&&g.mutant)return <span className="portrait"><Organism genes={g.mutant}/></span>
   if(i>=22)return <span className="portrait" style={flowerArt(i)}/>;
   const f=archive().findings.find(f=>f.kind===i);if(f&&(!account||account.plants.some(p=>p.species===i&&p.representative!==false&&p.hybridForm===form(f))))return specimen(f);
   return i >= 0 ? (
@@ -292,8 +348,9 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
-  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", formation: "/colecao", green: "/cultivo", missions: "/missoes", profile: "/perfil", base: "/base" };
+  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", missions: "/missoes", base: "/base" };
   if(syncing&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
+  if(v==="wallet"&&!account){if(cloud())return cloud()!.previewWallet();v="store"}
   if (paths[v] && account && cloud()) {
     cloud()!.go(paths[v]!);
     return;
@@ -308,13 +365,12 @@ const profileCode = () =>
     .join("")
     .toUpperCase();
 function Panels({ income }: { income: number }) {
-  const [nick, setNick] = React.useState(saved.nick),
-    [pal, setPal] = React.useState(""),
+  const [pal, setPal] = React.useState(""),
     [code, setCode] = React.useState(""),
     [room, setRoom] = React.useState("");
   const [guide,setGuide]=React.useState(false);
   const [catalog,setCatalog]=React.useState(false);
-  if(mode==="store"&&!catalog)return <Sanctuary exit={home} extras={()=>setCatalog(true)}/>;
+  if(mode==="store"&&!catalog)return <Sanctuary walletPage={cloud()?.previewWallet} exit={home} extras={()=>setCatalog(true)}/>;
   function add() {
     const parts = code.trim().toUpperCase().replace(/^MG-/, "");
     const ids = Array.from(parts, (j) => parseInt(j, 36));
@@ -340,31 +396,7 @@ function Panels({ income }: { income: number }) {
           ×
         </button>
         {mode === "profile" ? (
-          <>
-            <small>MEU PERFIL</small>
-            <h2>{saved.nick}</h2>
-            <input
-              aria-label="Apelido"
-              value={nick}
-              onChange={(e) => setNick(e.target.value)}
-              maxLength={16}
-            />
-            <button
-              disabled={!nick.trim()}
-              onClick={() => {
-                saved.nick = nick.trim();
-                persist();
-                home();
-              }}
-            >
-              Salvar
-            </button>
-            <p>{saved.wins} vitórias solo desde a versão 0.3</p>
-            <p>
-              {20 + saved.hybrids.length} espécies • {saved.dna} DNA
-            </p>
-            <button onClick={() => go("friends")}>Compartilhar equipe</button>
-          </>
+          <Profile player={player()} save={savePlayer} share={()=>go("friends")} legacy={account?()=>cloud()!.go("/perfil"):undefined}/>
         ) : mode === "campaign" ? (
           <>
             <Campaign level={saved.level} stage={stage} onChoose={(i) => { stage=i; saved.stage=i; persist(); home(); }}/>
@@ -535,9 +567,7 @@ function UI() {
         "store", "missions", "events", "invites",
       ].includes(mode) && (
         <Lobby
-          level={saved.level}
-          wins={saved.wins}
-          name={saved.nick}
+          player={player()}
           income={income}
           dna={saved.dna}
           stage={stage}
@@ -550,7 +580,7 @@ function UI() {
           crystals={account?.profile.mutationCrystals ?? 0}
         />
       )}
-      {mode==="lab"?<Bench dna={saved.dna} ranks={battleGenetics().rarity} owned={samples()} findings={archive().findings} pending={archive().findings.find(f=>f.kind===archive().pending)} busy={busy} start={research} close={home} team={()=>go("formation")} collection={async i=>{
+      {mode==="lab"?<Bench editor={{library:getLibrary(),submit,deck:saved.deck}} dna={saved.dna} ranks={battleGenetics().rarity} owned={samples()} findings={archive().findings} pending={archive().findings.find(f=>f.kind===archive().pending)} busy={busy} start={research} close={home} team={()=>go("formation")} collection={async i=>{
  if(busy)return
  if(account){busy=true;try{records=await cloud()!.experiment("ack",i,0,0)}catch{note("Não foi possível atualizar a coleção");return}finally{busy=false}}
  formation(i)
@@ -604,14 +634,14 @@ function UI() {
           <footer ref={view.observeBattle} className="hand">
             <div className="tip">
               {sel>=0&&<b style={{color:rarities[g.genetics.rarity[sel]??0]!.color}}>{rarities[g.genetics.rarity[sel]??0]!.name} · Nv. {(g.genetics.growth[sel]??0)+1}</b>}
-              {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":seeds[sel]![8]}
+              {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":combatSeed(g,sel)[8]}
             </div>
             <div className="row">
               {[...g.deck,-1,-2].map(i=>{
                 const cd=Math.ceil((i===-1?g.pulse:i===-2?0:g.cd[i]??0)-g.t);
                 const rank=rarities[g.genetics.rarity[i]??0]!;
-                const label=i===-1?"Pulso":i===-2?"Retirar":seeds[i]![1];
-                const cost=i<0?0:seeds[i]![2];
+                const label=i===-1?"Pulso":i===-2?"Retirar":combatSeed(g,i)[1];
+                const cost=i<0?0:combatSeed(g,i)[2];
                 return <button key={i} aria-pressed={sel===i} aria-label={label+(i>=0?", "+rank.name+", "+cost+" de energia":"")+(cd>0?", recarga "+cd+" segundos":"")}
                   style={{"--tier":rank.color} as React.CSSProperties}
                   className={"seed "+(i===-1?"pulse-tool":i===-2?"remove-tool":"flower")+(sel===i?" chosen":"")+(cd>0?" cooling":g.power<cost?" expensive":"")}
@@ -762,6 +792,7 @@ function UI() {
           </article>
         </section>
       )}
+      {celebrateUntil>performance.now()&&<div className="level-up">Nível {previousLevel} alcançado!{Array.from({length:16},(_,i)=><i key={i} style={{rotate:i*22.5+"deg"}}/>)}</div>}
       {until > performance.now() && <aside>{msg}</aside>}
     </>
   );
@@ -774,6 +805,7 @@ document.onvisibilitychange = () => {
   last = 0;
   if (document.hidden && !ws && mode === "play" && !g.end) mode = "pause";
 };
+let previousLevel=0,celebrateUntil=0,previousOwner=""
 function frame(t: number) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
@@ -787,12 +819,16 @@ function frame(t: number) {
       else if (b < g.b.length) tone(770);
       acc -= 50;
     }
-    if (g.end && g.base.hp <= 0 && !defeatUntil) defeatUntil = performance.now() + 1400;
+    if(g.end&&!account){saved.kills+=g.kills;if(g.base.hp<=0)saved.losses++;persist()}
+    if (g.end && g.base.hp <= 0 && !defeatUntil){
+      defeatUntil=performance.now()+1400
+      if(account)void cloud()!.recordVictory({matchId,loss:true,mutantId:g.mutant?.id,stage:g.stage,deck:saved.deck,actions:recordedActions}).then(syncCloud).catch(()=>note("Estatísticas não sincronizadas"))
+    }
     if (g.end && g.base.hp > 0) {
       saved.stage = -1;
       if (account && cloud() && !victoryState) {
         victoryState = "Verificando vitória no servidor…";
-        void cloud()!.recordVictory({ matchId, stage: g.stage, deck: g.deck, actions: recordedActions }).then(async (result) => {
+        void cloud()!.recordVictory({ matchId,mutantId:g.mutant?.id, stage: g.stage, deck: saved.deck, actions: recordedActions }).then(async (result) => {
           victoryState = result.duplicate ? "Vitória já registrada." : `Vitória confirmada: +${result.reward} Biomoedas, +${result.bioenergy} Bioenergia e +1 Semente.`;
           await syncCloud();
         }).catch((error: Error) => {
@@ -801,6 +837,7 @@ function frame(t: number) {
       } else if (!account) {
         saved.dna += 2;
         saved.wins++;
+        for(const m of saved.mutants)if(m.slot>=0)m.xp++;
         saved.level = Math.max(stage + 1, saved.level);
         persist();
       }
@@ -812,6 +849,12 @@ function frame(t: number) {
     render = t;
   }
   if (t - ui > 65) {
+    if(!syncing&&(mode==="home"||mode==="lab"||g.end)){
+     const profile=player(),n=profile.progress.level
+     if(profile.identity.tag!==previousOwner){previousOwner=profile.identity.tag;previousLevel=0}
+     if(previousLevel&&n>previousLevel)celebrateUntil=t+2600
+     previousLevel=n
+    }
     root.render(<UI />);
     ui = t;
   }

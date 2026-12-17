@@ -2703,3 +2703,64 @@ html:not(.missing-icons) .game-art[data-art="2"]{clip-path:inset(0 0 0 10%)}
 .haven-bar .resource-pill :is(i,svg){width:clamp(20px,3.9dvh,34px);height:clamp(20px,3.9dvh,34px);color:#b7ff70;filter:drop-shadow(0 0 3px var(--edge));transform:rotate(28deg)}
 .haven-bar .amber-pill i{background:url(./bloom/genesis.webp) 0 0/300% 200%;transform:none}
 @media(max-width:520px){.haven-bar:has(.amber-pill) button[aria-label="Biomoedas e cristais"]{position:absolute;right:0;top:105%;font-size:11px;min-height:26px}}
+canvas.organism{position:static;display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}
+.lab-modes,.gene-tabs,.gene-input,.gene-strip{display:flex;gap:5px;min-width:0}
+.lab-modes{grid-column:1/-1;padding:4px 0;flex:none}
+.workshop .lab-modes button,.gene-tabs button{flex:1;font-size:clamp(12px,1.8dvh,16px);padding:5px;min-height:36px}
+.workshop :is(.lab-modes,.gene-strip) button[aria-pressed=true]{border-color:#ffda72;background:linear-gradient(#65512e,#211e13);box-shadow:inset 0 -3px 6px #ffc04d4d;color:#ffecad}
+.workshop .bench.editing{width:min(100%,1120px);display:flex;flex-direction:column;justify-content:start}
+.gene-studio{display:grid;flex:1;min-height:0;grid-template-rows:minmax(110px,1fr) minmax(245px,51%);gap:4px}
+.gene-studio .machine{margin:0}
+.gene-studio .embryo{width:90%}
+.gene-studio .genome{display:flex;flex-direction:column;min-height:0;gap:6px;font-size:13px;overflow:auto;padding:10px}
+.gene-scroll{flex:1;min-height:90px;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:9px}
+.gene-scroll>*{flex:none}
+.gene-strip{overflow:auto;touch-action:pan-x pan-y;padding-bottom:4px}
+.gene-strip button{flex:none;display:grid;place-items:center;font-size:12px;min-width:88px;padding:6px}
+.gene-strip i{background:url(./bloom/genes.webp) 0 0/600% 600%;width:50px;height:50px;mask-image:radial-gradient(ellipse,#000 55%,transparent 74%)}
+.gene-strip small{font-size:10px;letter-spacing:0;color:#ffdd85}
+.genome button canvas.organism{width:68px;margin:auto}
+.gene-input input{border:1px solid #548889;background:#02181d;color:#fff;border-radius:11px;width:44px;min-width:0;height:38px;padding:4px}
+.gene-input input:first-child{flex:1;padding-inline:10px}
+.gene-values{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;color:#aefcef}
+.gene-values span{padding:4px;background:#051d24;border-radius:5px}
+.genome details{color:#ffe19e;line-height:1.55}
+.hand .seed .seed-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-aspect-ratio:73/100){.bench{grid-template-rows:auto auto minmax(0,1fr) auto}.gene-studio{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)}.gene-studio .console{height:100%}}
+@media(min-aspect-ratio:6/5){.bench{grid-template-rows:auto auto minmax(0,1fr)}.workshop .bench:not(.editing){width:min(100%,1050px)}}
+.haven .haven-bar .garden-badge{flex:0 1 172px;min-width:0;height:clamp(38px,6.4dvh,55px);padding:2px 9px 2px 2px;justify-content:flex-start;border-radius:30px 14px 14px 30px;border:1px solid transparent;background:linear-gradient(#195149,#052329 60%,#0a332d) padding-box,linear-gradient(130deg,#976335,#fff5ab,#c18740,#ffef91) border-box;box-shadow:inset 0 2px 4px #82eed333,0 3px 6px #001a1d99;gap:6px;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+.garden-badge:active{filter:brightness(1.35)}
+.garden-badge:focus-visible{outline:2px solid #ffeb94}
+.garden-face{height:100%;aspect-ratio:1;display:inline-grid;place-items:center;position:relative;flex:none;border:1px solid;border-radius:50%;background:radial-gradient(#449981,#051920);box-shadow:0 0 0 2px #eeb859,0 0 8px #ffcf6980}
+.garden-face>i,.garden-face img{width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
+.garden-face:after{content:"";position:absolute;inset:-14%;background:url(./bloom/genesis.webp) 100% 0/300% 200%;pointer-events:none}
+.garden-badge span{flex:1;min-width:0}
+.haven-bar .garden-badge small{display:flex;align-items:center;gap:5px;color:#ffe6a2;font-size:10px;margin-top:3px}
+.garden-badge progress,.player-sheet progress{position:static;width:100%;min-width:0;height:7px;border:none;background:#04181a;border-radius:5px;overflow:hidden;accent-color:#91f33b;flex:1}
+:is(.garden-badge,.player-sheet) progress::-webkit-progress-bar{background:#02161a}
+:is(.garden-badge,.player-sheet) progress::-webkit-progress-value{background:linear-gradient(#cbff78,#41bc31);box-shadow:0 0 6px #97ff3a}
+.player-sheet>.garden-face{height:86px;margin-top:12px}
+.player-sheet progress{display:block;margin:10px auto;width:75%;height:10px}
+.player-sheet>small{letter-spacing:0;font-size:10px;display:block;overflow-wrap:anywhere}
+.avatar-grid,.player-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.player-sheet .avatar-grid button,.player-stats>div{margin:0;font-size:11px;padding:9px 3px;background:#092928;border:1px solid #528175;border-radius:14px;overflow-wrap:anywhere}
+.avatar-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px gold}
+.avatar-grid .garden-face{height:50px;display:grid;margin:4px auto 9px;width:50px}
+.player-stats b{display:block;font-size:17px;color:#ffda87}
+.level-up{position:fixed;z-index:160;left:50%;top:25%;transform:translateX(-50%);background:#082d27ed;border:1px solid #ffda69;box-shadow:0 0 30px #ffc52c99;border-radius:25px;padding:14px;pointer-events:none;color:#ffdf76}
+.level-up i{position:absolute;left:50%;top:50%;width:13px;height:13px;background:url(./bloom/genesis.webp) 0 0/300% 200%;animation:award 1.3s ease-out 2}
+@keyframes award{to{transform:translateX(120px) rotate(180deg);opacity:0}}
+.workshop .genome .gene-strip button{border-radius:12px;padding:5px 8px}
+.workshop .genome .gene-categories button{min-height:32px;min-width:auto;display:block;white-space:nowrap}
+.workshop .genome .gene-choices button{gap:2px}
+.workshop .genome .gene-choices button:disabled{opacity:.67}
+.workshop .genome .gene-choices button:disabled i{filter:grayscale(.7)}
+.gene-scroll,.gene-strip{scrollbar-width:thin;scrollbar-color:#59898a #07171c}
+.gene-scroll{overscroll-behavior:contain;touch-action:pan-x pan-y}
+.gene-studio .genome{background:linear-gradient(150deg,#163237,#041219 60%,#0a262c);border-color:#407277}
+.gene-studio .genome .ignite{min-height:40px}
+.gene-studio .genome .gene-tabs button{min-height:32px}
+.gene-studio .genome h2{margin:.3em}
+@media(max-aspect-ratio:73/100){.gene-studio{grid-template-rows:minmax(100px,1fr) minmax(262px,54%)}.gene-studio .genome{padding:7px;gap:4px}}
+@media(min-aspect-ratio:6/5) and (min-width:880px){.gene-studio .gene-choices{display:grid;grid-template-columns:repeat(3,1fr)}.gene-studio .gene-choices button{min-width:0}}
+@media(max-width:360px){.haven-bar .garden-badge .garden-face{height:32px}.haven-bar .garden-badge small{font-size:9px}.haven .haven-bar .garden-badge{padding-right:5px}}

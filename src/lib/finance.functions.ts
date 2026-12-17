@@ -1,0 +1,98 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Statement } from "./finance";
+const positive = z.number().int().min(1).max(1000000000);
+export const financeFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      op: z.enum(["state", "configure", "mission"]),
+      id: z.string().uuid(),
+      offset: z.number().int().min(0).max(1000000),
+      policy: z
+        .object({
+          min: positive,
+          max: positive,
+          daily: z.number().int().min(0).max(1000000000),
+          fee: z.number().int().min(0).max(5000),
+          deposit: z.boolean(),
+          withdraw: z.boolean(),
+        })
+        .optional(),
+    }),
+  )
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context, data }) => {
+    if (process.env["MUTANT_FINANCE_ENV"] !== "isolated-testnet")
+      throw Error("Carteira de testes inativa");
+    if (!context.claims.app_metadata?.["telegram_id"]) throw Error("Abra pelo Telegram");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
+      name: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: Statement; error: unknown }>;
+    const reply = await rpc("test_finance", {
+      u: context.userId,
+      req: data.id,
+      op: data.op,
+      v: data.op === "configure" ? data.policy : { offset: data.offset },
+    });
+    if (reply.error) throw Error("Operação indisponível");
+    return reply.data;
+  });
+
+const order = z.object({
+  id: z.string().uuid(),
+  amount: positive,
+  fee: z.number().int().min(0).max(5000),
+});
+function enabled() {
+  if (process.env["MUTANT_FINANCE_ENV"] !== "isolated-testnet" || !process.env["MUTANT_TON_DOMAIN"])
+    throw Error("Testes inativos");
+}
+export const challengeFn = createServerFn({ method: "POST" })
+  .inputValidator(order)
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    enabled();
+    if (!context.claims.app_metadata?.["telegram_id"]) throw Error("Telegram necessário");
+    return (await import("./proof.server")).challenge(context.userId, data);
+  });
+export const reserveFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    order.extend({
+      account: z.object({
+        chain: z.literal("-3"),
+        publicKey: z.string().regex(/^[\da-f]{64}$/i),
+        address: z.string().regex(/^0:[\da-f]{64}$/),
+      }),
+      proof: z.object({
+        domain: z.object({ value: z.string().max(255), lengthBytes: positive }),
+        signature: z.string().length(88),
+        payload: z.string().length(64),
+        timestamp: z.number().int().positive(),
+      }),
+    }),
+  )
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    enabled();
+    if (
+      !context.claims.app_metadata?.["telegram_id"] ||
+      !(await import("./proof.server")).checkProof(context.userId, data, data.account, data.proof)
+    )
+      throw Error("Prova inválida");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
+      name: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: Statement; error: unknown }>;
+    const res = await rpc("test_finance", {
+      u: context.userId,
+      req: data.id,
+      op: "withdraw",
+      v: { address: data.account.address, amount: data.amount, fee: data.fee },
+    });
+    if (res.error) throw Error("Reserva recusada");
+    return res.data;
+  });

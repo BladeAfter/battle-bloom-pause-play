@@ -386,7 +386,7 @@ export function elementalVfx(scene: T.Scene) {
     }
     mix = 0;
     for (const b of game.b) {
-      const i = b.i,
+      const i = b.i===24?[0,1,2,4,8,5][game.mutation!.element]!:b.i,
         x = b.x - 4,
         y = (1.6 - b.y) * v + (muzzle[i] ?? 0.5) * u,
         z = b.y * 1.65 + 0.8;
