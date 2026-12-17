@@ -9,9 +9,9 @@ function parts(species: number, t: number, kick: number, growth: number, rank: n
 }
 
 describe("anatomia individual das espécies", () => {
-  it("produz uma assinatura de geometria diferente para cada uma das 22 espécies", () => {
+  it("produz uma assinatura de geometria diferente para cada uma das 24 espécies", () => {
     const signatures = seeds.map((_, species) => anatomySignature(species));
-    expect(new Set(signatures).size).toBe(22);
+    expect(new Set(signatures).size).toBe(24);
   });
 
   it("usa a estrutura corporal característica de cada espécie", () => {

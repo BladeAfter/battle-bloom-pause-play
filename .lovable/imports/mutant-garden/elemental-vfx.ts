@@ -1,7 +1,7 @@
 import { muzzle } from "./plant-anatomy.ts";
 // Species order matches seeds. The third atlas contains cells 32–47.
 const motif = [
-  0, 36, 20, 42, 32, 31, 33, 24, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+  0, 36, 20, 42, 32, 31, 33, 24, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 39, 43,
 ];
 const pigment = [
   "#ff8231",
@@ -26,6 +26,8 @@ const pigment = [
   "#ba78ff",
   "#aeeaff",
   "#ff69f4",
+  "#65ffad",
+  "#e58cff",
 ];
 import * as T from "three";
 import type { Game } from "./game.ts";
@@ -49,6 +51,9 @@ export function elementalVfx(scene: T.Scene) {
     transparent: true,
     depthWrite: false,
     uniforms: {
+      wall: { value: atlas("wall") },
+      comet: { value: atlas("comet") },
+      fragments: { value: atlas("genesis") },
       attack: { value: atlas("attacks") },
       flame: { value: atlas("combustion") },
       magic: { value: atlas("spells") },
@@ -66,14 +71,18 @@ export function elementalVfx(scene: T.Scene) {
    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
  }`,
     fragmentShader: `
- uniform sampler2D flame,magic,attack;
+ uniform sampler2D flame,magic,attack,wall,comet,fragments;
  varying vec2 cell,local,indexFade;
  varying vec3 tint;
  void main(){
    vec2 at=(cell+local)*.25;
    vec4 texel=indexFade.x<16.?texture2D(flame,at):indexFade.x<32.?texture2D(magic,at):texture2D(attack,at);
    vec2 edge=smoothstep(vec2(0.),vec2(.105),min(local,1.-local));
-   if(indexFade.x>=32.)texel.a*=smoothstep(.62,.98,texel.a);
+   float n=indexFade.x;
+   if(n>=62.){texel=texture2D(fragments,(vec2(2.,0.)+local)/vec2(3.,2.));}
+   else if(n>=57.){texel=texture2D(wall,vec2((n-57.+local.x)*.2,local.y));edge=vec2(1.);}
+   else if(n>=48.){float k=n-48.;texel=texture2D(comet,(vec2(mod(k,3.),2.-floor(k/3.))+local)/3.);}
+   else if(n>=32.)texel.a*=smoothstep(.62,.98,texel.a);
    float alpha=texel.a*indexFade.y*edge.x*edge.y;
    if(alpha<.008)discard;
    gl_FragColor=vec4(texel.rgb*tint,alpha);
@@ -254,6 +263,111 @@ export function elementalVfx(scene: T.Scene) {
       particles(31, x, y + 0.62 * u, front, u, t * 0.66, 1, "#fb83ff");
   }
   function effects(game: Game, v: number, u: number) {
+    const life = game.base.hp / game.base.maxHp;
+    const collapse = life <= 0 ? clamp((clock - game.base.collapsedAt) * 1.8) : 0;
+    const band = life > 0.75 ? 0 : life > 0.5 ? 1 : life > 0.25 ? 2 : life > 0 ? 3 : 4;
+    if (band === 4 && collapse < 1)
+      draw(
+        60,
+        -5.13,
+        -collapse * v,
+        -1,
+        1.51,
+        5.18 * v * (1 - 0.38 * collapse),
+        1 - collapse,
+        -0.04 * collapse,
+      );
+    draw(57 + band, -5.13, 0, -1, 1.51, 5.18 * v, band === 4 ? collapse : 1);
+    for (let row = 0; row < 5; row++) {
+      const y = (2 - row) * v,
+        z = row * 1.65 + 1.39;
+      if (band === 3)
+        draw(
+          31,
+          -5.13,
+          y,
+          z,
+          0.76 * u,
+          0.8 * u,
+          0.52 + 0.36 * sin(clock * 13 + row * 7),
+          0,
+          "#59ff97",
+        );
+      const age = band === 4 ? collapse : (clock - game.base.impacts[row]!) / 0.54;
+      if (age < 0 || age >= 1) continue;
+      draw(25, -4.68, y, z, u * 0.92, v * 0.92, (1 - age) ** 2, age, "#ffeaa0");
+      draw(
+        62,
+        -4.85,
+        y - 0.23 * age,
+        z,
+        u * (0.48 + age),
+        u * (0.48 + age),
+        1 - age,
+        age * 1.7,
+        "#d2f697",
+      );
+      for (let j = 0; j < (quality ? 7 : 4); j++) {
+        const d = age * (0.65 + j * 0.09),
+          a = j * 2.4;
+        draw(
+          j % 2 ? 38 : 19,
+          -4.77 + cos(a) * d * 0.6,
+          y + sin(a) * d * 0.42 + 0.23 * sin(age * PI) - age * age * 0.51,
+          z,
+          u * 0.27,
+          u * 0.23,
+          1 - age * age,
+          a + age * 5,
+          j % 2 ? "#c5ff87" : "#dbc5ac",
+        );
+      }
+    }
+    const elapsed = clock + 35 - game.pulse;
+    if (game.pulseRow >= 0 && elapsed >= 0 && elapsed < 1.08) {
+      const row = game.pulseRow,
+        y = (2 - row) * v,
+        z = row * 1.65 + 1.32;
+      const f = elapsed / 1.08,
+        alpha = 1 - clamp((f - 0.69) / 0.31);
+      const head = -4.55 + 10.1 * (1 - (1 - clamp(f * 1.26)) ** 1.38);
+      draw(45, -4.52, y, z, 1.14 * u, 1.18 * v, clamp(1 - f * 2.2), -f * 9);
+      for (let j = 0; j < 10; j++) {
+        const x = -4.4 + j,
+          d = head - x;
+        if (d < 0) break;
+        const wave = alpha * Math.exp(-0.24 * d);
+        draw(
+          20 + ((game.step + j) % 4),
+          x,
+          y + 0.07 * v * sin(j + clock * 27),
+          z,
+          1.85,
+          v * 0.94,
+          wave,
+          0,
+          "#f48aff",
+        );
+        draw(26, x, y, z, 1.65, v * 0.83, wave * 0.78, clock * 4 + j);
+        if (quality) particles(31, x, y, z, u * 0.8, f + j * 0.33, wave, "#ffbaff");
+      }
+      for (let j = 0; j < 4; j++) {
+        const d = j * 0.34;
+        draw(
+          27,
+          head - d,
+          y,
+          z,
+          0.6 + u * d,
+          v * (1.24 - d * 0.36),
+          alpha * (1 - j * 0.17),
+          0,
+          "#ed91ff",
+        );
+      }
+      draw(24 + (game.step % 4), head, y, z, u * 1.7, v * 1.3, alpha, clock * 7);
+      draw(31, head, y, z, u * 1.12, v * 1.2, alpha);
+    }
     if (game.base.hp <= game.base.maxHp * 0.25) {
       for (let j = 0; j < 3; j++) {
         const drift = (clock * 0.46 + j / 3) % 1;
@@ -301,15 +415,14 @@ export function elementalVfx(scene: T.Scene) {
         wave = sin(clock * 19 + b.y);
       const id =
         i === 0
-          ? game.step % 16
+          ? 48 + (game.step % 9)
           : i === 2
             ? 20 + (game.step % 4)
             : i === 7
               ? 24 + (game.step % 3)
               : motif[i]!;
-      const angle =
-        i === 0 ? -PI / 2 : i === 19 || i === 7 ? clock * 6 : i === 11 ? -clock * 4 : 0.09 * wave;
-      const wide = i === 9 || i === 13 || i === 12;
+      const angle = i === 19 || i === 7 ? clock * 6 : i === 11 ? -clock * 4 : 0.09 * wave;
+      const wide = i === 0 || i === 9 || i === 13 || i === 12;
       draw(
         id,
         x,
@@ -349,7 +462,7 @@ export function elementalVfx(scene: T.Scene) {
         const grow = 1 - (1 - age) ** 4,
           pulse = sin(PI * age),
           tint = pigment[i];
-        const id = i === 0 ? game.step % 16 : motif[i]!;
+        const id = i === 0 ? 24 + (game.step % 4) : motif[i]!;
         let cx = x + dx,
           cy = y + dy,
           w = 0.56 + grow * 0.78,

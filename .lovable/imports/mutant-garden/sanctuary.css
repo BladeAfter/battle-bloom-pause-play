@@ -1,0 +1,269 @@
+.genesis {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow: auto;
+  touch-action: pan-y;
+  display: grid;
+  justify-items: center;
+  background: #041818;
+  color: #ffefc1;
+  text-align: center;
+  font: 700 clamp(13px, 1.8dvh, 17px)/1.35 system-ui;
+}
+.genesis .altar {
+  width: min(100vw, 64dvh + 40px);
+  min-height: max(100%, 490px);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 3% max(10px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: #041818;
+  text-shadow: 0 2px 4px #00100c;
+}
+.genesis .altar:before,
+.genesis .altar:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(#001916dc, transparent 32% 53%, #001915 92%),
+    url(/bloom/shrine.webp) center/cover;
+}
+.genesis .altar:after {
+  background: radial-gradient(ellipse, transparent, #ff48b662);
+  opacity: 0;
+  z-index: -1;
+}
+.genesis [data-tier="6"]:after {
+  background: conic-gradient(
+    from 20deg at 50% 48%,
+    #23ffcc44,
+    transparent,
+    #ffeb7588,
+    transparent,
+    #23ffcc44
+  );
+}
+.genesis :is([data-tier="5"], [data-tier="6"]):after {
+  animation: gAura 3s infinite alternate;
+}
+.genesis button {
+  margin: 3px;
+  padding: 8px;
+  border: 1px solid #a38d52;
+  background: linear-gradient(#164037, #041e20);
+  border-radius: 16px;
+  color: #fff2c9;
+  font: inherit;
+  box-shadow: 0 3px 6px #02100d99;
+  cursor: pointer;
+  min-height: 38px;
+}
+.genesis button[aria-pressed="true"] {
+  border-color: #fffbaa;
+  box-shadow: 0 0 12px #ffdc54;
+}
+.genesis h2,
+.genesis h3 {
+  margin: 0.35em auto;
+  font:
+    bold 1.55em Georgia,
+    serif;
+  color: #ffe9a5;
+}
+.genesis h3 {
+  font-size: 1.35em;
+}
+.genesis p {
+  margin: 0.6em auto;
+}
+.gbar,
+.gbar b,
+.genesis .offers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.genesis i {
+  display: inline-block;
+  aspect-ratio: 1;
+  width: 36px;
+  background: url(/bloom/genesis.webp) 0 0/300% 200%;
+}
+.genesis .ritual {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: hidden;
+}
+.genesis .ritual i {
+  width: min(66cqw, 90cqh);
+  position: absolute;
+  filter: drop-shadow(0 0 13px #fff894);
+  animation: gFloat 3s ease-in-out infinite alternate;
+}
+.genesis .opening .being {
+  animation: gAppear 2.4s both;
+}
+.genesis .ritual .kernel {
+  background-position: 50% 0;
+  animation: gSeed 2.4s both;
+}
+.genesis .ritual .roots {
+  background-position: 100% 0;
+  animation: gSeed 2s 0.4s both;
+}
+.genesis .ritual .bursting {
+  background-position: 100% 100%;
+  animation: gBreak 0.85s 1.55s both;
+}
+.genesis .ritual em {
+  position: absolute;
+  width: 4px;
+  height: 7px;
+  border-radius: 100% 0;
+  background: #fffb9b;
+  box-shadow: 0 0 8px #ffe557;
+  animation: gRise 4s infinite linear;
+}
+.genesis [data-tier="5"] em {
+  background: #ffd7ff;
+  box-shadow: 0 0 12px 3px #ff52cc;
+  animation-duration: 2s;
+}
+.genesis [data-tier="6"] em {
+  background: white;
+  box-shadow: 0 0 14px 4px #51ffd1;
+  animation-direction: reverse;
+}
+.genesis .offers {
+  gap: 4px;
+  margin: 10px 0;
+}
+.genesis .offers button {
+  flex: 1;
+  background: linear-gradient(#fffba7, #ffbd36 48%, #ec8212 51%, #ffb52e);
+  border: 2px solid #ffed96;
+  color: #471e03;
+  font-size: 1.22em;
+  text-shadow: 0 1px #fff8aa;
+  box-shadow:
+    0 4px #7b390e,
+    0 0 16px #ffe07340;
+}
+.genesis small {
+  display: block;
+  font-size: 0.82em;
+}
+.genesis .grain {
+  padding: 4px;
+  line-height: 0;
+}
+.genesis .grain i {
+  width: min(12vw, 58px);
+}
+.gveil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #001315cc;
+  backdrop-filter: blur(6px);
+}
+.gveil > div {
+  width: 92%;
+  padding: 14px;
+  background: linear-gradient(#123832, #061e20);
+  border: 1px solid #d7bf7e;
+  border-radius: 22px;
+  max-height: 94%;
+  overflow: auto;
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+@keyframes gAura {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+    filter: hue-rotate(35deg);
+  }
+}
+@keyframes gRise {
+  from {
+    top: 100%;
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    top: 0;
+    opacity: 0;
+    transform: translateX(23px) rotate(185deg);
+  }
+}
+@keyframes gFloat {
+  to {
+    transform: translateY(-5%);
+  }
+}
+@keyframes gSeed {
+  from {
+    opacity: 0;
+    transform: scale(0.25) rotate(-40deg);
+  }
+  45% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+    filter: brightness(2.6) drop-shadow(0 0 30px gold);
+  }
+  80%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes gBreak {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes gAppear {
+  0%,
+  70% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  87% {
+    opacity: 1;
+    filter: brightness(2);
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genesis *,
+  .genesis .altar:after {
+    animation: none !important;
+  }
+  .genesis .opening i:not(.being) {
+    display: none;
+  }
+}

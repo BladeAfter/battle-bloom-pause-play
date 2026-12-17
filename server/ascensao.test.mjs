@@ -82,5 +82,34 @@ assert.equal((await lab("ack",6,0,0)).pending,-1);
 assert.equal((await lab("start",0,1,6)).findings.length,2);
 assert.equal((await db.query("select dna_samples from profiles")).rows[0].dna_samples,0);
 assert.equal((await db.query("select count(*)::int n from economy_ledger where operation='hybrid'")).rows[0].n,2);
+await db.exec(fs.readFileSync("server/genesis.sql","utf8"))
+const req=crypto.randomUUID();
+async function genesis(action, request=req,count=5,slot=0){
+ return (await db.query("select public.genesis($1,$2,$3,$4) res",[action,request,count,slot])).rows[0].res
+}
+await assert.rejects(genesis("draw"))
+const credit=()=>db.query("select public.credit_amber(auth.uid(),'verified-test',5500000000)")
+await credit();await credit()
+assert.equal((await genesis("state")).balance,55000)
+await assert.rejects(genesis("draw",req,4))
+const batch=await genesis("draw")
+assert.equal(batch.history[0].drops.length,5)
+assert.equal(batch.balance,10000)
+assert.deepEqual(await genesis("draw"),batch)
+await assert.rejects(genesis("draw",crypto.randomUUID(),1))
+await assert.rejects(genesis("finish"))
+await assert.rejects(genesis("reveal",req,5,5))
+for(const j of [2,2,1,4,0,3])await genesis("reveal",req,5,j)
+assert.equal((await genesis("state")).history[0].revealed.length,5)
+assert.equal((await genesis("finish")).pending,null)
+assert.equal((await genesis("draw")).balance,10000)
+const single=await genesis("draw",crypto.randomUUID(),1)
+assert.equal(single.balance,0)
+assert.equal(single.history[0].drops.length,1)
+assert.equal((await db.query("select count(*)::int n from economy_ledger where operation='genesis'")).rows[0].n,2)
+for(const h of single.history) for(const d of h.drops)assert.equal((await db.query("select 1 from plant_collection where user_id=auth.uid() and id=$1 and species=$2 and rarity=$3",[d.id,d.species,d.rank])).rows.length,1)
+await db.exec("set role authenticated")
+await assert.rejects(credit())
+await db.exec("reset role")
 console.log("SQL OK");
 await db.close();

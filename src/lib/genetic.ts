@@ -62,14 +62,14 @@ export type VictoryAction = { tick: number; seq: number; i: number; x: number; y
 export const victoryActionSchema = z.object({
   tick: z.number().int().min(0).max(12_000),
   seq: z.number().int().min(0),
-  i: z.number().int().min(-2).max(21),
+  i: z.number().int().min(-2).max(23),
   x: z.number().int().min(0).max(8),
   y: z.number().int().min(0).max(4),
 });
 export const victoryInputSchema = z.object({
   matchId: z.string().uuid(),
   stage: z.number().int().min(0).max(100_000),
-  deck: z.array(z.number().int().min(0).max(21)).length(6),
+  deck: z.array(z.number().int().min(0).max(23)).length(6),
   actions: z.array(victoryActionSchema).max(8_000),
 });
 export type VictoryInput = z.infer<typeof victoryInputSchema>;

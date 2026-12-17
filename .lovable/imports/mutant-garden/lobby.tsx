@@ -96,6 +96,7 @@ export function Lobby({
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [greeting, setGreeting] = React.useState(false);
+  React.useEffect(()=>{if(!greeting)return;const timer=window.setTimeout(()=>setGreeting(false),1850);return()=>clearTimeout(timer)},[greeting]);
   const [more, setMore] = React.useState(false);
   const dialog = React.useRef<HTMLDialogElement>(null);
   React.useEffect(() => {
@@ -189,7 +190,7 @@ export function Lobby({
       </div>
       <img className="haven-title" src="./bloom/title.webp" alt="Mutant Garden" />
       <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
-        {greeting && <span>O jardim conta com você!</span>}
+        {greeting && <><span>O jardim conta com você!</span>{[0,1,2,3,4,5].map(n=><i key={n} aria-hidden="true" style={{left:(n%2?92:1)+"%",top:(18+Math.floor(n/2)*28)+"%",animationDelay:n*.07+"s"}}/>)}</>}
       </button>
       <div className="adventure">
         <button onClick={() => go("campaign")}>

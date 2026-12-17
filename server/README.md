@@ -16,3 +16,9 @@ O banco substitui a conversão de duplicatas por uma cópia e o bônus de DNA. A
 Na raiz, execute `npm test` e `npm run build`. No diretório `.lovable/imports/mutant-garden`, execute `npm test` com Node 24. Para conferir as funções SQL sem conectar ao projeto de produção, instale `@electric-sql/pglite` em um ambiente de teste e execute `node server/ascensao.test.mjs` a partir da raiz.
 
 Para a bancada conectada, aplique `server/hybrid-lab.sql` depois de `server/ascensao-elemental.sql`. Cada par usa duas amostras extraídas das plantas titulares e 3 DNA, uma vez por receita. As plantas originais permanecem disponíveis. Na coleção, equipe a nova forma de Presa como titular. A ascensão de três exemplares é uma operação separada.
+
+## Santuário da Gênese
+
+Aplique `genesis.sql` depois de `ascensao-elemental.sql` no banco do projeto. A função autenticada `genesis` usa o jogador da sessão. A carteira começa zerada. Os sorteios usam os sete patamares com chances de 55%, 28%, 12%, 3,5%, 1%, 0,45% e 0,05%. Cada espécie tem peso igual no patamar.
+
+Apenas o serviço de liquidação pode chamar `credit_amber` após verificar beneficiário, valor e confirmação do pagamento. Use o identificador único do recibo e o valor em nanoTON. Não aceite comprovantes enviados pelo cliente como confirmação. O projeto não inclui checkout nem verificação de pagamentos. A prévia solo não movimenta saldo nem inventário.

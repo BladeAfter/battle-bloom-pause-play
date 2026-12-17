@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { connected } from "@/lib/telegram";
+import { connected, miniApp } from "@/lib/telegram";
 import { getGeneticStateFn, recordVictoryFn, hybridLabFn } from "@/lib/genetic.functions";
 import type { victoryInputSchema } from "@/lib/genetic";
 import type { z } from "zod";
@@ -29,6 +29,26 @@ function Index() {
   const recordVictory = useServerFn(recordVictoryFn);
   const experiment = useServerFn(hybridLabFn);
   useEffect(() => { connectGame(); }, []);
+  useEffect(()=>{
+    const shell=frame.current?.parentElement;
+    if(!shell)return;
+    const app=miniApp();
+    const sync=()=>{
+      shell.style.height=app?.viewportStableHeight ? app.viewportStableHeight+"px":"100dvh";
+      for(const side of ["top","left","right","bottom"] as const){
+        const inset=(app?.safeAreaInset?.[side]??0)+(app?.contentSafeAreaInset?.[side]??0);
+        shell.style.setProperty("padding-"+side,"max(env(safe-area-inset-"+side+",0px), "+inset+"px)");
+      }
+    };
+    const events=["viewportChanged","safeAreaChanged","contentSafeAreaChanged","fullscreenChanged"];
+    sync();
+    for(const event of events)app?.onEvent?.(event,sync);
+    window.addEventListener("resize",sync);
+    return ()=>{
+      for(const event of events)app?.offEvent?.(event,sync);
+      window.removeEventListener("resize",sync)
+    }
+  },[]);
   function connectGame() {
     const target = frame.current?.contentWindow;
     if (!target) return;

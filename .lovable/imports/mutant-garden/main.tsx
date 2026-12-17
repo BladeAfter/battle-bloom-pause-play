@@ -1,3 +1,4 @@
+import { Sanctuary } from "./sanctuary.tsx";
 import {Bench,specimen} from "./bench.tsx";
 import {form,fee,pairing,resolve,title,type Pair,type Finding} from "./fusion.ts";
 import { Lobby, Art } from "./lobby.tsx";
@@ -262,6 +263,7 @@ function dragSeed(e: React.PointerEvent<HTMLButtonElement>, i: number) {
   el.onpointercancel = () => view.highlight(-100, -100);
 }
 function Portrait({ i }: { i: number }) {
+  if(i>=22)return <span className="portrait" style={{backgroundImage:"url(./bloom/genesis.webp)",backgroundSize:"300% 200%",backgroundPosition:(i-22)*50+"% 100%"}}/>;
   const f=archive().findings.find(f=>f.kind===i);if(f&&(!account||account.plants.some(p=>p.species===i&&p.representative!==false&&p.hybridForm===form(f))))return specimen(f);
   return i >= 0 ? (
     <span
@@ -308,6 +310,8 @@ function Panels({ income }: { income: number }) {
     [code, setCode] = React.useState(""),
     [room, setRoom] = React.useState("");
   const [guide,setGuide]=React.useState(false);
+  const [catalog,setCatalog]=React.useState(false);
+  if(mode==="store"&&!catalog)return <Sanctuary exit={home} extras={()=>setCatalog(true)}/>;
   function add() {
     const parts = code.trim().toUpperCase().replace(/^MG-/, "");
     const ids = Array.from(parts, (j) => parseInt(j, 36));
@@ -556,9 +560,9 @@ function UI() {
         <Panels key={mode} income={income} />
       ) : battleVisible ? (
         <>
-          <div className={"garden-tower "+baseCondition} aria-hidden="true" />
-          <div className={`base-health ${baseCondition} ${g.base.hit > g.t ? "hit" : ""}`} role="progressbar" aria-label="Vida da base" aria-valuemin={0} aria-valuemax={g.base.maxHp} aria-valuenow={Math.ceil(g.base.hp)}>
-            <div><span>Base <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString("pt-BR")} / {g.base.maxHp.toLocaleString("pt-BR")} HP</b></div>
+
+          <div className={`base-health ${baseCondition} ${g.base.hit > g.t ? "hit" : ""}`} role="progressbar" aria-label="Vida da Muralha Viva" aria-valuemin={0} aria-valuemax={g.base.maxHp} aria-valuenow={Math.ceil(g.base.hp)}>
+            <div><span>Muralha Viva <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString("pt-BR")} / {g.base.maxHp.toLocaleString("pt-BR")} HP</b></div>
             <div className="base-track"><i style={{ width: `${baseRatio * 100}%` }} /></div>
           </div>
           <div className="scout">
@@ -593,7 +597,7 @@ function UI() {
               <svg viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M2 2Q2 0 4 1L14 9Q15 10 14 11L4 19Q2 20 2 18ZM15 2Q15 0 17 1L27 9Q28 10 27 11L17 19Q15 20 15 18Z"/></svg>{speed}×</button>
               <button className="pause-dial" aria-label="Pausa" onClick={()=>mode="pause"}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg></button></>:<button onClick={home}>Sair</button>}
           </div>
-          <footer className="hand">
+          <footer ref={view.observeBattle} className="hand">
             <div className="tip">
               {sel>=0&&<b style={{color:rarities[g.genetics.rarity[sel]??0]!.color}}>{rarities[g.genetics.rarity[sel]??0]!.name} · Nv. {(g.genetics.growth[sel]??0)+1}</b>}
               {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":seeds[sel]![8]}
@@ -611,7 +615,7 @@ function UI() {
                   {i<0?<i className="relic"/>:<Portrait i={i}/>}
                   <span className="seed-title">{label}</span>
                   {i>=0&&<><span className="card-tier" aria-hidden="true">{(g.genetics.growth[i]??0)+1}</span><strong><i className="relic"/>{cost}</strong></>}
-                  {cd>0&&<span className="cooldown">{cd}s</span>}
+                  {cd>0&&<span className="cooldown">{i===-1&&<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" pathLength="35" strokeDasharray="35" strokeDashoffset={Math.max(0,g.pulse-g.t)}/></svg>}{cd}s</span>}
                 </button>
               })}
             </div>

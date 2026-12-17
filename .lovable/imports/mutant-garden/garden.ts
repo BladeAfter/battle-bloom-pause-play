@@ -508,25 +508,45 @@ export function garden() {
   canvas.onpointermove = (e) => (hover = pick(e.clientX, e.clientY));
   canvas.onpointerleave = () => (hover = [-1, -1]);
   const lawn = document.getElementById("lawn")!;
+  // Observe controls only when laid out, never force layout on every WebGL frame.
+  let topEdge=0,handEdge=0;
+  const observer=new ResizeObserver(()=>{
+    const hud=document.querySelector(".battle-hud");
+    const hand=document.querySelector(".hand");
+    if(!hud||!hand)return;
+    topEdge=Math.max(hud.getBoundingClientRect().bottom,document.querySelector(".base-health")?.getBoundingClientRect().bottom??0);
+    handEdge=hand.getBoundingClientRect().top;
+  });
+  function observeBattle(el:HTMLElement|null){
+    observer.disconnect();
+    topEdge=handEdge=0;
+    if(!el)return;
+    observer.observe(el);
+    document.querySelectorAll(".battle-hud,.base-health,body").forEach(node=>observer.observe(node));
+  }
   for (let j = 0; j < 45; j++) lawn.append(document.createElement("i"));
   function draw(g: Game, t: number, q: number, show: boolean) {
     if (show) return;
     reset();
     const w = innerWidth,
       h = innerHeight;
-    sx = Math.min(w / 11.61, h / 6.32);
-    // Keep the playable cells clear of the hand. Use the same origin for picking.
-    const compact = w <= .73*h;
-    const bottom = compact ? h - 2*Math.min(.117*h,.23*w,110) - 65 : h - Math.min(121, Math.max(61,h*.156)) - (h <= 480 ? 30 : 38);
-    const top = Math.max(46, .14*h);
-    sy = Math.min(h / 7.87, sx * 1.16, Math.max(1,(bottom-top)/5));
-    center = Math.min(h * (compact ? .419 : .481), bottom - 2.5*sy);
-    const rootStyle = document.documentElement.style;
+    const compact=w<=.73*h;
+    const top=topEdge||Math.max(46,.14*h);
+    const bottom=handEdge||h-(compact?.32:.23)*h;
+    const room=Math.max(1,bottom-top);
+    sx=Math.min(w/(compact?11.27:11.61),h/6.32);
+    sy=Math.min(h/7.87,sx*1.16,Math.max(1,(room-8)/5));
+    center=compact?(top+bottom)/2+Math.min(room*.04,Math.max(0,(room-5*sy)/2-3)):Math.min(h*.481,bottom-2.5*sy-4);
+    const rootStyle=document.documentElement.style;
+    rootStyle.setProperty("--row",sy+"px");
+    rootStyle.setProperty("--board-top",(center-2.5*sy)+"px");
+    rootStyle.setProperty("--board-bottom",(center+2.5*sy)+"px");
+    rootStyle.setProperty("--controls-top",top+"px");
     rootStyle.setProperty("--base-left", `${w / 2 - 5.8 * sx}px`);
     rootStyle.setProperty("--base-top", `${center + .4 * sy}px`);
     rootStyle.setProperty("--base-width", `${1.34 * sx}px`);
 
-    let ratio = Math.min(devicePixelRatio, [0.85, 1.25, 1.6, 2][q]);
+    let ratio = Math.min(devicePixelRatio, [1, compact?1.8:1.4, 2, 2.5][q]);
     if (
       canvas.width !== Math.floor(w * ratio) ||
       canvas.height !== Math.floor(h * ratio)
@@ -576,14 +596,6 @@ export function garden() {
         2,
       );
     }
-    if (g.base.hit > g.t)
-      for (let j = 0; j < 12; j++) {
-        const a = j * 2.4;
-        f(j % 2 ? "#ffcb68" : "#fff1ad", -4.75 + sin(a) * 0.25, cos(a) * 0.38, 1.1, 0.035, 0.12, 0.025, a, 1);
-      }
-    if (g.base.pulse > g.t)
-      for (let j = 0; j < 9; j++)
-        f("#c9f06b", -4.82 + j * 0.055, -0.2 + sin(j * 2.1) * 0.4, 1.15, 0.035, 0.16, 0.03, -1.1 + j * 0.2, 1);
     if (g.bossCast)
       for (let j = 0; j < 9; j++)
         f(
@@ -682,23 +694,7 @@ export function garden() {
       if (e.shieldMax > 0) hp(x, y - 0.018 * u, z, e.shield / e.shieldMax, "#67e7ff");
     }
     vfx.effects(g,v,u);
-    const age = g.t + 35 - g.pulse;
-    if (g.pulseRow >= 0 && age >= 0 && age < 0.8)
-      for (let j = 0; j < 44; j++) {
-        const a = j * 2.4 + age * 7;
-        f(
-          j % 2 ? "#ddff6b" : "#2de9cc",
-          -4.8 + age * 14 - j * 0.042,
-          (2 - g.pulseRow) * v + sin(a) * 0.35 * u,
-          g.pulseRow * 1.65 + 0.7,
-          0.04,
-          0.14,
-          0.035,
-          a,
-          1,
-        );
-      }
-    if (g.n < count(g))
+    if(g.n<count(g))
       for (let j of [-1, 1])
         f(
           "#ff4313",
@@ -716,6 +712,7 @@ export function garden() {
   }
   return {
     draw,
+    observeBattle,
     pick,
     highlight: (x: number, y: number) => (hover = pick(x, y)),
   };

@@ -85,7 +85,7 @@ export function CollectionPage() {
   }
   return (
     <GeneticShell state={state} active="Coleção">
-      <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{new Set(state.plants.map(p=>p.species)).size}/22 espécies · {state.plants.length} exemplares. Selecione seis titulares. Abra uma planta para comparar, bloquear ou ascender.</p></section>
+      <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{new Set(state.plants.map(p=>p.species)).size}/24 espécies · {state.plants.length} exemplares. Selecione seis titulares. Abra uma planta para comparar, bloquear ou ascender.</p></section>
       <div className="collection-toolbar"><span>Equipe: <b>{deck.length}/6</b></span><button className="primary-action" disabled={deck.length !== 6 || mutation.isPending} onClick={() => mutation.mutate({ data: { deck } })}>Salvar equipe</button></div>
       <MutationMessage error={mutation.error ?? implantMutation.error} />
       {inspectedPlant && <SpeciesInspector species={inspectedPlant.species} rarity={inspectedPlant.rarity} stage={inspectedPlant.geneticStage} onClose={() => setInspected(null)} />}
@@ -97,7 +97,7 @@ export function CollectionPage() {
         return <article className={`collection-plant rarity-${plant.rarity} ${selected ? "selected" : ""}`} key={plant.id}>
           <button className="plant-select" onClick={()=>setFocus(plant)}><PlantPortrait form={plant.hybridForm} species={plant.species} rarity={plant.rarity} stage={plant.geneticStage} /><small>{rarityNames[plant.rarity]}</small><h2>{["Presa de Carvão","Presa Dupla","Quimera Instável","Vapor","Dragão de Vapor","Espinho de Plasma"][plant.hybridForm??-1]??seed[1]}</h2><p>Nível {plant.geneticStage+1} · {seed[2]} energia</p><span>{plant.locked?"Bloqueada · ":""}{plant.representative?"Titular":"Reserva"} · Ver ascensão</span></button>
           {plant.representative&&<button className="model-open" onClick={()=>toggle(plant.species)} aria-pressed={selected}>{selected?"Remover da equipe":"Adicionar à equipe"}</button>}
-          <button className="model-open" onClick={() => setInspected(plant.id)}>Ver {seed[1]} em 3D</button>
+          {plant.species<22&&<button className="model-open" onClick={() => setInspected(plant.id)}>Ver {seed[1]} em 3D</button>}
           <p className="plant-ability">{skill(plant.species,plant.rarity,seed[8])}</p>
           <button className="implant-button" disabled={plant.bioimplant >= 3 || state.profile.bioimplants < 1 || implantMutation.isPending} onClick={() => implantMutation.mutate({ data: { collectionId: plant.id } })}>Bioimplantes {plant.bioimplant}/3 · instalar</button>
           <Link to="/metamorfose">Fortalecer espécie</Link>

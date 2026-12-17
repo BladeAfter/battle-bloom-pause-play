@@ -17,7 +17,7 @@ export function PlantPortrait({
   form?: number | null | undefined;
 }) {
   const seed = seeds[species]!;
-  const cell = form ?? -1;
+  const cell = species>=22?species-19:form ?? -1;
   return (
     <div
       className={`plant-portrait rarity-${rarity} ${large ? "portrait-large" : ""}`}
@@ -28,7 +28,7 @@ export function PlantPortrait({
         role="img"
         aria-label={`${seed[1]}, ${rarityNames[rarity]}, ${stageNames[stage]}`}
         style={{
-          backgroundImage: cell>=0?"url(/bloom/hybrids.webp)":"url(/bloom/plants.webp)",
+          backgroundImage: species>=22?"url(/bloom/genesis.webp)":cell>=0?"url(/bloom/hybrids.webp)":"url(/bloom/plants.webp)",
           backgroundSize: cell>=0?"300% 200%":undefined,
           backgroundPosition: cell>=0?(cell%3)*50+"% "+Math.floor(cell/3)*100+"%":`${(species % 6) * 20}% ${(Math.floor(species / 6) * 100) / 3}%`,
         }}

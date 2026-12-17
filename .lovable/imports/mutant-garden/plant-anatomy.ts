@@ -6,13 +6,13 @@ export const colors = [
   "#ff582d", "#5eeaff", "#f9da37", "#cb9262", "#bf65eb", "#ffbc18",
   "#ed2956", "#ff427b", "#9870ed", "#ff9225", "#73f5ff", "#fb4724",
   "#b1f451", "#d4aeff", "#6ff090", "#caff29", "#be874e", "#a7aaff",
-  "#f354bd", "#9476ff", "#fff2ed", "#61ffd7",
+  "#f354bd", "#9476ff", "#fff2ed", "#61ffd7", "#76ffbc", "#de9cff",
 ];
 
 /** Height, in plant units, where each species releases its projectile. */
 export const muzzle = [
   0.66, 0.68, 0.62, 0.5, 0.78, 0.7, 0.62, 0.74, 0.62, 0.84, 0.6,
-  0.36, 0.72, 0.74, 0.5, 0.74, 0.5, 0.8, 0.3, 0.84, 0.92, 0.74,
+  0.36, 0.72, 0.74, 0.5, 0.74, 0.5, 0.8, 0.3, 0.84, 0.92, 0.74, .61,.66,
 ];
 
 /** Legacy box-and-solid emitter, still used by the armoured zombies. */
@@ -135,13 +135,13 @@ function face(R: number, f: Face) {
 /** Species-specific body material used when evolution adds structures. */
 const trait = [
   F.flame, F.ice, F.cactus, F.bark, F.cap, F.petal, F.jaw, F.ring, F.torn, F.wing, F.shard,
-  F.pumpkin, F.seg, F.petalGlass, F.moss, F.tendril, F.bark, F.crescent, F.cone, F.ring, F.puff, F.glowDot,
+  F.pumpkin, F.seg, F.petalGlass, F.moss, F.tendril, F.bark, F.crescent, F.cone, F.ring, F.puff, F.glowDot, F.tendril,F.wing,
 ];
 const ornament = [
   F.flame, F.ice, F.cone, F.leaf, F.cap, F.petal, F.cone, F.star, F.torn, F.wing, F.shard,
-  F.flame, F.leaf, F.petalGlass, F.broad, F.broad, F.gem, F.star, F.cone, F.star, F.petalGlass, F.shard,
+  F.flame, F.leaf, F.petalGlass, F.broad, F.broad, F.gem, F.star, F.cone, F.star, F.petalGlass, F.shard, F.leaf,F.star,
 ];
-const crownAt = [1.1, 1.12, 1.12, 1.02, 0.98, 1.08, 1.08, 1.12, 1.16, 1.2, 1.12, 0.92, 1.3, 1.22, 0.96, 1.08, 1.12, 1.22, 0.86, 1.22, 1.24, 1.14];
+const crownAt = [1.1, 1.12, 1.12, 1.02, 0.98, 1.08, 1.08, 1.12, 1.16, 1.2, 1.12, 0.92, 1.3, 1.22, 0.96, 1.08, 1.12, 1.22, 0.86, 1.22, 1.24, 1.14,1.09,1.12];
 
 function growthAnatomy(i: number, growth: number, rank: number, t: number) {
   const c = colors[i]!, kind = ornament[i]!, top = crownAt[i]!, flat = kind === F.cone || kind === F.gem || kind === F.shard;
@@ -632,7 +632,7 @@ export function renderPlant(
     push(0, 0.03, 0.01);
     face(0.19, { iris: "#c2347f", lid: "#f3cfc4", mood: -0.2, mouth: eager ? 3 : 0, blink, cheeks: true, s: 0.064 });
     pop(); pop();
-  } else { // Plasma — a thistle urchin bouncing on a spring stalk between two crackling prongs.
+  } else if(i===21){ // Plasma — a thistle urchin bouncing on a spring stalk between two crackling prongs.
     for (const side of [-1, 1]) put("#2f9a7d", F.wing, side * 0.02, 0.04, 0.03, 0.08, 0.26, 0.14, 0.35, 0, -side * (1.2 + sway * 0.05));
     const spring = 0.085 * (1 + 0.1 * breathe - 0.35 * wind + 0.3 * a);
     for (let j = 0; j < 6; j++) put(j % 2 ? "#3fd0a8" : "#27987c", F.dot, sin(j * 1.57) * 0.025, 0.04 + j * spring, cos(j * 1.57) * 0.02, 0.085 - j * 0.004, 0.035, 0.08 - j * 0.004);
@@ -654,6 +654,20 @@ export function renderPlant(
       const s = (j + 0.5) / 4, jitter = sin(t * 40 + j * 3) * 0.05;
       put("#ffffff", F.glowDot, -0.37 + s * 0.74, 0.36 + sin(s * PI) * (0.1 + 0.1 * wind) + jitter, -0.04, 0.02 + 0.015 * wind);
     }
+    pop();
+  } else {
+    const fox=i===22;
+    leaves("#268775",F.leaf,.06,.31,.1,sway);
+    put(c,F.ball,0,.35,0,.23,.29,.18);
+    for(const side of [-1,1]){
+      for(let j=0;j<(fox?3:5);j++){
+        put(j%2?c:fox?"#48d7a9":"#773cc7",fox?F.tendril:F.wing,side*(.16+j*.025),.31+j*.045,-.1,.095,.35,.11,0,0,-side*(.45+j*.27+.13*sin(t*3+j)));
+      }
+      put(c,F.cone,side*.17,.81,0,.095,.19,.09,0,0,-side*.28);
+    }
+    push(.01,.67,0,0,0,nod);
+    put(fox?"#fff8d9":"#d391ff",F.ball,0,0,0,.26,.24,.22);
+    face(.225,{iris:fox?"#16845b":"#ffc43d",lid:c,mood:.2,mouth:eager?1:0,blink,s:.08});
     pop();
   }
 

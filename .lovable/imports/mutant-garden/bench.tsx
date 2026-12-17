@@ -1,3 +1,4 @@
+import { Reaction } from "./reaction.tsx";
 import React from "react";
 import {
   fee,
@@ -68,7 +69,15 @@ export function Bench({
   const result = pending ?? inspect;
   const ids = result ? [result.a, result.b] : slots;
   const pair = pairing(ids[0]!, ids[1]!, ranks);
-  const elapsed = result ? Date.now() - result.at : 0;
+  // Start the presentation after the server response. Reopening uses the saved experiment clock.
+  const [origin, setOrigin] = React.useState(() =>
+    pending ? Math.min(Date.now(), pending.at) : 0,
+  );
+  React.useLayoutEffect(() => {
+    if (!pending) return;
+    setOrigin((previous) => previous || Date.now());
+  }, [pending?.at]);
+  const elapsed = pending ? (origin ? Date.now() - origin : 0) : inspect ? incubationMs : 0;
   const revealed = result && elapsed >= incubationMs;
   const rising = result && result.rank > result.base;
   const unavailable = (kind: number) =>
@@ -130,13 +139,21 @@ export function Bench({
               } as React.CSSProperties
             }
           >
+            {pending && origin > 0 && (
+              <Reaction
+                start={origin}
+                a={color(pending.a)}
+                b={color(pending.b)}
+                upgrade={pending.rank > pending.base}
+              />
+            )}
             <div className="glass">
               {ids.map((id, j) =>
                 id < 0 ? null : <i className={"serum dose" + j} key={j + "-" + id} />,
               )}
               {pair && (
                 <div className="embryo" key={stage}>
-                  {revealed ? specimen(result) : portrait(5)}
+                  {result && stage !== "feed" ? specimen(result) : portrait(5)}
                 </div>
               )}
               <div className="vapour" />
@@ -186,7 +203,16 @@ export function Bench({
                   </button>
                 ))}
               </div>
-              {pair && odds ? (
+              {pending ? (
+                <div
+                  className="sequencer"
+                  role="progressbar"
+                  aria-label="Fusão"
+                  aria-valuenow={Math.round((100 * elapsed) / incubationMs)}
+                >
+                  <span style={{ width: (100 * elapsed) / incubationMs + "%" }} />
+                </div>
+              ) : pair && odds ? (
                 <button disabled={!!result} className="odds" onClick={() => open(2)}>
                   {100 - odds[pair.base]!}% de chance de subir de raridade · ⓘ
                 </button>
@@ -214,7 +240,7 @@ export function Bench({
                   ? stage === "feed"
                     ? "Conduzindo DNA…"
                     : stage === "mix"
-                      ? "Incubando…"
+                      ? "Recombinando hélices…"
                       : "Despressurizando…"
                   : busy
                     ? "Registrando…"

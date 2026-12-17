@@ -57,6 +57,7 @@ export const elements = [
   "Gravidade",
   "Gelo",
   "Plasma",
+  "Natureza","Lunar",
 ];
 export function plantRole(i: number) {
   if ([3, 10, 16].includes(i)) return "Defesa";

@@ -57,6 +57,8 @@ export const seeds: [
   ["Gravity Seed", "Órbita", 110, 8, 95, 7, 3, 25, "Empurra grupos"],
   ["Steam Orchid", "Vapor", 100, 6, 110, 8, 2, 32, "Névoa gelada em área"],
   ["Plasma Thorn", "Plasma", 125, 7, 110, 8, 2, 27, "Corrente venenosa"],
+  ["Verdant Fox", "Silva", 115, 7, 125, 8, 1.7, 28, "Fogo-fátuo prende o alvo por 1 s."],
+  ["Orchid Owl", "Véspera", 125, 8, 105, 9, 2.2, 42, "Penas lunares reduzem a velocidade em 35% por 3 s."],
 ];
 export const base = [0, 5, 3, 1, 2, 7];
 export type EnemySpec = {
@@ -129,7 +131,7 @@ export function start(
     fields: [] as Field[],
     bursts: [] as {kind:number|"gold"|"arcane"|"electric"|"meteor"|"earth"|"fire"|"storm"|"ice"; x:number; y:number; at:number; dx:number; dy:number}[],
     power: 220,
-    base: { ...baseState, hp: baseState.maxHp, hit: 0, pulse: 0, defenseAt: 1, collapsedAt: 0 },
+    base: { ...baseState, hp: baseState.maxHp, hit: 0, impacts: [-10,-10,-10,-10,-10], pulse: 0, defenseAt: 1, collapsedAt: 0 },
     cd: seeds.map(() => 0),
     pulse: 0,
     pulseRow: -1,
@@ -384,6 +386,8 @@ export function tick(g: Game) {
       wound(e, amount, i === 15, i === 7 || i === 19);
       if(i===7&&stats.rank>=2)e.vulnerable=g.step+60;
       e.hit = t + 0.14;
+      if(i===22)e.root=Math.max(e.root,t+1);
+      if(i===23)applyStatus(e.effects,g.step,"slow",3,.35);
       if (i === 20) e.ice = t + Math.min(6,2 * stats.ability);
       if ([4, 18, 21].includes(i)) e.tox = t + 4 * stats.ability;
       if (i === 8) e.root = Math.max(e.root,t + Math.min(2.2,1.3 * stats.ability));
@@ -447,6 +451,7 @@ export function tick(g: Game) {
       if (e.attackAt === 0) e.attackAt = t + 0.3;
       if (t >= e.attackAt) {
         damageBase(g, enemyBaseDamage(enemies[e.k]!.damage, e.k >= 9, e.phase > 0));
+        g.base.impacts[e.y]=t;
         e.strike = t + 0.38;
         e.attackAt = t + enemyBaseInterval(e.k);
       }

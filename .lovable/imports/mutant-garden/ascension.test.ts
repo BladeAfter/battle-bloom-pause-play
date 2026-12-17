@@ -34,7 +34,7 @@ assert.equal(
   1000,
 );
 for (let r = 0; r < 7; r++) {
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < seeds.length; i++) {
     const { g, s } = create(i, r);
     const m = rarities[r]!.factor;
     assert.equal(s.factor, m);
@@ -117,4 +117,4 @@ assert.equal(fire.g.fields.length, 1);
 fire.p.a = Infinity;
 run(fire.g, 61);
 assert.equal(fire.g.fields.length, 0);
-console.log("OK: 154 combinações, fusões de efeitos, pulsos e limites");
+console.log("OK: 168 combinações, fusões de efeitos, pulsos e limites");

@@ -58,7 +58,7 @@ export const updateIdentityFn = createServerFn({ method: "POST" })
   });
 
 export const updateDeckFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ deck: z.array(z.number().int().min(0).max(21)).length(6) }))
+  .inputValidator(z.object({ deck: z.array(z.number().int().min(0).max(23)).length(6) }))
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
     if (new Set(data.deck).size !== 6) throw new Error("Não repita espécies na equipe");
@@ -140,4 +140,14 @@ export const hybridLabFn=createServerFn({method:"POST"})
  const result=await rpc("hybrid_lab",{p_action:data.action,p_a:data.a,p_b:data.b,p_base:data.base});
  if(result.error)throw Error(result.error.code==="PGRST202"?"Laboratório aguardando atualização do servidor.":result.error.message);
  return z.object({pending:z.number(),findings:z.array(z.object({a:z.number(),b:z.number(),base:z.number(),kind:z.number(),rank:z.number(),at:z.number(),id:z.string().uuid()}))}).parse(result.data)
+})
+
+export const genesisFn=createServerFn({method:"POST"})
+.inputValidator(z.object({action:z.enum(["state","draw","reveal","finish"]),request:z.string().uuid(),count:z.union([z.literal(1),z.literal(5)]),slot:z.number().int().min(0).max(4)}))
+.middleware([requireSupabaseAuth])
+.handler(async({data,context})=>{
+ const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (name:"genesis",args:{p_action:string;p_request:string;p_count:number;p_slot:number})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
+ const result=await rpc("genesis",{p_action:data.action,p_request:data.request,p_count:data.count,p_slot:data.slot});
+ if(result.error)throw Error(result.error.code==="PGRST202"?"O Santuário aguarda ativação no servidor.":result.error.message);
+ return z.object({balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
 })

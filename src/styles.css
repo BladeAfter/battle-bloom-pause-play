@@ -6,6 +6,7 @@
  *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
  */
 @import "tailwindcss" source(none);
+@import "../.lovable/imports/mutant-garden/sanctuary.css";
 @source "../src";
 @import "tw-animate-css";
 
@@ -157,6 +158,8 @@
 
 /* Isolate the supplied game's fixed canvas and styles from the application shell. */
 .game-shell {
+  box-sizing: border-box;
+  overflow: hidden;
   position: fixed;
   inset: 0;
   background: oklch(0.31 0.055 172);

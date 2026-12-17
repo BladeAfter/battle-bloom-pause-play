@@ -5,8 +5,48 @@ import { GeneticError, GeneticNotFound } from "@/components/genetic/RouteStates"
 
 export const Route = createFileRoute("/_authenticated/loja")({
   loader: ({ context }) => context.queryClient.ensureQueryData(geneticStateQuery()),
-  head: () => ({ meta: [{ title: "Loja genética • Mutant Garden" }, { name: "description", content: "Troque recursos conquistados no jogo por sementes e melhorias." }, { property: "og:title", content: "Loja genética • Mutant Garden" }, { property: "og:description", content: "Uma loja sem dinheiro real, movida pela sua campanha." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({
+    meta: [
+      { title: "Santuário da Gênese • Mutant Garden" },
+      {
+        name: "description",
+        content: "Troque recursos conquistados no jogo por sementes e melhorias.",
+      },
+      { property: "og:title", content: "Santuário da Gênese • Mutant Garden" },
+      { property: "og:description", content: "Invocações com Âmbar Vital." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   errorComponent: GeneticError,
   notFoundComponent: GeneticNotFound,
-  component: ShopPage,
+  component: SanctuaryPage,
 });
+
+import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { genesisFn } from "@/lib/genetic.functions";
+import { Sanctuary } from "../../../.lovable/imports/mutant-garden/sanctuary";
+
+function SanctuaryPage() {
+  const [resources, set] = useState(false);
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const call = useServerFn(genesisFn);
+  if (resources) return <ShopPage />;
+  return (
+    <Sanctuary
+      exit={() => navigate({ to: "/" })}
+      collection={() => navigate({ to: "/colecao" })}
+      extras={() => set(true)}
+      invoke={async (data) => {
+        const wallet = await call({ data });
+        if (data.action === "draw" || wallet.pending)
+          void client.invalidateQueries({ queryKey: ["genetic-state"] });
+        return wallet;
+      }}
+    />
+  );
+}
