@@ -57,8 +57,8 @@ export const seeds: [
   ["Gravity Seed", "Órbita", 110, 8, 95, 7, 3, 25, "Empurra grupos"],
   ["Steam Orchid", "Vapor", 100, 6, 110, 8, 2, 32, "Névoa gelada em área"],
   ["Plasma Thorn", "Plasma", 125, 7, 110, 8, 2, 27, "Corrente venenosa"],
-  ["Verdant Fox", "Silva", 115, 7, 125, 8, 1.7, 28, "Fogo-fátuo prende o alvo por 1 s."],
-  ["Orchid Owl", "Véspera", 125, 8, 105, 9, 2.2, 42, "Penas lunares reduzem a velocidade em 35% por 3 s."],
+  ["Verdant Lotus", "Silva", 115, 7, 125, 8, 1.7, 28, "Fogo-fátuo prende o alvo por 1 s."],
+  ["Moon Orchid", "Véspera", 125, 8, 105, 9, 2.2, 42, "Pétalas lunares reduzem a velocidade em 35% por 3 s."],
 ];
 export const base = [0, 5, 3, 1, 2, 7];
 export type EnemySpec = {

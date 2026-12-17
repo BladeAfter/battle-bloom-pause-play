@@ -46,15 +46,7 @@ function Odds() {
     </>
   );
 }
-function portrait(i: number) {
-  return i >= 22
-    ? { backgroundPosition: (i - 22) * 50 + "% 100%" }
-    : {
-        backgroundImage: "url(/bloom/plants.webp)",
-        backgroundSize: "600% 400%",
-        backgroundPosition: (i % 6) * 20 + "% " + (Math.floor(i / 6) * 100) / 3 + "%",
-      };
-}
+import { flowerArt as portrait } from "./botanical.ts";
 export function Sanctuary({
   invoke,
   exit,
@@ -154,19 +146,17 @@ export function Sanctuary({
           </button>
           <b>
             <i />
-            {invoke ? (wallet ? fmt(wallet.balance) : "…") : "—"} Âmbar Vital
+            {invoke ? (wallet ? fmt(wallet.balance) : "…") : "0"} Âmbar Vital
           </b>
           <button onClick={() => show("odds")}>Chances</button>
         </div>
         <h2>Santuário da Gênese</h2>
+        <div className="ritual-title">Invocação de sementes</div>
         <div className={"ritual " + (playing ? "opening" : "")} key={slot}>
           {Array.from({ length: 16 }, (_, j) => (
             <em key={j} style={{ left: ((j * 37) % 97) + "%", animationDelay: -j * 0.41 + "s" }} />
           ))}
-          <i
-            className="being"
-            style={batch && !drop ? { backgroundPosition: "50% 0" } : portrait(i)}
-          />
+          <i className="being" style={!drop ? { backgroundPosition: "50% 0" } : portrait(i)} />
           {playing && (
             <>
               <i className="kernel" />
@@ -229,13 +219,21 @@ export function Sanctuary({
             </>
           ) : (
             <>
-              <h3>Silva · Guardiã Eterna</h3>
-              <small>Exclusivas do Santuário · Silva e Véspera</small>
+              <div className="botanical-pair">
+                <i style={portrait(22)} />
+                <div>
+                  <small>Flores exclusivas</small>Silva &amp; Véspera
+                </div>
+                <i style={portrait(23)} />
+              </div>
               <div className="offers">
                 {([1, 5] as const).map((n) => (
                   <button key={n} disabled={busy} onClick={() => show(n)}>
-                    Invocar ×{n}
-                    <small>{n === 1 ? "10.000" : "45.000 · −10%"}</small>
+                    {n === 5 && <b>−10%</b>}Invocar ×{n}
+                    <small>
+                      <i />
+                      {n === 1 ? "10.000" : "45.000"}
+                    </small>
                   </button>
                 ))}
               </div>

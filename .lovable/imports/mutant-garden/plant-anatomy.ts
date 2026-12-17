@@ -656,18 +656,23 @@ export function renderPlant(
     }
     pop();
   } else {
-    const fox=i===22;
+    const silva=i===22;
     leaves("#268775",F.leaf,.06,.31,.1,sway);
     put(c,F.ball,0,.35,0,.23,.29,.18);
     for(const side of [-1,1]){
-      for(let j=0;j<(fox?3:5);j++){
-        put(j%2?c:fox?"#48d7a9":"#773cc7",fox?F.tendril:F.wing,side*(.16+j*.025),.31+j*.045,-.1,.095,.35,.11,0,0,-side*(.45+j*.27+.13*sin(t*3+j)));
+      for(let j=0;j<(silva?3:5);j++){
+        put(j%2?c:silva?"#48d7a9":"#773cc7",silva?F.tendril:F.wing,side*(.16+j*.025),.31+j*.045,-.1,.095,.35,.11,0,0,-side*(.45+j*.27+.13*sin(t*3+j)));
       }
-      put(c,F.cone,side*.17,.81,0,.095,.19,.09,0,0,-side*.28);
+
     }
     push(.01,.67,0,0,0,nod);
-    put(fox?"#fff8d9":"#d391ff",F.ball,0,0,0,.26,.24,.22);
-    face(.225,{iris:fox?"#16845b":"#ffc43d",lid:c,mood:.2,mouth:eager?1:0,blink,s:.08});
+    const petals=silva?9:6;
+    for(let j=0;j<petals;j++){
+      const a=j*2*PI/petals+.04*sin(t*2);
+      put(c,silva?F.petal:F.petalGlass,.24*sin(a),.24*cos(a),-.06,.13,.22,.08,0,0,-a);
+    }
+    put(silva?"#fff8d9":"#d391ff",F.ball,0,0,0,.26,.24,.22);
+    face(.225,{iris:silva?"#16845b":"#ffc43d",lid:c,mood:.2,mouth:eager?1:0,blink,s:.08});
     pop();
   }
 

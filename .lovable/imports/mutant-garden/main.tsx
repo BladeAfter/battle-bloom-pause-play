@@ -1,3 +1,4 @@
+import { flowerArt } from "./botanical.ts";
 import { Sanctuary } from "./sanctuary.tsx";
 import {Bench,specimen} from "./bench.tsx";
 import {form,fee,pairing,resolve,title,type Pair,type Finding} from "./fusion.ts";
@@ -28,7 +29,8 @@ type CloudAccount = {
   plants: { hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
-type CloudBridge = { experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+let amber:number|null=null;
+type CloudBridge = { amber:()=>Promise<number>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
 type Archive={findings:Finding[];pending:number};
 let records:Archive={findings:[],pending:-1},busy=false;
 function archive(){return account?records:saved}
@@ -63,6 +65,7 @@ async function syncCloud() {
     if(!current&&account)return;
     account=current;
     if (account) {
+      void cloud()!.amber().then(value=>amber=value).catch(()=>amber=null);
       records=await cloud()!.experiment("list",0,0,0).catch(()=>records);
       saved.nick = account.profile.nickname;
       saved.level = account.profile.highestStage;
@@ -263,7 +266,7 @@ function dragSeed(e: React.PointerEvent<HTMLButtonElement>, i: number) {
   el.onpointercancel = () => view.highlight(-100, -100);
 }
 function Portrait({ i }: { i: number }) {
-  if(i>=22)return <span className="portrait" style={{backgroundImage:"url(./bloom/genesis.webp)",backgroundSize:"300% 200%",backgroundPosition:(i-22)*50+"% 100%"}}/>;
+  if(i>=22)return <span className="portrait" style={flowerArt(i)}/>;
   const f=archive().findings.find(f=>f.kind===i);if(f&&(!account||account.plants.some(p=>p.species===i&&p.representative!==false&&p.hybridForm===form(f))))return specimen(f);
   return i >= 0 ? (
     <span
@@ -542,6 +545,7 @@ function UI() {
           go={go}
           low={saved.q === 0}
           account={!!account}
+          amber={account?amber:0}
           coins={account?.profile.biomoedas ?? 0}
           crystals={account?.profile.mutationCrystals ?? 0}
         />
@@ -622,7 +626,7 @@ function UI() {
           </footer>
         </>
       ) : (
-        <section className={mode==="pause"?"intermission":g.end === "Base destruída" ? "defeat-screen" : ""}>
+        <section className={mode==="settings"?"preferences":mode==="pause"?"intermission":g.end === "Base destruída" ? "defeat-screen" : ""}>
           <article>
             {lab ? (
               <>
@@ -722,6 +726,7 @@ function UI() {
                     {mode==="pause"&&<div className="pause-stage">Fase {g.stage+1} · {stageName(g.stage)}</div>}<p>Qualidade gráfica</p><div className="graphics">
                     {["Baixo", "Médio", "Alto", "Ultra"].map((v, i) => (
                       <button
+                        aria-pressed={saved.q===i}
                         className={saved.q === i ? "chosen" : ""}
                         key={i}
                         onClick={() => {
@@ -739,7 +744,7 @@ function UI() {
                     </p>
                   </>
                 )}
-                <button onClick={home}>Início</button>
+                <button onClick={home}>{mode==="settings"?"Voltar ao jardim":"Início"}</button>
                 {mode === "pause" && (
                   <button className="go" onClick={() => (mode = "play")}>
                     Continuar

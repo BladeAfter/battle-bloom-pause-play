@@ -1,3 +1,4 @@
+import { flowerCell } from "./botanical.ts";
 import * as T from "three";
 import type { PlantFx } from "./plant-anatomy.ts";
 
@@ -34,7 +35,7 @@ const eyelids = [
 
 // The card grid and the battlefield share the same row-major seed order.
 export function blooms(scene: T.Scene) {
-  const exclusive=new T.TextureLoader().load("./bloom/genesis.webp");exclusive.colorSpace=T.SRGBColorSpace;
+
   const hybrids = new T.TextureLoader().load("./bloom/hybrids.webp");
   hybrids.colorSpace = T.SRGBColorSpace;
   const map = new T.TextureLoader().load("./bloom/plants.webp");
@@ -95,6 +96,8 @@ export function blooms(scene: T.Scene) {
  vec4 ink=texture2D(atlas,tex);
  float id=light.x,t=light.y;
  if(light.w>0.){closeEye(ink.rgb,leftEye);closeEye(ink.rgb,rightEye);}
+ if(id==22.) ink.rgb=vec3(ink.b*.74,ink.r,ink.g);
+ if(id==23.) ink.rgb=vec3(ink.g,ink.r*.7,ink.b);
  ink.rgb*=1.+light.z+.35*motion.z;
  ink.rgb=mix(ink.rgb,vec3(1.,.24,.09),motion.y*.48);
  if(id==2.) ink.rgb+=vec3(.35,.38,.04)*pow(max(0.,sin(t*8.-local.y*5.)),5.)*ink.g;
@@ -139,14 +142,15 @@ export function blooms(scene: T.Scene) {
       sprite.position.set(x, y - 0.04 * scale, z);
       sprite.scale.setScalar(scale);
       const uniforms = sprite.material.uniforms;
-      const variant = i>=22 ? i-19 : hybrids.image ? (fx.variant ?? -1) : -1;
-      uniforms.atlas!.value = i>=22?exclusive:variant >= 0 ? hybrids : map;
+      const tile = flowerCell(i);
+      const variant = hybrids.image ? (fx.variant ?? -1) : -1;
+      uniforms.atlas!.value = variant >= 0 ? hybrids : map;
       if (variant >= 0) uniforms.cell!.value.set(-1 - (variant % 3), 1 - Math.floor(variant / 3));
-      else uniforms.cell!.value.set(i % 6, 3 - Math.floor(i / 6));
+      else uniforms.cell!.value.set(tile % 6, 3 - Math.floor(tile / 6));
       const phase = t * (2.1 + (i % 5) * 0.17) + x * 5 + i + z;
       const progress = kick;
       uniforms.motion!.value.set(phase, fx.hurt ?? 0, Math.sin(Math.PI * progress), fx.fade ?? 0);
-      const eyes = eyelids[i]??eyelids[0]!;
+      const eyes = eyelids[tile]??eyelids[0]!;
       uniforms.leftEye!.value = eyes.left;
       uniforms.rightEye!.value = eyes.right;
       uniforms.pigment!.value = eyes.color;

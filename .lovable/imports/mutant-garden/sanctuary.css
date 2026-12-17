@@ -267,3 +267,202 @@
     display: none;
   }
 }
+.genesis {
+  background:
+    linear-gradient(#021918cc, #011817ed),
+    url(/bloom/shrine.webp) center/cover;
+}
+.genesis .altar {
+  width: min(100vw, max(440px, 67dvh));
+  padding-inline: clamp(10px, 3vw, 22px);
+  min-height: max(100%, 470px);
+  box-shadow: 0 0 60px #001917;
+}
+.genesis .altar:before {
+  background:
+    linear-gradient(#001a19ea, #00161655 19%, transparent 39% 57%, #021c19ed 77%, #020f14),
+    url(/bloom/shrine.webp) center 55% / cover;
+}
+.genesis .gbar b {
+  background: #041c1bda;
+  border: 1px solid #d9b96e88;
+  box-shadow: inset 0 2px 6px #0008;
+  border-radius: 24px;
+  padding-right: 12px;
+  gap: 4px;
+  font-size: 0.92em;
+}
+.genesis .gbar button {
+  border-radius: 30px;
+  min-width: 38px;
+  padding: 0 11px;
+}
+.genesis .gbar button:first-child {
+  font-size: 20px;
+}
+.genesis .altar > h2 {
+  font: 900 clamp(21px, min(6.9vw, 4.5dvh), 34px)/1.15 system-ui;
+  letter-spacing: -0.035em;
+  margin: 0.38em 0 0.16em;
+  color: #ffeb9b;
+  text-shadow:
+    0 2px #71380e,
+    0 4px 8px #001411;
+}
+.ritual-title,
+.botanical-pair small {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #b7fbd4;
+  font-size: clamp(9px, 1.4dvh, 12px);
+  font-weight: 800;
+}
+.genesis .ritual {
+  overflow: visible;
+  pointer-events: none;
+}
+.genesis .ritual:before {
+  content: "";
+  position: absolute;
+  width: min(80cqw, 112cqh);
+  aspect-ratio: 1;
+  background: radial-gradient(ellipse, #fff9a8aa, #77ffa336 40%, transparent 69%);
+}
+.genesis [data-tier="-1"] .ritual .being {
+  width: min(49cqw, 72cqh);
+  filter: drop-shadow(0 0 14px #fcf685cc);
+}
+.genesis .botanical-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: auto;
+  color: #ffebaa;
+  font-size: clamp(16px, 2.5dvh, 21px);
+  background: linear-gradient(90deg, transparent, #031c19bc 26% 74%, transparent);
+}
+.genesis .botanical-pair i {
+  width: clamp(42px, 8dvh, 70px);
+}
+.genesis .botanical-pair small {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.genesis .offers {
+  gap: 9px;
+  margin: 14px 0 10px;
+}
+.genesis .offers button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  border-radius: 19px;
+  padding: 8px 0 6px;
+  margin: 0;
+  line-height: 1.25;
+  font-weight: 900;
+  font-size: clamp(16px, 2.5dvh, 21px);
+}
+.genesis .offers button:first-child {
+  background: linear-gradient(#347866, #154f42 48%, #0c3a33 51%, #185146);
+  color: #fff6ce;
+  text-shadow: 0 2px #00140f;
+  border-color: #d6be7e;
+  box-shadow:
+    0 4px #09251c,
+    inset 0 2px #8de0c766;
+}
+.genesis .offers small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+.genesis .offers small i {
+  width: 23px;
+  filter: drop-shadow(0 1px 2px #2a1a0a);
+}
+.genesis .offers b {
+  position: absolute;
+  top: -12px;
+  right: 3px;
+  color: white;
+  background: linear-gradient(#e35635, #a92619);
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid #ffefb6;
+  font-size: 12px;
+  text-shadow: 0 1px 2px #551206;
+}
+.genesis .gpanel > button:not(.grain) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 4px 3%;
+  color: #e4dfbc;
+  font-size: 0.95em;
+}
+.genesis .gpanel > button + button:not(.grain) {
+  border-left: 1px solid #a38d5277;
+  border-radius: 0;
+}
+.gveil {
+  z-index: 4;
+}
+@media (max-height: 600px) {
+  .genesis .ritual-title {
+    display: none;
+  }
+  .genesis .offers button {
+    padding: 4px 0;
+  }
+  .genesis .offers {
+    margin-bottom: 6px;
+  }
+  .genesis .altar {
+    padding-block: 5px;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 545px) and (max-height: 610px) {
+  .genesis .altar {
+    width: min(100vw, 940px);
+    min-height: max(100%, 280px);
+    display: grid;
+    grid-template-columns: 44% 56%;
+    grid-template-rows: auto auto 1fr;
+    padding: 4px 12px;
+  }
+  .genesis .altar:before {
+    background:
+      linear-gradient(90deg, transparent 23%, #03201ef7 49%, #04171d 100%),
+      url(/bloom/shrine.webp) left 56%/51% auto no-repeat;
+  }
+  .genesis .gbar {
+    grid-column: 1/-1;
+  }
+  .genesis .altar > h2 {
+    grid-column: 2;
+    margin: 0.35em 0 0;
+  }
+  .genesis .ritual-title {
+    display: none;
+  }
+  .genesis .ritual {
+    grid-area: 2/1/4/2;
+  }
+  .genesis .gpanel {
+    grid-area: 3/2;
+    align-self: center;
+  }
+  .genesis .gveil > div {
+    max-width: 470px;
+  }
+  .genesis .grain i {
+    width: min(7vw, 42px);
+  }
+  .genesis .gpanel p {
+    margin: 0.2em auto;
+  }
+}

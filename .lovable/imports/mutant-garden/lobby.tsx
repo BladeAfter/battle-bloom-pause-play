@@ -39,7 +39,7 @@ export function Art({ id }: { id: number }) {
   return (
     <span
       aria-hidden="true"
-      className="game-art"
+      className="game-art" data-art={id}
       style={{ backgroundPosition: `${((id % 4) * 100) / 3}% ${Math.floor(id / 4) * 50}%` }}
     >
       <Icon
@@ -76,6 +76,7 @@ export function Lobby({
   level,
   wins,
   account,
+  amber,
   coins,
   crystals,
 }: {
@@ -89,6 +90,7 @@ export function Lobby({
   level: number;
   wins: number;
   account: boolean;
+  amber:number|null;
   coins: number;
   crystals: number;
 }) {
@@ -180,9 +182,11 @@ export function Lobby({
             {crystals}
           </button>
         )}
-        <button onClick={() => go("green")} aria-label="DNA">
-          <Art id={9} />
-          {dna}
+        <button className="resource-pill dna-pill" onClick={()=>go("green")} aria-label={dna+" DNA"}>
+          <Icon id="dna"/>{dna.toLocaleString("pt-BR")}
+        </button>
+        <button className="resource-pill amber-pill" onClick={()=>go("store")} aria-label={"Âmbar Vital "+(amber??"indisponível")}>
+          <i/>{amber==null?"—":amber.toLocaleString("pt-BR",{notation:amber>=100000?"compact":"standard"})}
         </button>
         <button aria-label="Ajustes" onClick={() => go("settings")}>
           <Icon id="gear" />
