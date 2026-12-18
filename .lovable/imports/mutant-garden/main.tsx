@@ -95,6 +95,8 @@ async function syncCloud() {
     const current = (await cloud()?.getState()) ?? null;
     if(!current&&account)return;
     account=current;
+    // Upgrade an open preview only if the player is still in the shop.
+    if (account && mode === "store") cloud()?.go("/loja");
     if (account) {
       void cloud()!.amber().then(value=>amber=value).catch(()=>amber=null);
       records=await cloud()!.experiment("list",0,0,0).catch(()=>records);
@@ -350,7 +352,13 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
-  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
+  if (v === "store") {
+    const bridge = cloud();
+    if (account && bridge) return bridge.go("/loja");
+    mode = "store";
+    return;
+  }
+  const paths: Record<string, string> = { account: "/incubacao", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
   if(syncing&&v!=="wallet"&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
   if(!account&&v!=="wallet"&&(v==="lab"||v==="profile"||paths[v])){cloud()?.go("/auth");return}
   if(v==="wallet"&&!account){if(cloud())return cloud()!.previewWallet();v="store"}

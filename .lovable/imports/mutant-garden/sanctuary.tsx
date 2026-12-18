@@ -150,7 +150,7 @@ export function Sanctuary({
           </button>
           <button className="balance" disabled={!walletPage} onClick={walletPage}>
             <i />
-            {invoke ? (wallet ? fmt(wallet.balance) : "…") : "0"} Âmbar Vital
+            {invoke ? (wallet ? fmt(wallet.balance) : "…") : "—"} Âmbar Vital
           </button>
           <button onClick={() => show("odds")}>Chances</button>
         </div>
