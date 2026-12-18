@@ -30,3 +30,4 @@
 - [ ] Validar compras, incubação, evolução e resgate em uma sessão real; aguarda uma conta confirmada para o teste completo.
 - [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
+- [ ] Ativar depósitos automáticos e saques manuais: aguarda confirmação da moeda/rede e da carteira de recebimento; não liberar envio de valores antes da verificação segura.
