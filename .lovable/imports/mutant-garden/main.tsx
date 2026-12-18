@@ -113,7 +113,7 @@ async function syncCloud() {
     }
   } catch {
     if(account){note("Não foi possível atualizar a conta");return}
-    note("Sincronização indisponível. Modo solo ativo.");
+    note("Reconectando ao Santuário...");
   }finally{syncing=false}
 }
 window.addEventListener("mutant-cloud-ready", syncCloud);
@@ -132,7 +132,8 @@ let saved = {
   last: Date.now(),
   q: 1,
 };
-// The previous mg1 save stays untouched for a reviewed legacy import.
+// Discard obsolete device progress; the account is loaded only from Cloud.
+try { localStorage.removeItem('mg1'); } catch { /* Storage can be unavailable. */ }
 // A guest can try combat, but cannot earn or spend account resources.
 function player():Player{
  const tg=cloud()?.telegram

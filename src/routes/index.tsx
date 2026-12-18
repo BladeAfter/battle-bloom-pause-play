@@ -46,6 +46,7 @@ function Index() {
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const verifiedPlayer = useRef<Awaited<ReturnType<typeof getState>>['telegram']>(undefined);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const prepare=useServerFn(prepareInviteFn);
@@ -59,8 +60,46 @@ function Index() {
   const mutants = useServerFn(mutantFn);
   const wallet = useServerFn(financeFn);
   const experiment = useServerFn(hybridLabFn);
+  const [entry, setEntry] = useState<'loading' | 'ready' | 'telegram' | 'reconnecting'>('loading');
+  const [opened, setOpened] = useState(false);
   useEffect(() => {
-    connectGame();
+    let stopped = false, running = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const load = async () => {
+      if (running || stopped || document.hidden) return;
+      running = true;
+      try {
+        if (!await connected()) {
+          if (!stopped) setEntry('telegram');
+          return;
+        }
+        const state = await getState();
+        if (!stopped) {
+          verifiedPlayer.current = state.telegram;
+          queryClient.setQueryData(['genetic-state'], state);
+          setOpened(true);
+          setEntry('ready');
+          frame.current?.contentWindow?.dispatchEvent(new Event('mutant-cloud-ready'));
+        }
+      } catch {
+        if (!stopped) setEntry('reconnecting');
+      } finally {
+        running = false;
+        if (!stopped) timer = setTimeout(() => void load(), 15000);
+      }
+    };
+    const resume = () => { clearTimeout(timer); void load(); };
+    void load();
+    window.addEventListener('online', resume);
+    window.addEventListener('focus', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      window.removeEventListener('online', resume);
+      window.removeEventListener('focus', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, []);
   useEffect(() => {
     const shell = frame.current?.parentElement;
@@ -89,7 +128,7 @@ function Index() {
       for (const event of events) app?.offEvent?.(event, sync);
       window.removeEventListener("resize", sync);
     };
-  }, []);
+  }, [opened]);
   function connectGame() {
     const target = frame.current?.contentWindow;
     if (!target) return;
@@ -126,7 +165,7 @@ function Index() {
         christmas: async () => { await connected(); return christmas(); },
         previewWallet: () => show("guest"),
         eventWallet: () => show("event"),
-        telegram: miniApp()?.initDataUnsafe?.user,
+        telegram: verifiedPlayer.current,
         identity: async (data: Parameters<typeof identity>[0]["data"]) => {
           const result = await identity({ data });
           if (data) void queryClient.invalidateQueries({ queryKey: ["genetic-state"] });
@@ -186,7 +225,7 @@ function Index() {
   }
   return (
     <main className="game-shell">
-      <iframe
+      {opened && <iframe
         ref={frame}
         title="Muta Bloom"
         src={"/mutant-garden.html"+(typeof window!=="undefined"&&window.location.hash==="#missions"?"#missions":"")}
@@ -194,7 +233,15 @@ function Index() {
         allow="autoplay; fullscreen"
         allowFullScreen
         onLoad={connectGame}
-      />
+      />}
+      {entry !== 'ready' && <div className="money" role="status" aria-live="polite">
+        <div>
+          <h1>MutaBloom</h1>
+          <p>{entry === 'telegram' ? 'Seu jardim espera por você no Telegram.' : entry === 'loading' ? 'Despertando seu jardim...' : 'Reconectando ao Santuário...'}</p>
+          <p>{entry === 'telegram' ? 'Abra o bot oficial para entrar automaticamente e continuar sua aventura.' : 'Suas plantas e seu progresso permanecem protegidos.'}</p>
+          {(entry === 'telegram' || entry === 'reconnecting') && <a href="https://t.me/mutabloombot?startapp">Abrir @mutabloombot</a>}
+        </div>
+      </div>}
       {walletMode && <Wallet guest={walletMode==="guest"} close={() => {
         show(null);
         frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));

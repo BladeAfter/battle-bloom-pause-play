@@ -255,6 +255,48 @@ export type Database = {
           },
         ]
       }
+      genesis_batches: {
+        Row: {
+          count: number
+          created_at: string
+          drops: NonNullable<Json>
+          finished: boolean
+          price: number
+          request: string
+          revealed: number[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count: number
+          created_at?: string
+          drops: NonNullable<Json>
+          finished?: boolean
+          price: number
+          request: string
+          revealed?: number[]
+          user_id: string
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          drops?: NonNullable<Json>
+          finished?: boolean
+          price?: number
+          request?: string
+          revealed?: number[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "genesis_batches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       hybrid_discoveries: {
         Row: {
           a: number
@@ -308,6 +350,7 @@ export type Database = {
           hybrid_form: number | null
           id: string
           locked: boolean
+          origin: string | null
           rarity: number
           representative: boolean
           species: number
@@ -321,6 +364,7 @@ export type Database = {
           hybrid_form?: number | null
           id?: string
           locked?: boolean
+          origin?: string | null
           rarity?: number
           representative?: boolean
           species: number
@@ -333,6 +377,7 @@ export type Database = {
           hybrid_form?: number | null
           id?: string
           locked?: boolean
+          origin?: string | null
           rarity?: number
           representative?: boolean
           species?: number
@@ -365,12 +410,23 @@ export type Database = {
           highest_stage: number
           last_boss: number
           last_free_incubation: string | null
+          last_seen_at: string | null
           mutation_crystals: number
           nickname: string
           pity: number
+          referral_code: string
+          referred_by: string | null
           selected_deck: number[]
+          starter_journey: boolean
+          telegram_first_name: string | null
+          telegram_id: string | null
+          telegram_language: string | null
+          telegram_last_name: string | null
+          telegram_photo_url: string | null
+          telegram_username: string | null
           updated_at: string
           user_id: string
+          welcome_pending: boolean
         }
         ComputedFields: never
         Insert: {
@@ -389,12 +445,23 @@ export type Database = {
           highest_stage?: number
           last_boss?: number
           last_free_incubation?: string | null
+          last_seen_at?: string | null
           mutation_crystals?: number
           nickname?: string
           pity?: number
+          referral_code?: string
+          referred_by?: string | null
           selected_deck?: number[]
+          starter_journey?: boolean
+          telegram_first_name?: string | null
+          telegram_id?: string | null
+          telegram_language?: string | null
+          telegram_last_name?: string | null
+          telegram_photo_url?: string | null
+          telegram_username?: string | null
           updated_at?: string
           user_id: string
+          welcome_pending?: boolean
         }
         Update: {
           alpha_cores?: number
@@ -412,14 +479,63 @@ export type Database = {
           highest_stage?: number
           last_boss?: number
           last_free_incubation?: string | null
+          last_seen_at?: string | null
           mutation_crystals?: number
           nickname?: string
           pity?: number
+          referral_code?: string
+          referred_by?: string | null
           selected_deck?: number[]
+          starter_journey?: boolean
+          telegram_first_name?: string | null
+          telegram_id?: string | null
+          telegram_language?: string | null
+          telegram_last_name?: string | null
+          telegram_photo_url?: string | null
+          telegram_username?: string | null
           updated_at?: string
           user_id?: string
+          welcome_pending?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      starter_receipts: {
+        Row: {
+          granted_at: string
+          owner: string
+          telegram_id: number | null
+          welcomed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          owner: string
+          telegram_id?: number | null
+          welcomed_at?: string | null
+        }
+        Update: {
+          granted_at?: string
+          owner?: string
+          telegram_id?: number | null
+          welcomed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "starter_receipts_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       telegram_announcements: {
         Row: {
@@ -505,6 +621,28 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      telegram_launches: {
+        Row: {
+          browser_key: string
+          created_at: string
+          proof: string
+          telegram_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          browser_key: string
+          created_at?: string
+          proof: string
+          telegram_id: string
+        }
+        Update: {
+          browser_key?: string
+          created_at?: string
+          proof?: string
+          telegram_id?: string
+        }
+        Relationships: []
       }
       telegram_preferences: {
         Row: {
@@ -744,6 +882,10 @@ export type Database = {
           message: string
         }[]
       }
+      claim_telegram_launch: {
+        Args: { p_browser: string; p_proof: string; p_telegram: string }
+        Returns: boolean
+      }
       elemental_action: {
         Args: {
           p_action: string
@@ -756,6 +898,15 @@ export type Database = {
       }
       equip_bioimplant: { Args: { p_collection_id: string }; Returns: Json }
       garden_identity: { Args: { a?: string; n?: string }; Returns: Json }
+      genesis: {
+        Args: {
+          p_action: string
+          p_count: number
+          p_request: string
+          p_slot: number
+        }
+        Returns: Json
+      }
       get_genetic_leaderboard: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -825,12 +976,17 @@ export type Database = {
         Args: { op: string; req: string; u: string; v: Json }
         Returns: Json
       }
+      touch_player: { Args: Record<PropertyKey, never>; Returns: undefined }
       update_game_deck: { Args: { p_deck: number[] }; Returns: Json }
       update_game_identity: {
         Args: { p_avatar: string; p_nickname: string }
         Returns: Json
       }
       upgrade_base: { Args: Record<PropertyKey, never>; Returns: Json }
+      welcome_guardians: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"

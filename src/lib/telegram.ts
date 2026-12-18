@@ -16,7 +16,17 @@ let pending: Promise<boolean> | undefined;
 async function connect() {
   const app = miniApp();
   app?.ready();
-  if (!app?.initData) return !!(await supabase.auth.getUser()).data.user;
+  const current = (await supabase.auth.getUser()).data.user;
+  if (!app?.initData) return !!current;
+  // Reuse the server-validated session instead of exchanging an expired launch on every action.
+  let launchId: string | null = null;
+  try {
+    const launch: unknown = JSON.parse(new URLSearchParams(app.initData).get('user') ?? 'null');
+    const parsed = z.object({ id: z.number().int().positive().safe() }).safeParse(launch);
+    if (parsed.success) launchId = String(parsed.data.id);
+  } catch { /* The server rejects malformed launches. */ }
+  if (current && launchId && current.app_metadata['telegram_id'] === launchId) return true;
+  if (current) await supabase.auth.signOut();
   const token_hash = await openTelegram({ data: app.initData });
   if (!token_hash) return false;
   const result = await supabase.auth.verifyOtp({ type: "email", token_hash });

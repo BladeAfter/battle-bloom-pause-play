@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { it, expect } from "vitest";
-import { verifyLaunch, telegramLogin } from "../lib/telegram.server";
+import { verifyLaunch, telegramLogin, launchProof } from "../lib/telegram.server";
 it("valida o lançamento assinado do bot e respeita a janela de tempo", async () => {
   const pair = (await crypto.subtle.generateKey("Ed25519", true, [
     "sign",
@@ -20,6 +20,27 @@ it("valida o lançamento assinado do bot e respeita a janela de tempo", async ()
   await expect(verifyLaunch(params.toString(), "101", key)).rejects.toThrow();
   params.set("auth_date", "0");
   await expect(verifyLaunch(params.toString(), "100", key)).rejects.toThrow();
+});
+it('rejeita ID forjado, campos repetidos e data futura', async () => {
+  const pair = await crypto.subtle.generateKey('Ed25519', true, ['sign','verify']) as CryptoKeyPair;
+  const key = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const params = new URLSearchParams({auth_date: String(Math.floor(Date.now()/1000)), user: JSON.stringify({id: 7,first_name:'Ana'})});
+  const message = '100:WebAppData\n' + Array.from(params, ([k,v]) => k+'='+v).join('\n');
+  params.set('signature', Buffer.from(await crypto.subtle.sign('Ed25519',pair.privateKey,new TextEncoder().encode(message))).toString('base64url'));
+  await expect(verifyLaunch(params.toString(), '100', key)).resolves.toHaveProperty('id',7);
+  await expect(verifyLaunch(params.toString()+'&user='+encodeURIComponent(params.get('user')!), '100', key)).rejects.toThrow();
+  params.set('user',JSON.stringify({id:8,first_name:'Ana'}));
+  await expect(verifyLaunch(params.toString(), '100', key)).rejects.toThrow();
+  params.set('auth_date',String(Math.floor(Date.now()/1000)+3600));
+  await expect(verifyLaunch(params.toString(), '100', key)).rejects.toThrow();
+});
+it('normaliza a assinatura para que mudar a codificação não permita reutilizar a abertura', async () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(64));
+  const signature = Buffer.from(bytes).toString('base64url');
+  const proof = await launchProof('signature='+signature, '100');
+  expect(await launchProof('user=ignored&signature='+signature+'%3D%3D', '100')).toBe(proof);
+  expect(await launchProof('signature='+encodeURIComponent(Buffer.from(bytes).toString('base64')), '100')).toBe(proof);
+  expect(await launchProof('signature='+signature, '101')).not.toBe(proof);
 });
 it("sem ID configurado, não inicia uma conta", async () => {
   const bot = process.env["TELEGRAM_BOT_ID"];

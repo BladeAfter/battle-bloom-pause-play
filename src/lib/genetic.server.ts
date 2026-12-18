@@ -67,6 +67,12 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
   const now = Date.now();
   const hours = Math.min(8, Math.max(0, (now - new Date(profile.cultivation_last_claim_at).getTime()) / 3_600_000));
   return {
+    ...(profile.telegram_id ? {telegram: {
+      first_name: profile.telegram_first_name ?? profile.nickname,
+      ...(profile.telegram_last_name ? {last_name: profile.telegram_last_name} : {}),
+      ...(profile.telegram_username ? {username: profile.telegram_username} : {}),
+      ...(profile.telegram_photo_url ? {photo_url: profile.telegram_photo_url} : {}),
+    }} : {}),
     preferences: readGamePreferences(profile.game_preferences,profile.highest_stage),
     friends: gameSaveSchema.shape.friends.catch([]).parse(profile.game_friends),
     profile: {

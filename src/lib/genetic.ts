@@ -42,6 +42,7 @@ export type Discovery = {
 };
 export type CultivationClaim = { id: string; bossStage: number; hours: number; amount: number; claimedAt: string };
 export type GeneticState = {
+  telegram?: {first_name: string; last_name?: string; username?: string; photo_url?: string};
   preferences: {quality:number;sound:boolean;stage:number;language:string};
   friends: {name:string;ids:number[]}[];
   profile: GeneticProfile;

@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/loja")({
   component: SanctuaryPage,
 });
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -37,6 +37,12 @@ function SanctuaryPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const call = useServerFn(genesisFn);
+  const invoke = useCallback(async (data: Parameters<typeof call>[0]['data']) => {
+    const wallet = await call({ data });
+    if (data.action === 'draw' || wallet.pending)
+      void client.invalidateQueries({ queryKey: ['genetic-state'] });
+    return wallet;
+  }, [call, client]);
   if(walletOpen)return <Wallet close={()=>toggle(false)}/>;
   if (resources) return <ShopPage />;
   return (
@@ -45,12 +51,7 @@ function SanctuaryPage() {
       exit={() => navigate({ to: "/" })}
       collection={() => navigate({ to: "/colecao" })}
       extras={() => set(true)}
-      invoke={async (data) => {
-        const wallet = await call({ data });
-        if (data.action === "draw" || wallet.pending)
-          void client.invalidateQueries({ queryKey: ["genetic-state"] });
-        return wallet;
-      }}
+      invoke={invoke}
     />
   );
 }

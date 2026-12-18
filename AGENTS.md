@@ -43,3 +43,5 @@ use the editor.
 - Expose only the six explicitly allowlisted player-facing rows in `game_config`; keep incubation internals and every future configuration unreadable through client table access unless deliberately reviewed and added to the policy.
 
 - Account-owned game state uses Cloud RPC operations; game-save.ts validates non-economic preferences only. Never import device balances directly or allow browser calls to result-crediting RPCs; verified replay commits use service-role-only operations. Why: one authoritative account balance across devices.
+- Telegram login verifies Telegram's production Ed25519 signature and binds launch exchanges to a server-recorded HttpOnly browser identifier; reuse verified Auth sessions, never initDataUnsafe identities. Why: the connector keeps the bot token private and repeated exchanges must not enable impersonation.
+- Genesis draws lock ton_accounts and record inventory, debit and request atomically through genesis; read pending batches before offering another draw. Why: AV has one authoritative balance and interrupted draws must not be charged twice.

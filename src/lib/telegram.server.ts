@@ -41,10 +41,22 @@ export async function verifyLaunch(
       id: z.number().int().positive().safe(),
       username: z.string().max(64).optional(),
       first_name: z.string(),
+      last_name: z.string().max(256).optional(),
+      photo_url: z.string().url().max(2048).optional(),
+      language_code: z.string().max(16).optional(),
     })
     .parse(JSON.parse(params.get("user") ?? "null"));
 }
 // Read only after verifying the whole signed launch. Never use the browser URL.
+export async function launchProof(raw: string, bot: string) {
+  const sig = new URLSearchParams(raw).get('signature') ?? '';
+  const bytes = Uint8Array.from(atob(sig.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const prefix = new TextEncoder().encode(bot + ':');
+  const canonical = new Uint8Array(prefix.length + bytes.length);
+  canonical.set(prefix); canonical.set(bytes, prefix.length);
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', canonical)),
+    v => v.toString(16).padStart(2, '0')).join('');
+}
 export function invitationFromLaunch(raw: string) {
   return /^ref_([A-Z0-9]{8})$/.exec(new URLSearchParams(raw).get("start_param") ?? "")?.[1] ?? null;
 }
@@ -52,7 +64,18 @@ export async function telegramLogin(raw: string) {
   const bot = process.env["TELEGRAM_BOT_ID"]?.trim();
   if (!bot) return null;
   const tg = await verifyLaunch(raw, bot);
+  // Telegram's Ed25519 proof avoids requiring the private bot token.
+  // Bind retries to an HttpOnly browser key so a copied launch cannot be exchanged elsewhere.
+  const { getCookie, setCookie } = await import('@tanstack/react-start/server');
+  const cookie = getCookie('mutabloom-launch');
+  const browser = cookie && z.string().uuid().safeParse(cookie).success ? cookie : crypto.randomUUID();
+  const proof = await launchProof(raw, bot);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const claim = await supabaseAdmin.rpc('claim_telegram_launch', {
+    p_proof: proof, p_browser: browser, p_telegram: String(tg.id),
+  });
+  if (claim.error || !claim.data) throw Error('Reabra o jogo pelo bot oficial.');
+  setCookie('mutabloom-launch', browser, { httpOnly: true, secure: true, sameSite: 'none', path: '/', maxAge: 86400 });
   const admin = supabaseAdmin.auth.admin;
   const email = "tg-" + tg.id + "@players.invalid";
   const name = (tg.username || tg.first_name).trim().slice(0, 24);
@@ -71,6 +94,13 @@ export async function telegramLogin(raw: string) {
   const { data, error } = await admin.generateLink({ type: "magiclink", email });
   if (error || data.user.app_metadata["telegram_id"] !== meta.telegram_id)
     throw Error("Identidade indisponível.");
+  const profile = await supabaseAdmin.from('profiles').update({
+    telegram_id: meta.telegram_id, telegram_username: meta.telegram_username,
+    telegram_first_name: tg.first_name, telegram_last_name: tg.last_name ?? null,
+    telegram_photo_url: tg.photo_url ?? null, telegram_language: tg.language_code ?? null,
+    last_seen_at: new Date().toISOString(),
+  }).eq('user_id', data.user.id);
+  if (profile.error) throw Error('Não foi possível carregar sua conta.');
   if (data.user.app_metadata["telegram_username"] !== meta.telegram_username) {
     const update = await admin.updateUserById(data.user.id, {
       app_metadata: { ...data.user.app_metadata, ...meta },

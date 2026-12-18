@@ -9,6 +9,8 @@ export const getGeneticStateFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { readGeneticState } = await import("./genetic.server");
+    const touch = await context.supabase.rpc('touch_player');
+    if (touch.error) throw Error('Não foi possível conectar sua conta.');
     return readGeneticState(context.supabase, context.userId);
   });
 
@@ -162,7 +164,7 @@ export const genesisFn=createServerFn({method:"POST"})
  const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (name:"genesis",args:{p_action:string;p_request:string;p_count:number;p_slot:number})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
  const result=await rpc("genesis",{p_action:data.action,p_request:data.request,p_count:data.count,p_slot:data.slot});
  if(result.error)throw Error(result.error.code==="PGRST202"?"O Santuário aguarda ativação no servidor.":result.error.message);
- return z.object({balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
+ return z.object({balance:z.number(),probabilities:z.array(z.number()).length(7),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
 })
 
 export const mutantFn=createServerFn({method:"POST"})

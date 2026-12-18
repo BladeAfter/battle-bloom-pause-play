@@ -10,16 +10,16 @@ type Batch = {
   revealed: number[];
   drops: { id: string; species: number; rank: number }[];
 };
-type Wallet = { balance: number; pending: string | null; history: Batch[] };
+type Wallet = { balance: number; pending: string | null; history: Batch[]; probabilities: number[] };
 type Command = {
   action: "state" | "draw" | "reveal" | "finish";
   request: string;
   count: 1 | 5;
   slot: number;
 };
-const rates = [55, 28, 12, 3.5, 1, 0.45, 0.05];
+
 const fmt = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 2 });
-function Odds() {
+function Odds({rates}: {rates: number[]}) {
   const [n, set] = React.useState(5);
   return (
     <>
@@ -29,10 +29,10 @@ function Odds() {
           {r.name} · {fmt(rates[i]!)}%
         </div>
       ))}
-      <p>Após o sorteio do patamar, cada espécie tem 1 chance em 24. Sorteios independentes.</p>
+      <p>Após o sorteio do patamar, cada espécie tem 1 chance em 22. Sorteios independentes.</p>
       <details>
         <summary>Espécies disponíveis</summary>
-        {seeds.map((s) => s[1]).join(" · ")}
+        {seeds.slice(0,22).map((s) => s[1]).join(" · ")}
       </details>
       <p>Chance de obter ao menos uma em {n}</p>
       {[1, 5, 10, 50, 100].map((v) => (
@@ -53,7 +53,6 @@ export function Sanctuary({
   walletPage,
   invoke,
   exit,
-  extras,
   collection,
 }: {
   walletPage?:()=>void;
@@ -67,6 +66,7 @@ export function Sanctuary({
   const [error, warn] = React.useState(false),
     [busy, wait] = React.useState(false);
   const lock = React.useRef(false);
+  const drawRequest = React.useRef<string | null>(null);
   const [slot, select] = React.useState(-1);
   const [playing, play] = React.useState(false);
   const batch = wallet?.history.find((b) => b.request === wallet.pending);
@@ -85,44 +85,21 @@ export function Sanctuary({
     lock.current = true;
     wait(true);
     warn(false);
-    show(null);
+    if (action !== 'state') show(null);
     try {
       if (invoke) {
         const next = await invoke({
           action,
           slot: index,
           count,
-          request: batch?.request ?? crypto.randomUUID(),
+          request: action === "draw" ? (drawRequest.current ??= crypto.randomUUID()) : batch?.request ?? crypto.randomUUID(),
         });
         setWallet(next);
-      } else if (action === "draw") {
-        setWallet({
-          balance: 0,
-          pending: "preview",
-          history: [
-            {
-              request: "preview",
-              at: "",
-              price: 0,
-              revealed: [],
-              drops: [22, 23, 0, 1, 7].map((species, j) => ({
-                id: String(j),
-                species,
-                rank: [6, 5, 0, 2, 4][j]!,
-              })),
-            },
-          ],
-        });
-      } else if (action === "reveal" && batch)
-        setWallet({
-          balance: 0,
-          pending: "preview",
-          history: [{ ...batch, revealed: [...batch.revealed, index] }],
-        });
-      else setWallet(undefined);
-      select(action === "reveal" ? index : -1);
+        if (next.pending) drawRequest.current = null;
+      } else throw Error("Abra o jogo pelo bot oficial.");
+      if (action !== 'state') select(action === "reveal" ? index : -1);
       if (action === "reveal") play(true);
-      if (action === "finish" && invoke) collection?.();
+      if (action === "finish") collection?.();
     } catch {
       warn(true);
     } finally {
@@ -131,8 +108,20 @@ export function Sanctuary({
     }
   }
   React.useEffect(() => {
-    if (invoke) void run("state");
-  }, []);
+    if (!invoke) return;
+    const refresh = () => { if (!document.hidden && !lock.current) void run("state"); };
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [invoke]);
   React.useEffect(() => {
     if (!playing) return;
     const t = setTimeout(
@@ -150,9 +139,9 @@ export function Sanctuary({
           </button>
           <button className="balance" disabled={!walletPage} onClick={walletPage}>
             <i />
-            {invoke ? (wallet ? fmt(wallet.balance) : "…") : "0"} Âmbar Vital
+            {wallet ? fmt(wallet.balance) : "…"} Âmbar Vital
           </button>
-          <button onClick={() => show("odds")}>Chances</button>
+          <button disabled={!wallet} onClick={() => show("odds")}>Chances</button>
         </div>
         <h2>Santuário da Gênese</h2>
         <div className="ritual-title">Invocação de sementes</div>
@@ -172,10 +161,8 @@ export function Sanctuary({
         <div className="gpanel" aria-live="polite">
           {error ? (
             <>
-              <p>Não foi possível sincronizar. Confira o saldo e a invocação pendente.</p>
-              <button disabled={busy} onClick={() => run("state")}>
-                Sincronizar
-              </button>
+              <p>Reconectando ao Santuário...</p>
+              <small>Suas plantas e seu saldo permanecem protegidos.</small>
             </>
           ) : batch ? (
             <>
@@ -232,7 +219,7 @@ export function Sanctuary({
               </div>
               <div className="offers">
                 {([1, 5] as const).map((n) => (
-                  <button key={n} disabled={busy} onClick={() => show(n)}>
+                  <button key={n} disabled={busy || error || !wallet || !invoke} onClick={() => show(n)}>
                     {n === 5 && <b>−10%</b>}Invocar ×{n}
                     <small>
                       <i />
@@ -245,14 +232,8 @@ export function Sanctuary({
           )}
           {!batch && (
             <>
-              <button onClick={extras}>Recursos</button>
               <button onClick={() => show("history")}>Histórico</button>
-              <button
-                disabled={busy || error}
-                onClick={() => (invoke ? run("state") : run("draw"))}
-              >
-                {invoke ? "Atualizar" : "Prévia"}
-              </button>
+
             </>
           )}
         </div>
@@ -260,7 +241,7 @@ export function Sanctuary({
           <div className="gveil">
             <div role="dialog" aria-modal="true">
               {popup === "odds" ? (
-                <Odds />
+                <Odds rates={wallet?.probabilities ?? []} />
               ) : popup === "history" ? (
                 <>
                   <h2>Últimas invocações</h2>
@@ -288,9 +269,9 @@ export function Sanctuary({
                   <p>
                     Âmbar Vital é exclusivo para consumo no jogo.
                   </p>
-                  {!invoke ? (
+                  {!invoke || !wallet ? (
                     "Abra pelo bot do Telegram para invocar."
-                  ) : (wallet?.balance ?? 0) < (popup === 1 ? 10000 : 45000) ? (
+                  ) : wallet.balance < (popup === 1 ? 10000 : 45000) ? (
                     "Saldo insuficiente"
                   ) : (
                     <button disabled={busy} onClick={() => run("draw", 0, popup)}>
