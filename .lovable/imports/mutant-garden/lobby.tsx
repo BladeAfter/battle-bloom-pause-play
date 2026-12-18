@@ -197,7 +197,11 @@ export function Lobby({player,
         </button>
       </div>
       <nav aria-label="Jardim">
-        {[0, 4, 5, 2].map(shortcut)}
+        {[0, 4, 5].map(shortcut)}
+        <button translate="no" onClick={() => navigate("wallet")}>
+          <img src="./bloom/wallet-lock.webp" alt="" draggable={false} />
+          Wallet
+        </button>
         <button onClick={() => setMore(true)}>
           <span aria-hidden="true" className="more-glyph">
             •••
@@ -214,7 +218,7 @@ export function Lobby({player,
             <small>◆ Setor {Math.floor(stage / 10) + 1} ◆</small>
             Meu jardim
           </h2>
-          <div>{[1, 3, 6, 7].map(shortcut)}</div>
+          <div className="gardenShortcuts">{[1, 2, 3, 6, 7].map(shortcut)}</div>
           {account && <button onClick={() => navigate("account")}>Laboratório genético</button>}
           <p>
             {account ? "Vitória validada" : "Vitória solo"} <strong>{account ? "+ recursos" : "+2 DNA"}</strong>

@@ -12,7 +12,7 @@ do $$begin
  alter table public.referral_commissions add constraint commission_source_fk foreign key(source_id) references public.av_consumption(id);
  end if;
 end $$;
--- Called by reconciler after checking a confirmed Jetton receipt. Never a browser endpoint.
+-- Called by reconciler after checking a confirmed native or Jetton receipt. Never a browser endpoint.
 create or replace function public.alliance_consume(purchase_id uuid,deposit_id uuid) returns uuid
 language plpgsql security definer set search_path=public,pg_temp set timezone='UTC' as $$
 declare p finance_policy;b referral_budget;o money_orders;e money_events;origin av_consumption;remaining bigint;n bigint;benef uuid;value_ep bigint;
@@ -22,7 +22,7 @@ begin
  select * into origin from av_consumption where purchase=purchase_id and deposit=deposit_id;
  if found then return origin.id;end if;
  select * into strict o from money_orders where id=deposit_id and kind='deposit' and status='confirmed' and hash is not null
-  and gram_unit>0 and master=p.master and treasury=p.treasury and jetton_units=units;
+  and gram_unit>0 and master is not distinct from p.master and treasury=p.treasury and ((master is null and p.decimals=9 and jetton_units is null) or (master is not null and jetton_units=units));
  select * into strict e from money_events where id=purchase_id and kind='purchase' and av<0 and owner=o.owner
   and exists(select from money_events c where c.owner=o.owner and c.ref=o.id and c.hash=o.hash and c.kind='conversion' and c.av=o.amount and c.created_at<=money_events.created_at)
   and exists(select from genesis_draw d where d.owner=o.owner and d.request_id::text=money_events.details->>'request' and d.price=-money_events.av);
@@ -77,14 +77,17 @@ begin
     and cost<=least(b.available,b.maximum-b.distributed-b.reserved)
     and c.amount+coalesce((select sum(amount) from referral_commissions where beneficiary=c.beneficiary and approved_at::date=current_date and status in ('approved','credited')),0)<=b.daily_limit then
     update referral_budget set available=available-cost,reserved=reserved+cost,updated_at=now();
-    update referral_commissions set status='approved',approved_at=now() where id=c.id;
-   elsif op='credit' and c.status='approved' then
+    update referral_commissions set status='approved',approved_at=now() where id=c.id returning * into c;
+   elsif op<>'credit' or c.status<>'approved' then raise exception 'Review conditions';end if;
+   -- A new approval pays immediately in this transaction. Existing reserved
+   -- approvals can still use the legacy credit action exactly once.
+   if c.status='approved' then
     update referral_budget set reserved=reserved-cost,distributed=distributed+cost,updated_at=now();
     update finance_policy set reserve_gram=reserve_gram+cost;
     insert into ep_accounts(owner,available) values(c.beneficiary,c.amount) on conflict(owner) do update set available=ep_accounts.available+excluded.available;
     insert into money_events(owner,ref,kind,ep,details) values(c.beneficiary,c.id,'commission',c.amount,jsonb_build_object('level',c.level));
     update referral_commissions set status='credited',credited_at=now() where id=c.id;
-   else raise exception 'Review conditions';end if;
+   end if;
   end if;
  elsif op<>'admin' then raise exception 'Unknown operation'; end if;
  if op<>'admin' then insert into alliance_audit(actor,action,detail) values(u,op,v);end if;
@@ -94,9 +97,9 @@ end $$;
 revoke all on function public.alliance_consume(uuid,uuid),public.alliance_admin(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.alliance_consume(uuid,uuid),public.alliance_admin(uuid,text,jsonb) to service_role;
 create or replace function public.testnet_processing() returns jsonb language sql security definer set search_path=public,pg_temp as $$
- select coalesce(jsonb_agg(jsonb_build_object('owner',owner,'id',id,'kind',kind,'created_at',created_at,'master',master,
+ select coalesce(jsonb_agg(jsonb_build_object('owner',owner,'id',id,'kind',kind,'status',status,'created_at',created_at,'master',master,
  'treasury',treasury,'address',address,'units',units::text,'jettonUnits',jetton_units::text)),'[]')
- from money_orders where status='processing' and gram_unit>0
+ from money_orders where (status='processing' or (status='pending' and kind='deposit' and master is null)) and gram_unit>0
 $$;
 -- Assign consumed AV in chronological order, never more than either side of a receipt.
 create or replace function public.reconcile_purchases() returns void language plpgsql security definer set search_path=public,pg_temp as $$

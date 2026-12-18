@@ -1,3 +1,4 @@
+import { christmasFn } from "@/lib/finance.functions";
 import {rewardFn} from "@/lib/economy.functions";
 import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
 import { ambassadorFn } from "@/lib/ambassador.functions";
@@ -8,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { connected, miniApp } from "@/lib/telegram";
 import {
+  updateDeckFn,
   saveGameFn,
   welcomeGuardiansFn,
   getGeneticStateFn,
@@ -41,7 +43,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [showWallet, show] = useState(false);
+  const christmas = useServerFn(christmasFn);
+  const saveTeam = useServerFn(updateDeckFn);
+  const [walletMode, show] = useState<"guest" | "event" | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -119,7 +123,10 @@ function Index() {
           if(app?.openTelegramLink)app.openTelegramLink(url);
           else window.open(url,"_blank","noopener,noreferrer");
         },
-        previewWallet: () => show(true),
+        saveTeam: async (deck:number[]) => { await connected(); await saveTeam({ data:{deck} }); void queryClient.invalidateQueries({queryKey:["genetic-state"]}); },
+        christmas: async () => { await connected(); return christmas(); },
+        previewWallet: () => show("guest"),
+        eventWallet: () => show("event"),
         telegram: miniApp()?.initDataUnsafe?.user,
         identity: async (data: Parameters<typeof identity>[0]["data"]) => {
           const result = await identity({ data });
@@ -189,7 +196,10 @@ function Index() {
         allowFullScreen
         onLoad={connectGame}
       />
-      {showWallet && <Wallet guest close={() => show(false)} />}
+      {walletMode && <Wallet guest={walletMode==="guest"} close={() => {
+        show(null);
+        frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));
+      }} />}
     </main>
   );
 }

@@ -2912,3 +2912,21 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 .haven nav button {overflow-wrap:anywhere}
 .haven nav button img {flex-shrink:1;object-fit:contain;min-height:0}
 .preferences .graphics button {overflow-wrap:anywhere;min-width:0}
+
+/* Center the second pair of shortcuts on portrait screens. */
+.garden-menu .gardenShortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.haven .garden-menu .gardenShortcuts button {
+  flex: 0 0 33.333%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(12px,3.5vw,16px);
+}
+.gardenShortcuts img { width: min(23vw,15dvh,105px); }
+@media (orientation: landscape), (min-width: 650px) {
+  .haven .garden-menu .gardenShortcuts button { flex-basis:20%;font-size:clamp(11px,2vw,14px) }
+  .gardenShortcuts img { width:min(15vw,22dvh,76px); }
+}

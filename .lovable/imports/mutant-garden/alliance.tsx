@@ -290,10 +290,6 @@ export function Alliance({
                 </div>
               </div>
               {tab === 2 && <button onClick={() => show(3)}>Histórico</button>}
-              <small>
-                {state?.enabled ? "Apenas em rede de testes." : "Comissões desativadas."}{" "}
-                {"Participar é gratuito. Depósitos não geram recompensas."}
-              </small>
             </>
           )}
           {tab === 3 && (
@@ -344,7 +340,6 @@ export function Alliance({
               <h3>Regras</h3>
               {[
                 "O convite é permanente e vale apenas no primeiro cadastro pelo Telegram.",
-                "Participar é gratuito. Depósitos não geram recompensas.",
                 "Somente compras consumidas e verificadas podem participar. O limite total é de 6% em três níveis.",
                 "Toda comissão exige análise antifraude, aprovação e verba de marketing disponível.",
                 "Somente EP creditada entra na carteira. Não há garantia de pagamento.",

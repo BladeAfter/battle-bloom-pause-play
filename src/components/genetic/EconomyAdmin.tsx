@@ -198,7 +198,7 @@ export function EconomyAdmin() {
                         : "credit";
                   if (
                     op === "approve" &&
-                    !window.confirm("Conciliação concluída e verificação antifraude aprovada?")
+                    !window.confirm("Conciliação e análise antifraude concluídas? A aprovação credita EP imediatamente no saldo sacável de teste.")
                   )
                     return;
                   void run({ op, id: c.id, cleared: op === "approve" });
@@ -207,7 +207,7 @@ export function EconomyAdmin() {
                 {c.status === "pending"
                   ? "Iniciar análise"
                   : c.status === "review"
-                    ? "Aprovar"
+                    ? "Aprovar e creditar EP"
                     : "Creditar EP"}
               </button>
               <button

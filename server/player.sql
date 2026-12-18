@@ -9,7 +9,7 @@ alter table public.garden_ids enable row level security;
 alter table public.garden_results enable row level security;
 revoke all on public.garden_ids,public.garden_results from public,anon,authenticated;
 grant insert,select on public.garden_results to service_role;
-create or replace function public.garden_identity(n text,a text) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+create or replace function public.garden_identity(n text default null,a text default null) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare u uuid:=auth.uid(); r jsonb;
 begin
  insert into garden_ids(owner) values(u) on conflict do nothing;

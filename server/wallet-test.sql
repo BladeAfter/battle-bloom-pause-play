@@ -51,7 +51,7 @@ begin
  if o.id is not null and o.owner<>u then raise exception 'invalid reference';end if;
  if op in ('withdraw','deposit') and o.id is not null and (o.kind<>op or o.amount is distinct from (v->>'amount')::bigint or o.address is distinct from v->>'address') then raise exception 'reference conflict';end if;
  if op='state' then
-  for o in select * from money_orders where owner=u and status='pending' and created_at<=now()-interval '15 minutes' loop
+  for o in select * from money_orders where owner=u and status='pending' and not (kind='deposit' and master is null and gram_unit>0) and created_at<=now()-interval '15 minutes' loop
    perform test_finance(u,'expire',o.id,'{}');
   end loop;
  end if;
@@ -72,7 +72,7 @@ begin
   n:=(v->>'amount')::bigint;
   if coalesce(v->>'address','')!~'^0:[a-f0-9]{64}$' or n<=0 then raise exception 'address';end if;
   if op='withdraw' then
-   if p.gram_unit>0 and (p.master is null or p.treasury is null or p.decimals is null or (v->>'gramUnit')::bigint is distinct from p.gram_unit) then raise exception 'asset mismatch';end if;
+   if p.gram_unit>0 and (p.treasury is null or p.decimals is null or (p.master is null and (p.decimals<>9 or p.treasury is distinct from v->>'treasury' or p.treasury=v->>'address')) or (v->>'gramUnit')::bigint is distinct from p.gram_unit) then raise exception 'asset mismatch';end if;
    if (v->>'fee')::int is distinct from p.fee_bps or not p.withdrawals or n<p.minimum or n>p.ceiling or n>a.available or liability>(case when p.gram_unit=0 then p.reserve_nano else p.reserve_gram end) then raise exception 'insufficient';end if;
    units:=(n::numeric*coalesce(nullif(p.gram_unit,0),100000))::bigint;
    cost:=ceil(units::numeric*p.fee_bps/10000)::bigint;
@@ -80,19 +80,26 @@ begin
    update ep_accounts set available=available-n,held=held+n where owner=u;
    insert into money_orders(id,owner,kind,amount,units,fee,address,status,master,treasury,gram_unit,jetton_units)
    values(req,u,op,n,units-cost,cost,v->>'address','pending',p.master,p.treasury,p.gram_unit,
-    case when p.gram_unit>0 then (units-cost)::numeric*power(10::numeric,p.decimals)/1000000000 end);
+    case when p.gram_unit>0 and p.master is not null then (units-cost)::numeric*power(10::numeric,p.decimals)/1000000000 end);
    insert into money_events(owner,ref,kind,ep) values(u,req,'reserve',-n);
   else
-   if not p.deposits or p.master is null or p.treasury is null or p.decimals is null or n>100000000 then raise exception 'inactive';end if;
+   if v->>'native'='true' and p.master is not null then raise exception 'asset mismatch';end if;
+   if p.master is null and (p.gram_unit<=0 or p.decimals is distinct from 9 or v->>'treasury' is distinct from p.treasury
+      or p.treasury=v->>'address' or p.gram_av is distinct from (v->>'rate')::int or mod(n,p.gram_av)<>0)
+     then raise exception 'native configuration';end if;
+   if not p.deposits or p.treasury is null or p.decimals is null or n>100000000 then raise exception 'inactive';end if;
    units:=n::numeric*power(10::numeric,p.decimals)/p.gram_av;
    if units*p.gram_av<>n::numeric*power(10::numeric,p.decimals) then raise exception 'precision';end if;
    insert into money_orders(id,owner,kind,amount,units,address,master,treasury,status,gram_unit,jetton_units)
-    values(req,u,op,n,units,v->>'address',p.master,p.treasury,'pending',p.gram_unit,units);
+    values(req,u,op,n,units,v->>'address',p.master,p.treasury,'pending',p.gram_unit,case when p.master is not null then units end);
    insert into money_events(owner,ref,kind) values(u,req,'pending');
   end if;
  elsif op in ('process','expire','fail','settle') then
   if o.id is null then raise exception 'order';end if;
-  if o.gram_unit>0 and op='settle' and (v->>'master' is distinct from o.master or v->>'treasury' is distinct from o.treasury or (v->>'jettonUnits')::numeric is distinct from o.jetton_units) then raise exception 'jetton';end if;
+  if o.gram_unit>0 and o.master is null and op='settle' and
+    (v->>'comment' is distinct from 'MB:'||req::text or v->>'treasury' is distinct from o.treasury or o.treasury is null)
+    then raise exception 'native receipt';end if;
+  if o.gram_unit>0 and o.master is not null and op='settle' and (v->>'master' is distinct from o.master or v->>'treasury' is distinct from o.treasury or (v->>'jettonUnits')::numeric is distinct from o.jetton_units) then raise exception 'jetton';end if;
   if op='process' and o.status='pending' then
    if (o.kind='withdraw' and not p.withdrawals) or (o.kind='deposit' and not p.deposits) then raise exception 'paused';end if;
    update money_orders set status='processing' where id=req;
@@ -105,7 +112,7 @@ begin
    end if;
    update money_orders set status=op where id=req;
    insert into money_events(owner,ref,kind) values(u,req,op);
-  elsif op='settle' and o.status='processing' then
+  elsif op='settle' and (o.status='processing' or (o.status='pending' and o.kind='deposit' and o.master is null and o.gram_unit>0)) then
    if h is null or h!~'^[a-f0-9]{64}$' or (v->>'units')::bigint is distinct from o.units or v->>'address' is distinct from o.address or v->>'network' is distinct from 'testnet' then raise exception 'proof';end if;
    update money_orders set status='confirmed',hash=h where id=req;
    if o.kind='deposit' then
@@ -125,6 +132,8 @@ begin
  select * into a from ep_accounts where owner=u;
  select coalesce(sum(available+held),0) into tally from ep_accounts;
  select jsonb_build_object('av',coalesce((select amber from genesis_wallet where owner=u),0)::text,'ep',a.available::text,'held',a.held::text,
+ 'native',p.master is null and p.gram_unit>0 and p.decimals=9 and p.treasury is not null,
+ 'openDeposit',(select id from money_orders where owner=u and kind='deposit' and status in ('pending','processing') and master is null),
  'gramUnit',p.gram_unit,'min',p.minimum,'max',p.ceiling,'fee',p.fee_bps,'rate',p.gram_av,'withdraw',p.withdrawals,'deposit',p.deposits,'daily',p.daily_ep,
  'eligible',p.gram_unit=0 and exists(select from verified_matches where user_id=u and stage=0) and not exists(select from money_events where owner=u and kind='reward'),
  'events',coalesce((select jsonb_agg(jsonb_build_object('id',id,'ref',ref,'kind',kind,'av',av::text,'ep',ep::text,'nano',nano::text,'category',details->>'category','asset',case when exists(select 1 from money_orders mo where mo.id=z.ref and mo.gram_unit>0) then 'GRAM' else 'TON' end,'at',created_at,'hash',hash) order by created_at desc) from (select * from money_events where owner=u order by created_at desc,id limit 50 offset least(1000000,greatest(0,(v->>'offset')::int))) z),'[]'),

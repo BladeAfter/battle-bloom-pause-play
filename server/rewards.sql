@@ -159,7 +159,7 @@ begin
   out_data:=record_verified_victory(ident,level_id,(v->>'actions')::int);
   if (out_data->>'duplicate')::boolean then raise exception 'Duplicate';end if;
  else out_data:=jsonb_build_object('duplicate',false,'reward',0,'raid',m.raid>=0);end if;
- insert into garden_results values(u,ident,(v->>'kills')::int,not (v->>'loss')::boolean);
+ insert into garden_results(owner,match,kills,won) values(u,ident,(v->>'kills')::int,not (v->>'loss')::boolean);
  eligible_run:=m.day=current_date and not r.paused and (v->>'energy')::int>=100
   and (select count(*) from reward_matches where owner=u and day=current_date and eligible)<d.runs
   and not exists(select from referral_profiles where owner=u and blocked)

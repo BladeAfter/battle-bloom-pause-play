@@ -1,0 +1,374 @@
+.meadow {
+  position: fixed;
+  inset: 0;
+  z-index: 121;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(#00142299, #000e19d9),
+    url(./bloom/wallet-lab.webp) center/cover;
+  color: #fff7de;
+  font: 700 14px/1.35 system-ui;
+  text-align: center;
+  text-shadow: 0 2px 3px #000;
+  --land: url(./bloom/territory-0.webp);
+  --deep: #032320;
+  --shine: #208f70;
+  -webkit-tap-highlight-color: transparent;
+}
+.meadow.snow {
+  --land: url(./bloom/territory-2.webp);
+  --deep: #07182f;
+  --shine: #39649a;
+}
+.meadow .meadowInner {
+  width: min(100%, 580px);
+  margin: auto;
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 0 55px #000;
+  min-height: 100%;
+  background: radial-gradient(ellipse at top, var(--shine), transparent 72%), var(--deep);
+  padding: env(safe-area-inset-top) 0 max(14px, env(safe-area-inset-bottom));
+}
+.meadow button,
+.meadow input {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  min-height: 42px;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  line-height: 1.15;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: inherit;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+.meadow button {
+  cursor: pointer;
+  transition:
+    filter 0.2s,
+    transform 0.2s;
+}
+.meadow button:active {
+  transform: translateY(2px);
+  filter: brightness(1.25);
+}
+.meadow .leafExit {
+  position: absolute;
+  right: 10px;
+  top: calc(9px + env(safe-area-inset-top));
+  z-index: 2;
+  border-radius: 50%;
+  width: 42px;
+  background: radial-gradient(#432d14, #101514 60%, #ab661b 62%, #fff392 68%, #9a580e 70%);
+  box-shadow: 0 3px 7px #001b29;
+  font-size: 19px;
+  color: #ffecac;
+}
+.meadow .seasonView {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(#010d22ea, #01202544 42%, transparent 68%, var(--deep)),
+    var(--land) center/cover;
+  padding: 16px 0 0;
+}
+.meadow .seasonView:before {
+  content: "";
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+  background:
+    radial-gradient(circle, #fff 0 1px, transparent 2px) 20% 10%/82px 81px,
+    radial-gradient(circle, #fbef9e 0 1px, transparent 2px) 50% 10%/63px 105px;
+  opacity: 0.7;
+  mask-image: linear-gradient(transparent, #000);
+}
+.meadow .seasonView small,
+.meadow .testFlag {
+  letter-spacing: 2px;
+  color: #ffdf87;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 900;
+}
+.meadow .seasonView h2 {
+  font:
+    900 clamp(26px, 7vw, 38px)/1.1 Georgia,
+    serif;
+  letter-spacing: -1px;
+  color: #fff2c0;
+  text-shadow:
+    0 2px #955424,
+    0 4px 5px #00101e;
+  margin: 4px 42px;
+}
+.meadow .month {
+  font-size: 12px;
+}
+.meadow .pals,
+.meadow .showFlower {
+  height: clamp(100px, 17dvh, 165px);
+  width: auto;
+  display: block;
+  object-fit: contain;
+  margin: 2px auto;
+  filter: drop-shadow(0 6px 6px #00182c) drop-shadow(0 0 12px #ffef9e88);
+}
+.meadow .showFlower {
+  height: clamp(130px, 24dvh, 226px);
+  aspect-ratio: 1;
+  position: relative;
+}
+.meadow .holidayArt {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url(./bloom/merry.webp) no-repeat;
+  background-size: 300% 200%;
+}
+.meadow .flowerName {
+  display: inline-block;
+  position: relative;
+  z-index: 1;
+  min-width: 46%;
+  padding: 7px 22px;
+  background: linear-gradient(#79401d, #381a0f 48%, #180e0b);
+  border-block: 2px solid #ffd669;
+  clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  color: #ffe6a4;
+  font:
+    900 17px Georgia,
+    serif;
+}
+.meadow .meadowBase {
+  margin: -19px auto 0;
+  width: 96%;
+  padding: 31px 3% 10px;
+  box-sizing: border-box;
+  background:
+    linear-gradient(145deg, #ffffff10, transparent 40%),
+    linear-gradient(transparent, var(--deep) 82%);
+  border-top: 2px solid #dfb550;
+  border-radius: 22px;
+  box-shadow: inset 0 6px 16px #02081570;
+}
+.meadow .teamLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0 auto 12px;
+}
+.teamLine i {
+  display: block;
+  width: 16.66%;
+  max-width: 79px;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 5px 3px #001917);
+}
+.meadow .codeLine,
+.meadow .palFields,
+.meadow .trailLinks,
+.meadow .iceLine {
+  display: flex;
+  gap: 7px;
+  align-items: stretch;
+  justify-content: center;
+}
+.meadow .codeLine {
+  background: #021218bc;
+  border-radius: 14px;
+  border: 1px solid #c99746;
+  padding: 4px;
+  box-shadow: inset 0 3px 9px #000;
+}
+.meadow .codeLine > button:first-child {
+  font: 900 clamp(15px, 4vw, 20px) monospace;
+  color: #a7ffe6;
+  white-space: nowrap;
+  flex: 1;
+}
+.meadow button.honey {
+  border: 2px solid #ffe580;
+  border-radius: 15px;
+  box-shadow:
+    0 3px #783300,
+    0 5px 9px #0007,
+    inset 0 2px 2px #fffee4,
+    inset 0 -2px 4px #ae520b;
+  background: linear-gradient(#fff8ad, #ffc540 47%, #ed8f12 52%, #ffca40);
+  font-weight: 900;
+  color: #43210b;
+  text-shadow: 0 1px #ffeb91;
+  padding-inline: 13px;
+}
+.meadow .codeLine .honey {
+  flex: 1;
+  font-size: 13px;
+}
+.meadow button:disabled {
+  filter: saturate(0.55);
+  opacity: 0.82;
+}
+.meadow p {
+  font: 600 13px/1.45 system-ui;
+  color: #d6eae4;
+  margin: 13px auto;
+  max-width: 38ch;
+}
+.meadow .ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffe3a0;
+  font:
+    900 18px Georgia,
+    serif;
+  margin: 6px 0 12px;
+}
+.meadow .ribbon:before,
+.meadow .ribbon:after {
+  content: "";
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fac962);
+  flex: 1;
+}
+.meadow .ribbon:after {
+  transform: rotate(180deg);
+}
+.meadow .ribbon img {
+  width: 39px;
+}
+.meadow .palFields input {
+  background: #031416;
+  border: 1px solid #4da892;
+  box-shadow: inset 0 2px 8px #000;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 16px;
+  flex: 1;
+}
+.meadow .palFields input::placeholder {
+  font-size: 13px;
+  color: #a9c3b9;
+}
+.meadowBase > .honey {
+  min-width: 65%;
+  margin: 12px auto;
+}
+.meadow .trailLinks button {
+  flex: 1;
+  color: #fff1b9;
+  border-bottom: 1px solid #ffe89166;
+  font-size: 13px;
+}
+.meadow .palRow {
+  background: #00121988;
+  padding: 10px;
+  border-radius: 14px;
+  margin-bottom: 7px;
+}
+.palRow .teamLine {
+  margin: 6px auto;
+  max-width: 230px;
+}
+.meadow .gifts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.meadow .gifts button {
+  position: relative;
+  border-radius: 26px 26px 9px 9px;
+  padding: 5px 1px 7px;
+  background: radial-gradient(ellipse at top, #366098, #111c35 85%);
+  border: 1px solid #6893b9;
+  color: #f5fbff;
+  font-size: clamp(10px, 3vw, 14px);
+}
+.meadow .gifts button[aria-pressed="true"] {
+  border-color: #ffe58e;
+  box-shadow:
+    0 0 10px #ffb82e8c,
+    inset 0 0 10px #ffce6a;
+  background: linear-gradient(#c56727, #571623);
+}
+.meadow .gifts span {
+  display: block;
+  color: #ffde84;
+  margin-top: 3px;
+}
+.meadow .gifts em {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  border-radius: 50%;
+  background: #08934f;
+  padding: 3px;
+}
+.meadow .iceLine {
+  background: linear-gradient(90deg, transparent, #092344, transparent);
+  border-block: 1px solid #a6dcff55;
+  padding: 10px 0;
+}
+.meadow .iceLine > div {
+  flex: 1;
+}
+.meadow .iceLine > div + div {
+  border-left: 1px solid #a6dcff55;
+}
+.meadow .iceLine b {
+  display: block;
+  font-size: 19px;
+  color: #9feaff;
+}
+.meadow .testFlag {
+  margin-top: 14px;
+  letter-spacing: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meadow .seasonView:before {
+    animation: flurry 11s linear infinite;
+  }
+  .meadow .showFlower {
+    animation: giftOpen 0.42s ease-out;
+  }
+  @keyframes flurry {
+    to {
+      background-position:
+        20% calc(10% + 81px),
+        50% calc(10% + 105px);
+    }
+  }
+  @keyframes giftOpen {
+    from {
+      transform: translateY(8px) scale(0.88);
+      opacity: 0.4;
+    }
+  }
+}
+.meadow .iceLine small {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.meadow .seasonView {
+  background-position: 39% center;
+}
+.grove .seasonView {
+  background-position: 22% center;
+}
+.meadow .meadowInner {
+  box-sizing: border-box;
+}
+.meadow ~ aside,
+#root:has(.meadow) > aside {
+  position: fixed;
+  z-index: 125;
+}

@@ -1,3 +1,4 @@
+import {Christmas,Meadow,Team,type Collection} from "./season"
 import {Guardians} from "./guardians";
 import {Alliance,type AllianceState} from "./alliance"
 import {Missions,type MissionState} from "./missions"
@@ -47,6 +48,9 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ eventWallet:()=>void;
+ christmas:()=>Promise<Collection|null>;
+ saveTeam:(deck:number[])=>Promise<void>;
  save:(input:{preferences:{quality:number;sound:boolean;stage:number;language:string};friends:{name:string;ids:number[]}[]})=>Promise<unknown>;
  welcome:()=>Promise<void>;
  alliance:(tier:number,offset:number)=>Promise<AllianceState>;
@@ -347,8 +351,8 @@ function share(text: string) {
 function go(v: string) {
   tone(480);
   const paths: Record<string, string> = { account: "/incubacao", store: "/loja", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
-  if(syncing&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
-  if(!account&&(v==="lab"||v==="profile"||paths[v])){cloud()?.go("/auth");return}
+  if(syncing&&v!=="wallet"&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
+  if(!account&&v!=="wallet"&&(v==="lab"||v==="profile"||paths[v])){cloud()?.go("/auth");return}
   if(v==="wallet"&&!account){if(cloud())return cloud()!.previewWallet();v="store"}
   if (paths[v] && account && cloud()) {
     cloud()!.go(paths[v]!);
@@ -377,7 +381,9 @@ function Panels({ income }: { income: number }) {
    update={s=>{ambassadorUntil=s?.status==="verified"?performance.now()+Math.min(180,s.seconds)*1000:0;
    if(s&&account){account.profile.dnaSamples=s.dna;saved.dna=s.dna}}}/>
   if(mode==="store"&&!catalog)return <Sanctuary walletPage={cloud()?.previewWallet} exit={home} extras={()=>setCatalog(true)}/>;
+  if(mode==="events")return <Christmas close={home} go={v=>v==="wallet"&&bridge?bridge.eventWallet():go(v)} load={account?bridge?.christmas:undefined}/>
   function add() {
+    if(saved.friends.length>=50&&!saved.friends.some(f=>f.name===pal.trim()))return note("Agenda cheia")
     const parts = code.trim().toUpperCase().replace(/^MG-/, "");
     const ids = Array.from(parts, (j) => parseInt(j, 36));
     if (
@@ -387,6 +393,7 @@ function Panels({ income }: { income: number }) {
       !ids.every((i) => i >= 0 && i < seeds.length)
     )
       return note("Confira o apelido e o código da equipe");
+    until=0;
     saved.friends = [
       { name: pal.trim(), ids },
       ...saved.friends.filter((a) => a.name !== pal.trim()),
@@ -395,6 +402,71 @@ function Panels({ income }: { income: number }) {
     setPal("");
     setCode("");
   }
+  if(mode==="friends")return <Meadow close={()=>{until=0;home()}}>
+    <div className="seasonView">
+      <small>MUTA BLOOM</small><h2>Amigos</h2>
+      <img className="pals" src="./bloom/garden-friends.webp" alt=""/>
+      <strong className="flowerName">Minha equipe</strong>
+    </div>
+    <div className="meadowBase">
+      <Team deck={saved.deck}/>
+      <div className="codeLine">
+       <button translate="no" aria-label="Copiar código" onClick={async()=>{
+        try{await navigator.clipboard.writeText(profileCode());note("Copiado")}
+        catch{window.prompt(t("Copie o convite"),profileCode())}
+       }}>{profileCode()} <span>⧉</span></button>
+       <button className="honey" onClick={()=>share(saved.nick+" • Muta Bloom • "+profileCode())}>Compartilhar código</button>
+      </div>
+      <p>Troque formações com amigos usando o código da equipe.</p>
+      <div className="ribbon"><img alt="" src="./bloom/garden-invites.webp"/>Adicionar amigo</div>
+      <div className="palFields">
+       <input placeholder="Apelido do amigo" aria-label="Apelido do amigo" maxLength={16} value={pal} onChange={e=>setPal(e.target.value)}/>
+       <input placeholder="MG-XXXXXX" aria-label="Código da equipe" autoCapitalize="characters" spellCheck={false} maxLength={9} value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/>
+      </div>
+      <button className="honey" onClick={add} disabled={!pal.trim()||!code.trim()}>Salvar amigo</button>
+      {saved.friends.length>0&&<div className="ribbon">Equipes salvas</div>}
+      {saved.friends.map((a,j)=><div className="palRow" key={a.name}>
+        <b translate="no">{a.name}</b><Team deck={a.ids}/>
+        <div className="trailLinks">
+         <button onClick={async()=>{
+           if(a.ids.some(i=>!samples().includes(i)))return note("A equipe contém espécies não descobertas")
+           if(account){
+            if(!bridge)return
+            try{await bridge.saveTeam(a.ids)}catch{return note("Não foi possível salvar. Tente novamente.")}
+           }
+           saved.deck=[...a.ids];home();note("Equipe selecionada")
+         }}>Usar equipe</button>
+         <button onClick={()=>{saved.friends.splice(j,1);persist()}}>Remover</button>
+        </div>
+      </div>)}
+      <div className="trailLinks"><button onClick={()=>go('invites')}>Bloom Alliance</button></div>
+            {online ? (
+              <>
+                <button className="go" onClick={() => coop("new")}>
+                  Criar sala privada
+                </button>
+                <button onClick={() => coop()}>Dupla aleatória</button>
+                <div>
+                  <input
+                    placeholder="Código da sala"
+                    aria-label="Código da sala"
+                    maxLength={8}
+                    value={room}
+                    onChange={(e) =>
+                      setRoom(e.target.value.toUpperCase().trim())
+                    }
+                  />
+                  <button
+                    disabled={!/^[A-F0-9]{8}$/.test(room)}
+                    onClick={() => coop(room)}
+                  >
+                    Entrar
+                  </button>
+                </div>
+              </>
+            ) : <p>Duplas online indisponíveis</p>}
+    </div>
+  </Meadow>
   return (
     <section className={`panel premium-panel screen-${mode} ${mode === "campaign" ? "campaign-panel" : ""}`}>
       <article>
@@ -421,8 +493,6 @@ function Panels({ income }: { income: number }) {
               <button className="go" onClick={()=>go("formation")}>Montar equipe</button>
             </div>
           </>
-        ) : mode === "events" ? (
-          <><small>ESTAÇÃO DA COLHEITA</small><h2>Eventos do jardim</h2><div className="event-illustration"><Art id={3}/></div><p>Nenhum evento com data ou prêmio foi configurado. Não há contagem regressiva nem recompensa fictícia.</p><h3>Enquanto o próximo evento não chega</h3><p>Jogue os territórios disponíveis ou colete a produção real da sua estufa.</p><button className="go" onClick={()=>go("campaign")}>Explorar campanha</button><button onClick={()=>go("green")}>Visitar estufa</button></>
         ) : mode === "green" ? (
           <>
             <div className="panorama"><small>ESTUFA</small><h2>Reserva<br/>de DNA</h2><span>1 DNA por hora</span></div>
@@ -446,99 +516,7 @@ function Panels({ income }: { income: number }) {
             </button>
             <button onClick={() => go("lab")}>Laboratório</button></div></div>
           </>
-        ) : (
-          <>
-            <small>AMIGOS</small>
-            <h2>Jogar em dupla</h2>
-            {online ? (
-              <>
-                <button className="go" onClick={() => coop("new")}>
-                  Criar sala privada
-                </button>
-                <button onClick={() => coop()}>Dupla aleatória</button>
-                <div>
-                  <input
-                    placeholder="Código da sala"
-                    aria-label="Código da sala"
-                    maxLength={8}
-                    value={room}
-                    onChange={(e) =>
-                      setRoom(e.target.value.toUpperCase().trim())
-                    }
-                  />
-                  <button
-                    disabled={!/^[A-F0-9]{8}$/.test(room)}
-                    onClick={() => coop(room)}
-                  >
-                    Entrar
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p>
-                Duplas online aguardam um servidor compatível. Aqui você pode trocar equipes com amigos; a agenda é local e não verifica identidade Telegram.
-              </p>
-            )}
-            <hr />
-            <h3>Minha equipe • {profileCode()}</h3>
-            <button
-              onClick={() =>
-                share(saved.nick + " • Muta Bloom • " + profileCode())
-              }
-            >
-              Compartilhar código
-            </button>
-            <p>
-              Salve um amigo neste dispositivo para experimentar a formação
-              dele. O código representa as seis plantas.
-            </p>
-            <input
-              placeholder="Apelido do amigo"
-              aria-label="Apelido do amigo"
-              maxLength={16}
-              value={pal}
-              onChange={(e) => setPal(e.target.value)}
-            />
-            <input
-              placeholder="MG-XXXXXX"
-              aria-label="Equipe do amigo"
-              value={code}
-              maxLength={9}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <button onClick={add}>Salvar amigo</button>
-            {saved.friends.map((a, j) => (
-              <div className="contact" key={a.name}>
-                <strong translate="no">{a.name}</strong>
-                <p>{a.ids.map((i) => seeds[i][1]).join(" · ")}</p>
-                <button
-                  onClick={() => {
-                    if (
-                      a.ids.some((i) => i >= 20 && !saved.hybrids.includes(i))
-                    )
-                      return note("Pesquise o híbrido no laboratório");
-                    if(a.ids.some(i=>!samples().includes(i)))return note("A equipe contém espécies não descobertas");
-                    if(!account&&a.ids.length<6)return note("Selecione 6 espécies")
-                    saved.deck = [...a.ids];
-                    persist();
-                    home();
-                    note("Equipe selecionada");
-                  }}
-                >
-                  Usar equipe
-                </button>
-                <button
-                  onClick={() => {
-                    saved.friends.splice(j, 1);
-                    persist();
-                  }}
-                >
-                  Remover
-                </button>
-              </div>
-            ))}
-          </>
-        )}
+        ) : null}
       </article>
     </section>
   );

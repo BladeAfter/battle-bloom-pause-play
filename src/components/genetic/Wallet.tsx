@@ -1,3 +1,5 @@
+import {nativePayload} from "@/lib/native-gram";
+import {manifestUrl} from "@/lib/ton-manifest";
 import {
   ArrowLeft,
   Download,
@@ -12,7 +14,7 @@ import { languages, readLanguage, translate } from "@/lib/mutabloom-language";
 import "./wallet.css";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { challengeFn, reserveFn, financeFn } from "@/lib/finance.functions";
+import { depositFn,challengeFn, reserveFn, financeFn } from "@/lib/finance.functions";
 import { quote, ton, type Statement, type Policy } from "@/lib/finance";
 import type { TonConnectUI } from "@tonconnect/ui";
 function Currency({kind}:{kind:"av"|"ep"|"gram"}) {
@@ -110,10 +112,26 @@ export function Wallet({
   admin?: boolean;
   guest?: boolean;
 }) {
+  const requestDeposit=useServerFn(depositFn);
   const run = useServerFn(financeFn);
   const challenge = useServerFn(challengeFn),
     reserve = useServerFn(reserveFn);
   const [pending, mark] = useState(false);
+  async function deposit(){
+    const wallet=connector,account=wallet?.account;
+    if(!wallet||!account||account.chain!=="-3"||!s?.native||!s.deposit||s.openDeposit||pending)return;
+    mark(true);note("");
+    let created=false;
+    try{
+      const order=await requestDeposit({data:{chain:"-3",address:account.address,grams:Number(input),rate:s.rate}});
+      created=true;
+      if(wallet.account?.address!==account.address||wallet.account?.chain!=="-3")throw Error("Changed wallet");
+      await wallet.sendTransaction({network:account.chain,from:account.address,validUntil:order.validUntil,
+        messages:[{address:order.destination,amount:order.nano,payload:nativePayload(order.id)}]});
+      note("Em processamento");
+    }catch{note(created?"Aguardando pagamento":"Operação recusada. Confira os limites e a reserva.")}
+    finally{mark(false);if(created)void load()}
+  }
   async function requestTest() {
     if (!s || pending || !connector) return;
     mark(true);
@@ -180,7 +198,7 @@ export function Wallet({
   const fmt = (n: bigint | number) => n.toLocaleString(lang);
   const screen = useRef<HTMLDivElement>(null);
   const cleanup = useRef<(() => void) | undefined>(undefined);
-  const manifest = import.meta.env["VITE_TON_MANIFEST_URL"];
+  const manifest = typeof window==="undefined"?"":manifestUrl(window.location.origin,import.meta.env["VITE_TON_MANIFEST_URL"]);
   useEffect(() => {
     const sync = () => setLanguage(readLanguage());
     sync();
@@ -224,6 +242,11 @@ export function Wallet({
   useEffect(() => {
     if (!guest) void load();
   }, []);
+  useEffect(() => {
+    if(!s?.openDeposit||admin||guest)return;
+    const timer=setInterval(()=>{if(!document.hidden&&!pending)void load()},20000);
+    return ()=>clearInterval(timer)
+  },[s?.openDeposit,admin,guest,pending]);
   useEffect(() => {
     if (admin || !manifest) return;
     let alive = true;
@@ -358,7 +381,7 @@ export function Wallet({
             {online && !confirmExit && (
               <small>
                 {t(
-                  wrongNetwork ? "Rede incompatível. Use uma carteira de teste." : "Conexão ativa",
+                  wrongNetwork && s ? "Rede incompatível. Use uma carteira de teste." : "Conexão ativa",
                 )}
               </small>
             )}
@@ -458,7 +481,9 @@ export function Wallet({
                     {t("Você recebe")} · {fmt(n * BigInt(rate))} AV
                   </strong>
                 )}
-                <button className="vault-action" disabled>
+                {s?.native&&s.deposit&&<p>TESTNET · {t(s.openDeposit?"Aguardando pagamento":"Apenas em rede de testes.")}</p>}
+                <button className="vault-action" onClick={()=>void deposit()}
+                  disabled={!s?.native||!s.deposit||!!s.openDeposit||!online||wrongNetwork||pending||n<1n||n*BigInt(rate)>100000000n}>
                   <Currency kind="gram"/>
                   {t("Depositar GRAM")}
                 </button>
@@ -484,46 +509,14 @@ export function Wallet({
                   {t("Mínimo")} {fmt(s?.min ?? 10000)} EP · {t("Antes das taxas de rede")}
                 </small>
                 {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
-                <button className="vault-action" disabled>
-                  <Currency kind="ep"/>
-                  {t("Confirmar saque")}
+                {s?.withdraw&&s.native&&<p>TESTNET · {t("Reserva de teste em GRAM")}</p>}
+                <button className="vault-action" disabled={!s?.withdraw||!online||wrongNetwork||pending||n<BigInt(s.min)||n>BigInt(s.max)||n>BigInt(s.ep)}
+                   onClick={()=>{if(window.confirm(t("A carteira será reconectada para validar a prova de teste. Continuar?")))void requestTest()}}>
+                 <Currency kind="ep"/>
+                 {t(pending?"Processando":s?.withdraw?s.native?"Reservar em GRAM de teste":"Reservar em TON de teste":"Confirmar saque")}
                 </button>
                 <p>{t("Saques reais desativados.")}</p>
-                {s && (
-                  <p>
-                    {t("Reservado")} · {fmt(BigInt(s.held))} EP
-                  </p>
-                )}
-                {s?.withdraw && (
-                  <details>
-                    <summary>{t(s?.gramUnit?"Reserva de teste em GRAM":"Reserva de teste em TON")}</summary>
-                    <p>
-                      {ton(q.gross,s?.gramUnit?"GRAM":"TON")} − {ton(q.fee,s?.gramUnit?"GRAM":"TON")} = {ton(q.net,s?.gramUnit?"GRAM":"TON")}
-                    </p>
-                    <button
-                      disabled={
-                        pending ||
-                        !online ||
-                        wrongNetwork ||
-                        n < BigInt(s.min) ||
-                        n > BigInt(s.max) ||
-                        n > BigInt(s.ep)
-                      }
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            t(
-                              "A carteira será reconectada para validar a prova de teste. Continuar?",
-                            ),
-                          )
-                        )
-                          void requestTest();
-                      }}
-                    >
-                      {t(pending ? "Processando" : s?.gramUnit?"Reservar em GRAM de teste":"Reservar em TON de teste")} · TON Proof
-                    </button>
-                  </details>
-                )}
+                {s&&<p>{t("Reservado")} · {fmt(BigInt(s.held))} EP</p>}
               </>
             ) : s ? (
               <>

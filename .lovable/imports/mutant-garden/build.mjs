@@ -23,6 +23,7 @@ const html =
   '"><style>' +
   fs.readFileSync("sanctuary.css","utf8") +
   fs.readFileSync("adventures.css","utf8") +
+  fs.readFileSync("season.css","utf8") +
   fs
     .readFileSync("style.css", "utf8")
     .replaceAll("COVER_URL", asset("mutant-garden-lobby.webp"))

@@ -100,10 +100,26 @@ export async function checkRewards(db, uid) {
   await assert.rejects(api("alliance_admin", admin, "approve", { ...c, cleared: true }));
   await db.exec("update referral_commissions set after_at=now()");
   await api("alliance_admin", admin, "approve", { ...c, cleared: true });
-  assert.equal((await read(2)).approved, "300");
+  assert.equal((await read(2)).approved, "0");
+  assert.equal((await read(2)).credited, "300");
+  await api("alliance_admin", admin, "approve", { ...c, cleared: true });
   for (let i = 0; i < 2; i++) await api("alliance_admin", admin, "credit", c);
   assert.equal((await read(2)).credited, "300");
   assert.equal(await one("(select available::int from ep_accounts where owner=$1)", ids[2]), 300);
+  const withdrawal = crypto.randomUUID();
+  const wallet = (op, args = {}) =>
+    one("test_finance($1,$2,$3,$4)", ids[2], op, withdrawal, JSON.stringify(args));
+  const statement = await wallet("state");
+  assert.equal(statement.ep, "300");
+  assert.equal(statement.av, "0");
+  assert.equal(statement.events.filter(e => e.kind === "commission").length, 1);
+  // Use a lower minimum in this test transaction only.
+  await db.exec("begin;update finance_policy set minimum=300");
+  const held = await wallet("withdraw",{amount:300,fee:1000,gramUnit:100000,address:"0:"+"4".repeat(64)});
+  assert.equal(held.ep,"0");
+  assert.equal(held.held,"300");
+  assert.equal((await wallet("fail")).ep,"300");
+  await db.exec("rollback");
   const rewards = (op, data) => api("reward_action", uid, op, data);
   const state = await rewards("state");
   assert.equal(state.boss.pool, 1500);
@@ -135,5 +151,23 @@ export async function checkRewards(db, uid) {
   );
   assert.equal((await rewards("state")).balance, "1000");
   assert.equal((await api("reward_action", admin, "admin")).fund, 900000000);
+  await db.exec(fs.readFileSync("server/christmas-test.sql","utf8").replace("2026-12-01","2000-01-01").replace("2027-01-01","2100-01-01"));
+  await db.exec("update finance_policy set master=null, decimals=9, gram_unit=100000, gram_av=10000, treasury='0:'||repeat('c',64), deposits=true");
+  const treasury = "0:"+"c".repeat(64);
+  const collection = () => one("christmas_collection($1)",uid);
+  for (const [i,amount] of [20000,30000,200000].entries()) {
+    const id = crypto.randomUUID();
+    const run = (op,v) => one("test_finance($1,$2,$3,$4)",uid,op,id,JSON.stringify(v));
+    const before = await collection();
+    const pending = await run("deposit",{amount,address,treasury,rate:10000,native:true});
+    const proof = {comment:"MB:"+id,units:amount*100000,treasury,address,network:"testnet",hash:String(i+1).repeat(64)};
+    await assert.rejects(run("settle",{...proof,comment:"wrong"}));
+    assert.deepEqual(await collection(),before);
+    const settled = await run("settle",proof);
+    assert.equal(+settled.av,+pending.av+amount);
+    assert.equal((await run("settle",proof)).av,settled.av);
+    assert.deepEqual((await collection()).flowers,[null,[5],[5,10,15,20,25]][i]);
+  }
+  assert.equal((await one("christmas_collection($1)",ids[0])).flowers,null);
   console.log("Alliance, Ambassador and Reward Treasury OK");
 }

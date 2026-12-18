@@ -92,12 +92,43 @@ export const reserveFn = createServerFn({ method: "POST" })
       name: string,
       args: Record<string, unknown>,
     ) => Promise<{ data: Statement; error: unknown }>;
+    const treasury=(await import("./treasury.server")).nativeTreasury()?.raw;
     const res = await rpc("test_finance", {
       u: context.userId,
       req: data.id,
       op: "withdraw",
-      v: { address: data.account.address, amount: data.amount, fee: data.fee,gramUnit:data.gramUnit },
+      v: { treasury,address: data.account.address, amount: data.amount, fee: data.fee,gramUnit:data.gramUnit },
     });
     if (res.error) throw Error("Reserva recusada");
     return res.data;
+  });
+
+export const depositFn=createServerFn({method:"POST"})
+ .validator(z.object({chain:z.literal("-3"),address:z.string().regex(/^0:[0-9a-f]{64}$/),
+  grams:positive,rate:positive}))
+ .middleware([requireSupabaseAuth])
+ .handler(async({context,data})=>{
+  const {nativeTreasury}=await import("./treasury.server");
+  const wallet=nativeTreasury();
+  if(!context.claims.app_metadata?.["telegram_id"]||!wallet||data.address===wallet.raw||data.grams*data.rate>100000000)throw Error("Unavailable");
+  const {gardenRpc}=await import("./garden-rpc.server");
+  const id=crypto.randomUUID();
+  const result=await gardenRpc<Statement>("test_finance",{u:context.userId,req:id,op:"deposit",
+    v:{amount:data.grams*data.rate,rate:data.rate,treasury:wallet.raw,address:data.address,native:true}});
+  if(!result.native||result.openDeposit!==id)throw Error("Asset mismatch");
+  return {id,destination:wallet.destination,nano:(BigInt(data.grams)*1000000000n).toString(),validUntil:Math.floor(Date.now()/1000)+300}
+ });
+
+export const christmasFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (process.env["MUTANT_FINANCE_ENV"] !== "isolated-testnet" ||
+        !context.claims.app_metadata?.["telegram_id"]) return null;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
+      name: string, args: {u:string}
+    ) => Promise<{data: {nano:string; phase:string; flowers:number[]|null};error:unknown}>;
+    const result = await rpc("christmas_collection",{u:context.userId});
+    if (result.error) throw Error("Collection unavailable");
+    return result.data;
   });
