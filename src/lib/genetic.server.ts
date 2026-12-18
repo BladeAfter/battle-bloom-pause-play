@@ -1,3 +1,4 @@
+import {measure} from "./score.server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -120,9 +121,10 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
   };
 }
 
-export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, rules: { healthPerStage: number; baseEnemies: number }, baseLevel = 1) {
+export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, rules: { healthPerStage: number; baseEnemies: number }, baseLevel = 1, raid=-1, weights?:number[]) {
   const valid = victoryInputSchema.parse(input);
-  const game = start(valid.deck, valid.stage, genetics, rules, baseLevel);
+  const game = start(valid.deck, valid.stage, genetics, rules, baseLevel,raid);
+  const audit=measure(game);
   let cursor = 0;
   let previousTick = -1;
   let previousSeq = -1;
@@ -136,17 +138,19 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
   for (let step = 0; step < 12_000 && !game.end; step++) {
     while (cursor < valid.actions.length && valid.actions[cursor]!.tick === game.step) {
       const action = valid.actions[cursor]!;
+      const {power,pulse}=game,n=game.p.length;
       act(game, action.i, action.x, action.y);
+      audit.action(action.i,action.x,action.y,power,pulse,n);
       cursor++;
     }
     if (valid.actions[cursor] && valid.actions[cursor]!.tick < game.step) throw new Error("Ação em um passo inválido");
-    tick(game);
+    tick(game,audit.meter);
   }
   if (cursor !== valid.actions.length) throw new Error("Existem ações depois do encerramento");
   if (valid.loss ? game.base.hp > 0 || game.end !== "Base destruída" : game.end !== "Jardim protegido" || game.base.hp <= 0 || game.n !== count(game)) {
     throw new Error("O replay não comprova uma vitória");
   }
-  return { stage: valid.stage, actions: valid.actions.length, ticks: game.step, kills: game.kills };
+  return { stage: valid.stage, actions: valid.actions.length, ticks: game.step, kills: game.kills, ...audit.finish(weights) };
 }
 
 export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
@@ -158,7 +162,7 @@ export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
   if (profileResult.error || plantsResult.error || configResult.error) throw new Error("Não foi possível validar a formação");
   const roster=plantsResult.data.filter(p=>p.representative!==false);
   const owned = new Map(roster.map((plant) => [plant.species, plant]));
-  if (deck.some((species) => !owned.has(species))) throw new Error("A equipe contém espécies não descobertas");
+  if (new Set(deck).size!==6 || deck.some((species) => !owned.has(species))) throw new Error("A equipe contém espécies não descobertas");
   const genetics: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
   for (const plant of roster) {
     genetics.growth[plant.species] = plant.genetic_stage;

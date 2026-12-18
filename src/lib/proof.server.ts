@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { WalletContractV4, WalletContractV5R1 } from "@ton/ton";
 import { signVerify } from "@ton/crypto";
 const hash = (s: Buffer | string) => createHash("sha256").update(s).digest();
-type Order = { id: string; amount: number; fee: number };
+type Order = { id: string; amount: number; fee: number; gramUnit?:number };
 export function challenge(user: string, o: Order) {
-  return hash(JSON.stringify(["garden-testnet", user, o.id, o.amount, o.fee])).toString("hex");
+  return hash(JSON.stringify(["garden-testnet", user, o.id, o.amount, o.fee,o.gramUnit??0])).toString("hex");
 }
 type Proof = {
   domain: { lengthBytes: number; value: string };

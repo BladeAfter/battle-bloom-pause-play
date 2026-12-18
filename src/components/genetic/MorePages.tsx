@@ -1,7 +1,8 @@
 /** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
+import {EconomyAdmin} from "./EconomyAdmin";
 import {Wallet} from "./Wallet";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Navigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { geneticStateQuery, leaderboardQuery } from "@/lib/genetic-query";
@@ -25,16 +26,7 @@ export function ShopPage() {
   return <GeneticShell state={state} active="Loja"><section className="section-heading market-hero"><small>TROCA DE RECURSOS</small><h1>Loja do laboratório</h1><p>Sem dinheiro real. Use apenas os recursos conquistados no jardim.</p></section><div className="shop-grid">{items.map((item) => <article key={item.id}><PlantPortrait species={item.species} large /><h2>{item.name}</h2><p>{item.description}</p><b>{item.cost}</b><button className="primary-action" disabled={mutation.isPending || item.balance < item.price} onClick={() => { setMessage(""); mutation.mutate({ data: { item: item.id } }); }}>Trocar recurso</button></article>)}</div>{message && <p className="success-message">{message}</p>}{mutation.error && <p role="alert" className="form-error">{mutation.error.message}</p>}</GeneticShell>;
 }
 
-export function MissionsPage() {
-  const { data: state } = useSuspenseQuery(geneticStateQuery());
-  const missions = [
-    { title: "Primeiras raízes", description: "Alcance a fase 2 da campanha.", progress: Math.min(1, state.profile.highestStage), target: 1, to: "/" },
-    { title: "Caçador de Alfa", description: "Derrote a Aberração da fase 10.", progress: Math.min(10, state.profile.lastBoss), target: 10, to: "/" },
-    { title: "Herbário diversificado", description: "Descubra 10 espécies diferentes.", progress: Math.min(10, new Set(state.plants.map(p=>p.species)).size), target: 10, to: "/incubacao" },
-    { title: "Forma ascendente", description: "Leve uma espécie à Ascensão Genética.", progress: state.plants.filter((plant) => plant.geneticStage === 4).length, target: 1, to: "/metamorfose" },
-  ] as const;
-  return <GeneticShell state={state} active="Missões"><Link to="/loja" hash="carteira">Carteira · recompensas de teste</Link><section className="section-heading"><small>DIÁRIO DO GUARDIÃO</small><h1>Missões genéticas</h1><p>Objetivos derivados do seu progresso real, sem recompensas fictícias.</p></section><div className="mission-list">{missions.map((mission) => <article key={mission.title}><div><small>{mission.progress}/{mission.target}</small><h2>{mission.title}</h2><p>{mission.description}</p><progress max={mission.target} value={mission.progress} /></div><Link to={mission.to}>{mission.progress >= mission.target ? "Concluída" : "Continuar"}</Link></article>)}</div></GeneticShell>;
-}
+export function MissionsPage(){return <Navigate to="/" hash="missions" replace/>}
 
 export function RankingPage() {
   const { data: state } = useSuspenseQuery(geneticStateQuery());
@@ -58,5 +50,5 @@ export function AdminPage() {
     setMessage("");
     mutation.mutate({ data: { key, value } });
   }
-  return <GeneticShell state={state} active="Admin"><Wallet admin/><section className="section-heading"><small>CONTROLE DE BALANCEAMENTO</small><h1>Administração genética</h1><p>Alterações validadas no servidor e registradas no histórico econômico.</p></section><div className="admin-grid"><section><h2>Probabilidades</h2>{probabilities.map((value, index) => <label key={rarityNames[index]}>{rarityNames[index]}<b>{value}%</b></label>)}<p>Total {total}%</p></section><section><h2>Cultivo por hora</h2>{rates.map((value, index) => <label key={index}>Fase {(index + 1) * 10}<input type="number" min="0" value={value} onChange={(event) => setRates((current) => current.map((item, i) => i === index ? Number(event.target.value) : item))} /></label>)}<button disabled={mutation.isPending} onClick={() => save("cultivation_rates", rates)}>Salvar produção</button></section><section><h2>Dificuldade</h2><label>Vida por fase<input type="number" step="0.01" min="0" max="1" value={health} onChange={(event) => setHealth(Number(event.target.value))} /></label><label>Inimigos iniciais<input type="number" min="20" max="90" value={baseEnemies} onChange={(event) => setBaseEnemies(Number(event.target.value))} /></label><button disabled={mutation.isPending} onClick={() => save("difficulty", { healthPerStage: health, baseEnemies })}>Salvar dificuldade</button></section></div>{message && <p className="success-message">{message}</p>}{mutation.error && <p role="alert" className="form-error">{mutation.error.message}</p>}</GeneticShell>;
+  return <GeneticShell state={state} active="Admin"><Wallet admin/><EconomyAdmin/><section className="section-heading"><small>CONTROLE DE BALANCEAMENTO</small><h1>Administração genética</h1><p>Alterações validadas no servidor e registradas no histórico econômico.</p></section><div className="admin-grid"><section><h2>Probabilidades</h2>{probabilities.map((value, index) => <label key={rarityNames[index]}>{rarityNames[index]}<b>{value}%</b></label>)}<p>Total {total}%</p></section><section><h2>Cultivo por hora</h2>{rates.map((value, index) => <label key={index}>Fase {(index + 1) * 10}<input type="number" min="0" value={value} onChange={(event) => setRates((current) => current.map((item, i) => i === index ? Number(event.target.value) : item))} /></label>)}<button disabled={mutation.isPending} onClick={() => save("cultivation_rates", rates)}>Salvar produção</button></section><section><h2>Dificuldade</h2><label>Vida por fase<input type="number" step="0.01" min="0" max="1" value={health} onChange={(event) => setHealth(Number(event.target.value))} /></label><label>Inimigos iniciais<input type="number" min="20" max="90" value={baseEnemies} onChange={(event) => setBaseEnemies(Number(event.target.value))} /></label><button disabled={mutation.isPending} onClick={() => save("difficulty", { healthPerStage: health, baseEnemies })}>Salvar dificuldade</button></section></div>{message && <p className="success-message">{message}</p>}{mutation.error && <p role="alert" className="form-error">{mutation.error.message}</p>}</GeneticShell>;
 }

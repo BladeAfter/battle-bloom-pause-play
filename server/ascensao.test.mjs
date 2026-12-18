@@ -126,5 +126,6 @@ await db.exec(fs.readFileSync("server/player.sql","utf8"))
 await assert.rejects(db.query("select garden_identity($1,$2)",["Player","m:missing"]))
 assert.equal((await db.query("select garden_identity($1,$2) as r",["Player","m:"+ref])).rows[0].r.avatar,"m:"+ref)
 await (await import("./finance.test.mjs")).financeTest(db,uid)
+await (await import("./rewards.test.mjs")).checkRewards(db,uid)
 console.log("SQL OK");
 await db.close();

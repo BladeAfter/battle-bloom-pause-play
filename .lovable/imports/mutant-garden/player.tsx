@@ -53,6 +53,7 @@ export function progress(identity: Identity, stage: number, discoveries: number,
   return { xp, level, need, total };
 }
 export type Player = {
+  ambassador?:boolean;
   name: string;
   identity: Identity;
   gallery: PortraitItem[];
@@ -134,7 +135,7 @@ export function Profile({
   return (
     <div className="player-sheet">
       <Avatar a={edit ? chosen : p.active} />
-      <h2 translate={p.name ? "no" : "yes"}>{p.name || "Meu perfil"}</h2>
+      <h2 translate={p.name ? "no" : "yes"}>{p.name || "Meu perfil"}</h2>{p.ambassador&&<b>Bloom Ambassador</b>}
       <strong>
         Nível {x.level} · {x.xp} / {x.need} XP
       </strong>

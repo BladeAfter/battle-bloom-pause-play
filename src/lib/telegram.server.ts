@@ -23,9 +23,18 @@ export async function verifyLaunch(
   params.delete("signature");
   params.sort();
   const message = bot + ":WebAppData\n" + Array.from(params, ([k, v]) => k + "=" + v).join("\n");
-  const signature = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const signature = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+    c.charCodeAt(0),
+  );
   const publicKeyObject = await crypto.subtle.importKey("raw", key, "Ed25519", false, ["verify"]);
-  if (!(await crypto.subtle.verify("Ed25519", publicKeyObject, signature, new TextEncoder().encode(message))))
+  if (
+    !(await crypto.subtle.verify(
+      "Ed25519",
+      publicKeyObject,
+      signature,
+      new TextEncoder().encode(message),
+    ))
+  )
     throw Error("Abertura do Telegram inválida.");
   return z
     .object({
@@ -34,6 +43,10 @@ export async function verifyLaunch(
       first_name: z.string(),
     })
     .parse(JSON.parse(params.get("user") ?? "null"));
+}
+// Read only after verifying the whole signed launch. Never use the browser URL.
+export function invitationFromLaunch(raw: string) {
+  return /^ref_([A-Z0-9]{8})$/.exec(new URLSearchParams(raw).get("start_param") ?? "")?.[1] ?? null;
 }
 export async function telegramLogin(raw: string) {
   const bot = process.env["TELEGRAM_BOT_ID"]?.trim();
@@ -47,17 +60,30 @@ export async function telegramLogin(raw: string) {
   const creation = await admin.createUser({
     email,
     email_confirm: true,
-    app_metadata: meta,
+    app_metadata: { ...meta, bloom_invitation: invitationFromLaunch(raw) },
     user_metadata: { name: name.length >= 2 ? name : "Guardião" },
   });
-  if (creation.error && !["email_exists", "user_already_exists"].includes(creation.error.code ?? ""))
+  if (
+    creation.error &&
+    !["email_exists", "user_already_exists"].includes(creation.error.code ?? "")
+  )
     throw Error("Não foi possível preparar a conta.");
   const { data, error } = await admin.generateLink({ type: "magiclink", email });
   if (error || data.user.app_metadata["telegram_id"] !== meta.telegram_id)
     throw Error("Identidade indisponível.");
   if (data.user.app_metadata["telegram_username"] !== meta.telegram_username) {
-    const update = await admin.updateUserById(data.user.id, { app_metadata: meta });
+    const update = await admin.updateUserById(data.user.id, {
+      app_metadata: { ...data.user.app_metadata, ...meta },
+    });
     if (update.error) throw Error("Não foi possível atualizar o nome.");
   }
+  // Save the attribution even when the invited player never visits Alliance.
+  // On an installation awaiting the SQL upgrade the original invitation stays in auth metadata.
+  const { gardenRpc } = await import("./garden-rpc.server");
+  await gardenRpc("alliance_join", {
+    u: data.user.id,
+    tg: meta.telegram_id,
+    invitation: data.user.app_metadata["bloom_invitation"] ?? null,
+  }).catch(() => console.warn("Alliance registration deferred"));
   return data.properties.hashed_token;
 }

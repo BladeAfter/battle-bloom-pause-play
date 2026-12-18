@@ -48,6 +48,7 @@ export const financeFn = createServerFn({ method: "POST" })
 const order = z.object({
   id: z.string().uuid(),
   amount: positive,
+  gramUnit:z.number().int().min(0).max(1000000000),
   fee: z.number().int().min(0).max(5000),
 });
 function enabled() {
@@ -95,7 +96,7 @@ export const reserveFn = createServerFn({ method: "POST" })
       u: context.userId,
       req: data.id,
       op: "withdraw",
-      v: { address: data.account.address, amount: data.amount, fee: data.fee },
+      v: { address: data.account.address, amount: data.amount, fee: data.fee,gramUnit:data.gramUnit },
     });
     if (res.error) throw Error("Reserva recusada");
     return res.data;

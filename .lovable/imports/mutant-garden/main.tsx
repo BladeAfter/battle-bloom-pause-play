@@ -1,3 +1,6 @@
+import {Alliance,type AllianceState} from "./alliance"
+import {Missions,type MissionState} from "./missions"
+import {geneticPower,type Rewards} from "./rewards"
 import {chooseLanguage,languages,locale,t} from "./language";
 import {Profile,progress,type Player,type Identity,type Edit,type PortraitItem} from "./player.tsx"
 import {combatSeed} from "./game.ts"
@@ -38,7 +41,16 @@ type CloudAccount = {
 let library:Library|undefined;
 let amber:number|null=null;
 let identity:Identity|undefined;
-type CloudBridge = { previewWallet:()=>void; telegram?:{first_name:string;last_name?:string;username?:string;photo_url?:string};identity:(data:Edit|null)=>Promise<Identity>; mutants:(data:Command)=>Promise<Library>; amber:()=>Promise<number>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
+let ambassadorUntil=0
+type CloudBridge = {
+ alliance:(tier:number,offset:number)=>Promise<AllianceState>;
+ shareInvite:(lang:string)=>Promise<boolean>;
+ telegramLink:(url:string)=>void;
+ ambassador:(op:"verify"|"claim")=>Promise<MissionState>;
+ rewards?:()=>Promise<Rewards>;
+ begin?:(data:unknown)=>Promise<void>;
+ previewWallet:()=>void; telegram?:{first_name:string;last_name?:string;username?:string;photo_url?:string};identity:(data:Edit|null)=>Promise<Identity>; mutants:(data:Command)=>Promise<Library>; amber:()=>Promise<number>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
 type Archive={findings:Finding[];pending:number};
 let records:Archive={findings:[],pending:-1},busy=false;
 function archive(){return account?records:saved}
@@ -123,7 +135,7 @@ function player():Player{
  if(pic?.startsWith("https://"))gallery.unshift({key:"telegram",name:"Telegram",photo:pic,rank:0})
  const data:Identity=account?identity??{tag:"",avatar:"",joined:"",kills:0,wins:0,losses:0,summons:0,milestones:0}:{tag:"MG-"+saved.publicId.replaceAll("-","").toUpperCase(),avatar:saved.avatar,joined:new Date(saved.joined).toISOString(),kills:saved.kills,wins:saved.wins,losses:saved.losses,summons:0,milestones:Number(saved.level>=1)+Number(saved.level>=10)}
  const found=archive().findings.length
- return {identity:data,gallery,active:gallery.find(a=>a.key===data.avatar)??gallery[0]!,stage:saved.level,name:(saved.nick!=="Guardião"&&saved.nick)||[tg?.first_name,tg?.last_name].filter(Boolean).join(" ")||tg?.username||"",found,created:items.length,progress:progress(data,saved.level,found,items.length)}
+ return {ambassador:performance.now()<ambassadorUntil,identity:data,gallery,active:gallery.find(a=>a.key===data.avatar)??gallery[0]!,stage:saved.level,name:(saved.nick!=="Guardião"&&saved.nick)||[tg?.first_name,tg?.last_name].filter(Boolean).join(" ")||tg?.username||"",found,created:items.length,progress:progress(data,saved.level,found,items.length)}
 }
 async function savePlayer(edit:Edit){
  if(!player().gallery.some(a=>a.key===edit.avatar))throw Error()
@@ -195,7 +207,7 @@ function persist() {
 }
 let stage = saved.stage >= 0 ? saved.stage : saved.level,
   g = newBattle(),
-  mode = "home",
+  mode = location.hash==="#missions"?"missions":"home",
   sel = 0,
   info = 0,
   speed = 1,
@@ -248,12 +260,14 @@ function home() {
   defeatUntil = 0;
   sel = g.deck[0];
 }
-function play() {
+function play(raid=-1) {
   home();
   acc = 0;
   matchId = crypto.randomUUID();
+  if(raid>=0)g=start(saved.deck,stage,battleGenetics(),account?.difficulty,account?.profile.baseLevel??1,raid)
+  if(account)void cloud()?.begin?.({matchId,stage,deck:saved.deck,mutantId:g.mutant?.id,raid}).catch(()=>note("Não foi possível iniciar a validação"))
   recordedActions = [];
-  victoryState = "";
+  victoryState = "";receipt=undefined;xpEarned=0;
   mode = "play";
 }
 function coop(room = "") {
@@ -349,7 +363,7 @@ function share(text: string) {
 }
 function go(v: string) {
   tone(480);
-  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", missions: "/missoes", base: "/base" };
+  const paths: Record<string, string> = { account: "/incubacao", store: "/loja", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
   if(syncing&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
   if(v==="wallet"&&!account){if(cloud())return cloud()!.previewWallet();v="store"}
   if (paths[v] && account && cloud()) {
@@ -371,6 +385,13 @@ function Panels({ income }: { income: number }) {
     [room, setRoom] = React.useState("");
   const [guide,setGuide]=React.useState(false);
   const [catalog,setCatalog]=React.useState(false);
+  const bridge=cloud()
+  if(mode==="invites")return <Alliance close={home} friends={()=>go("friends")} online={!!account} read={bridge?.alliance} prepare={bridge?.shareInvite} open={bridge?.telegramLink}/>
+  if(mode==="missions")return <Missions close={home} online={!!account} names={names} wins={account?identity?.wins:undefined} level={saved.level} dna={saved.dna}
+   species={new Set(player().gallery.map(x=>x.species).filter(x=>x!=null)).size} growth={account?.plants.filter(p=>p.geneticStage===4).length??0}
+   gp={geneticPower(g)} go={go} battle={(i,raid)=>{stage=i;play(raid)}} load={bridge?.rewards} verify={bridge?.ambassador}
+   update={s=>{ambassadorUntil=s?.status==="verified"?performance.now()+Math.min(180,s.seconds)*1000:0;
+   if(s&&account){account.profile.dnaSamples=s.dna;saved.dna=s.dna}}}/>
   if(mode==="store"&&!catalog)return <Sanctuary walletPage={cloud()?.previewWallet} exit={home} extras={()=>setCatalog(true)}/>;
   function add() {
     const parts = code.trim().toUpperCase().replace(/^MG-/, "");
@@ -401,7 +422,7 @@ function Panels({ income }: { income: number }) {
         ) : mode === "campaign" ? (
           <>
             <Campaign level={saved.level} stage={stage} onChoose={(i) => { stage=i; saved.stage=i; persist(); home(); }}/>
-            <button className="go" onClick={play}>
+            <button className="go" onClick={()=>play()}>
               Batalhar na fase {stage + 1}
             </button>
           </>
@@ -416,12 +437,8 @@ function Panels({ income }: { income: number }) {
               <button className="go" onClick={()=>go("formation")}>Montar equipe</button>
             </div>
           </>
-        ) : mode === "missions" ? (
-          <><small>DIÁRIO DO GUARDIÃO</small><h2>Missões da campanha</h2><p>Três territórios, uma última colheita. Seu avanço acompanha a campanha solo original.</p>{names.map((name,i)=><div className={`mission-entry ${i<=saved.level?'available':''}`} key={name}><Art id={i===0?1:i===1?4:5}/><div><small>TERRITÓRIO {i+1} · {i>saved.level?'BLOQUEADO':i<saved.level?'SUPERADO':'DISPONÍVEL'}</small><h3>{name}</h3><p>{i===0?'Proteja o núcleo e aprenda a combinar sua equipe.':i===1?'Use a energia da Lua para resistir à noite.':'Sobreviva ao frio e enfrente Paciente Zero.'}</p><span>Vitória solo: +2 DNA</span></div><button disabled={i>saved.level} onClick={()=>{stage=i;play()}}>Batalhar</button></div>)}<p>{saved.wins} vitórias solo registradas neste dispositivo.</p></>
         ) : mode === "events" ? (
           <><small>ESTAÇÃO DA COLHEITA</small><h2>Eventos do jardim</h2><div className="event-illustration"><Art id={3}/></div><p>Nenhum evento com data ou prêmio foi configurado. Não há contagem regressiva nem recompensa fictícia.</p><h3>Enquanto o próximo evento não chega</h3><p>Jogue os territórios disponíveis ou colete a produção real da sua estufa.</p><button className="go" onClick={()=>go("campaign")}>Explorar campanha</button><button onClick={()=>go("green")}>Visitar estufa</button></>
-        ) : mode === "invites" ? (
-          <><small>CORREIO DO JARDIM</small><h2>Convide um guardião</h2><div className="event-illustration"><Art id={7}/></div><p>Compartilhe o jogo e sua formação. Este link não concede recompensas nem valida indicações.</p><button className="go" onClick={()=>share(t("Jogue Muta Bloom comigo!")+" https://battle-bloom-pause-play.lovable.app • "+t("Minha equipe")+": "+profileCode())}>Compartilhar o jogo</button><button onClick={()=>go("friends")}>Ver agenda e códigos</button><div className="feature-notice">Identidade Telegram, histórico de indicações, metas e presentes aguardam conexão e regras aprovadas. A agenda atual é local, sem verificação de identidade.</div></>
         ) : mode === "green" ? (
           <>
             <div className="panorama"><small>ESTUFA</small><h2>Reserva<br/>de DNA</h2><span>1 DNA por hora</span></div>
@@ -750,6 +767,13 @@ function UI() {
                   <p>
                     {g.end === "Base destruída" ? <>Fase alcançada: <b>{g.stage + 1}</b> · {g.kills} infectados eliminados · {Math.floor(g.t / 60)}:{String(Math.floor(g.t % 60)).padStart(2, "0")} em batalha</> : <>{g.kills} infectados eliminados{" "}</>}
                     {g.base.hp > 0 && !duoMatch && !account ? " • +2 DNA" : ""}
+                    {receipt&&<span className="victoryLoot">
+                    <img alt="" src="./bloom/mission-3.webp"/>
+                    {xpEarned>0&&<b>+{xpEarned} XP </b>}
+                    {!!receipt.cores&&<b> +{receipt.cores} {t("Núcleos Alfa")} · +{receipt.crystals} {t("Cristais")}</b>}
+                    {!!receipt.damage&&<b>{t("Dano pessoal")} {receipt.damage}</b>}
+                    {!!receipt.points&&<small>{t("Pontos de batalha")} +{receipt.points} {!!receipt.bonus&&<> · {t("Bônus de desempenho")} +{receipt.bonus}</>} · {t("Apuração diária em UTC")}</small>}
+                    </span>}
                     {victoryState && <span className="victory-verification">{victoryState}</span>}
                   </p>
                 ) : (
@@ -791,7 +815,7 @@ function UI() {
                 {g.end === "Base destruída" && <button onClick={() => go("lab")}>Melhorar plantas</button>}
                 {g.end === "Base destruída" && account && <button onClick={() => go("base")}>Melhorar base</button>}
                 {g.end && !duoMatch && (
-                  <button className="go" onClick={play}>
+                  <button className="go" onClick={()=>play()}>
                     {g.end === "Base destruída" ? "Tentar novamente" : "Rejogar"}
                   </button>
                 )}
@@ -836,9 +860,13 @@ function frame(t: number) {
       saved.stage = -1;
       if (account && cloud() && !victoryState) {
         victoryState = "Verificando vitória no servidor…";
+        const before=player().progress.total,ref=matchId;
         void cloud()!.recordVictory({ matchId,mutantId:g.mutant?.id, stage: g.stage, deck: saved.deck, actions: recordedActions }).then(async (result) => {
-          victoryState = result.duplicate ? "Vitória já registrada." : `Vitória confirmada: +${result.reward} Biomoedas, +${result.bioenergy} Bioenergia e +1 Semente.`;
+          if(ref!==matchId)return;
+          if(!result.duplicate)receipt=result;
+          victoryState = result.raid?"Chefão mundial":result.duplicate ? "Vitória já registrada." : `Vitória confirmada: +${result.reward} Biomoedas, +${result.bioenergy} Bioenergia e +1 Semente.`;
           await syncCloud();
+          if(ref===matchId)xpEarned=Math.max(0,player().progress.total-before);
         }).catch((error: Error) => {
           victoryState = `Vitória não creditada: ${error.message}`;
         });

@@ -26,6 +26,10 @@ describe("confirmação determinística de vitória", () => {
   it("aceita uma partida realmente vencida", () => {
     const result = replayVictory(winningReplay(), emptyGenetics(), { healthPerStage: 0.12, baseEnemies: 45 });
     expect(result.kills).toBe(45);
+    expect(result.gp).toBeGreaterThan(0);
+    expect(result.score).toBeGreaterThan(0);
+    expect(result.energy).toBeGreaterThan(0);
+    expect(result.fingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(result.stage).toBe(0);
   });
   it("rejeita uma reivindicação sem as ações da vitória", () => {

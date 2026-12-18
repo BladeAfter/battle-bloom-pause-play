@@ -1,3 +1,6 @@
+import {rewardFn} from "@/lib/economy.functions";
+import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
+import { ambassadorFn } from "@/lib/ambassador.functions";
 import { Wallet } from "@/components/genetic/Wallet";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -40,6 +43,9 @@ function Index() {
   const frame = useRef<HTMLIFrameElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const prepare=useServerFn(prepareInviteFn);
+  const rewards=useServerFn(rewardFn);
+  const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn);
   const getState = useServerFn(getGeneticStateFn);
   const recordVictory = useServerFn(recordVictoryFn);
   const identity = useServerFn(identityFn);
@@ -82,6 +88,27 @@ function Index() {
     if (!target) return;
     Object.assign(target, {
       mutantCloud: {
+        rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inactive");return state},
+        begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards({data}),
+        alliance:async (tier:number,offset:number)=>{await connected();return alliance({data:{tier,offset}})},
+        ambassador:async (op:"verify"|"claim")=>{
+          await connected();
+          const result=await ambassador({data:{op,init:miniApp()?.initData??""}});
+          if(result.credited) void queryClient.invalidateQueries({queryKey:["genetic-state"]});
+          return result;
+        },
+        shareInvite:async(language:string)=>{
+          const app=miniApp();
+          if(!app?.shareMessage||!app.isVersionAtLeast?.("8.0"))return false;
+          const id=await prepare({data:language});
+          if(!id)return false;
+          app.shareMessage(id);return true;
+        },
+        telegramLink:(url:string)=>{
+          const app=miniApp();
+          if(app?.openTelegramLink)app.openTelegramLink(url);
+          else window.open(url,"_blank","noopener,noreferrer");
+        },
         previewWallet: () => show(true),
         telegram: miniApp()?.initDataUnsafe?.user,
         identity: async (data: Parameters<typeof identity>[0]["data"]) => {
@@ -145,7 +172,7 @@ function Index() {
       <iframe
         ref={frame}
         title="Muta Bloom"
-        src="/mutant-garden.html"
+        src={"/mutant-garden.html"+(typeof window!=="undefined"&&window.location.hash==="#missions"?"#missions":"")}
         className="game-frame"
         allow="autoplay; fullscreen"
         allowFullScreen

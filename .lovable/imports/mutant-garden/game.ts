@@ -120,6 +120,7 @@ export function start(
   genetics: GeneticSnapshot = emptyGenetics(),
   rules?: StageRules,
   baseLevel = 1,
+  raid = -1,
 ) {
   const baseState = baseStats(baseLevel);
   const m=genetics.mutant, team=[...deck], growth=[...genetics.growth], rarity=[...genetics.rarity]
@@ -129,10 +130,16 @@ export function start(
     team[m.slot]=24;rarity[24]=m.rank;growth[24]=mutation.level-1
     custom=["Mutant",m.name,mutation.energy,6,mutation.hp,mutation.range,mutation.interval,mutation.damage,describe(m)]
   }
+  const config=getStageConfig(stage,rules);
+  if(raid>=0){
+    config.alpha=true;config.alphaIndex=raid;config.alphaName=enemies[9+raid]!.name;
+    config.enemyCount=24;config.enemyScale=1+raid*.04;
+  }
   return {
+    raid,
     deck:team,custom,mutation,mutant:m,
     stage,
-    config: getStageConfig(stage, rules),
+    config,
     genetics: { forms: [...(genetics.forms??[])], growth,rarity, implant: [...genetics.implant] },
     t: 0,
     step: 0,
@@ -298,7 +305,8 @@ function chain(g: Game, first: Enemy, rank:number) {
   }
   return targets;
 }
-export function tick(g: Game) {
+export type ReplayMeter={damageFromWall:number;hits:number;casts:number;defeated:(enemy:Game["e"][number])=>void};
+export function tick(g: Game,meter?:ReplayMeter) {
   if (g.end) return;
   g.step++;
   const t = (g.t = g.step / HZ);
@@ -308,7 +316,7 @@ export function tick(g: Game) {
   g.power = Math.min(999, g.power + 0.25);
   if (g.n < count(g) && t >= 5 + (g.n * 175) / count(g)) {
     const n = g.n++;
-    spawn(g, enemyKind(n, count(g), g.stage), n);
+    spawn(g, g.raid>=0 && n===count(g)-1?9+g.raid:enemyKind(n, count(g), g.stage), n);
   }
   const cast = g.bossCast;
   if (cast && t >= cast.until) {
@@ -338,6 +346,7 @@ export function tick(g: Game) {
         if (Math.hypot(q.x - p.x, q.y - p.y) < 1.5) { if(q!==p && q.h<q.m)burst(g,14,q); q.h = Math.min(q.m, q.h + 22*stats.ability * stats.ability); }
     } else if (g.e.some((a) => a.h > 0 && a.y === p.y && a.x >= p.x - 0.1 && a.x <= p.x + s[5])) {
       p.shots = (p.shots ?? 0) + 1;
+      if(meter)meter.casts++;
       g.b.push({ x: p.x + 0.15, y: p.y, i: p.i, freeze: p.i === 1 && p.shots % (stats.rank>=2?3:5) === 0,boosted:(p.vigor??0)>g.step });
       if(p.i===0&&stats.rank>=5)for(const offset of [.28,.56])g.b.push({x:p.x+.15-offset,y:p.y,i:0,extra:true,boosted:(p.vigor??0)>g.step});
     } else continue;
@@ -352,6 +361,7 @@ export function tick(g: Game) {
     for (const e of g.e)
       if (e.h > 0 && e.y === b.y && e.x >= b.x - 0.32 && e.x <= b.x + 0.18 && (!a || e.x < a.x)) a = e;
     if (!a) return b.x < 9.4;
+    if(meter)meter.hits++;
     if(i===24){
       const m=g.mutation!
       const victims=m.attack===1?chain(g,a,0).slice(0,3):m.attack===2?[a,...g.e.filter(e=>e!==a&&e.h>0&&Math.hypot(e.x-a!.x,e.y-a!.y)<1.45).slice(0,4)]:[a]
@@ -495,7 +505,9 @@ export function tick(g: Game) {
   if (!g.end && t >= g.base.defenseAt) {
     const target = g.e.filter((e) => e.h > 0 && e.x <= -0.45).sort((a, b) => b.h - a.h)[0];
     if (target) {
+      const before=target.h+target.shield;
       wound(target, g.base.defense);
+      if(meter) meter.damageFromWall+=before-Math.max(0,target.h)-target.shield;
       target.hit = t + 0.2;
       g.base.pulse = t + 0.35;
       g.base.defenseAt = t + BASE_DEFENSE_INTERVAL;
@@ -507,6 +519,7 @@ export function tick(g: Game) {
     if (e.h <= 0) {
       e.effects = {};
       if (e.k === 7) g.fallen.push({ k: e.k, x: e.x, y: e.y, at: t });
+      meter?.defeated(e);
       g.kills++;
       g.power += 8;
       if (e.k >= 9) g.bossDefeated = enemies[e.k]!.name;

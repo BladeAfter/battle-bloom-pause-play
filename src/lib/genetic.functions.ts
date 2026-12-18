@@ -72,6 +72,12 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
     const { loadBattleRules, replayVictory } = await import("./genetic.server");
+    const {gardenRpc,scoring}=await import("./garden-rpc.server");
+    const {matchId,loss,stage,deck,mutantId}=data; const roster={stage,deck,mutantId};
+    const secured=scoring();
+    if(secured&&!context.claims.app_metadata?.["telegram_id"])throw Error("Telegram required");
+    const ticket=secured?await gardenRpc<{raid:number;weights:number[];duplicate?:boolean}>("reward_action",{u:context.userId,op:"guard",v:{matchId,roster}}):null;
+    if(ticket?.duplicate)return {duplicate:true,reward:0}
     const battle = await loadBattleRules(context.supabase, context.userId, data.deck);
     if(data.mutantId){
       const {mutantCommand}=await import("./genetic.server");
@@ -80,7 +86,10 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
       battle.genetics.mutant=active;
     }
     if (data.stage > battle.highestStage) throw new Error("Esta fase ainda está bloqueada");
-    const replay=replayVictory(data, battle.genetics, battle.rules, battle.baseLevel);
+    const replay=replayVictory(data, battle.genetics, battle.rules, battle.baseLevel,ticket?.raid,ticket?.weights);
+    if(ticket)return gardenRpc<import("../../.lovable/imports/mutant-garden/rewards").Receipt>("reward_action",{
+      u:context.userId,op:"finish",v:{matchId,roster,loss:!!loss,...replay}
+    });
     const {recordStats}=await import("./genetic.server");
     if(data.loss){await recordStats(context.userId,data.matchId,replay.kills,false);return {duplicate:false,reward:0}}
     const { data: result, error } = await context.supabase.rpc("record_verified_victory", {

@@ -7,6 +7,7 @@ export type Policy = {
   deposit: boolean;
 };
 export type Statement = Policy & {
+  gramUnit:number;
   av: string;
   ep: string;
   held: string;
@@ -17,6 +18,7 @@ export type Statement = Policy & {
     ref: string;
     at: string;
     kind: string;
+    asset:"GRAM"|"TON";
     hash: string | null;
     av: string;
     ep: string;
@@ -32,12 +34,12 @@ export type Statement = Policy & {
     withdrawn: string;
   };
 };
-export function quote(ep: bigint, bps: number) {
-  const gross = ep * 100000n,
-    fee = ep * 10n * BigInt(bps);
+export function quote(ep: bigint, bps: number, unit=100000) {
+  const gross = ep * BigInt(unit),
+    fee = (gross * BigInt(bps)+9999n)/10000n;
   return { gross, fee, net: gross - fee };
 }
-export function ton(n: bigint) {
+export function ton(n: bigint,asset="TON") {
   const v = n < 0n ? -n : n;
   return (
     (n < 0n ? "−" : "") +
@@ -47,6 +49,6 @@ export function ton(n: bigint) {
       .toString()
       .padStart(9, "0")
       .replace(/0{1,5}$/, "") +
-    " TON"
+    " "+asset
   );
 }

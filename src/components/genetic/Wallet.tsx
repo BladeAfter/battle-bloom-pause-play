@@ -3,7 +3,6 @@ import {
   Download,
   Upload,
   FileClock,
-  Send,
   Power,
   Wallet as WalletIcon,
 } from "lucide-react";
@@ -16,6 +15,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { challengeFn, reserveFn, financeFn } from "@/lib/finance.functions";
 import { quote, ton, type Statement, type Policy } from "@/lib/finance";
 import type { TonConnectUI } from "@tonconnect/ui";
+function Currency({kind}:{kind:"av"|"ep"|"gram"}) {
+  return <i aria-hidden="true" className={"currency-art "+kind}/>;
+}
 let connector: TonConnectUI | undefined;
 const labels: Record<string, string> = {
   deposit: "Depósito confirmado",
@@ -27,6 +29,7 @@ const labels: Record<string, string> = {
   refund: "Estorno",
   withdraw: "Saque concluído",
   fee: "Taxa",
+  commission:"Comissão",
   processing: "Em processamento",
   pending: "Aguardando pagamento",
   expire: "Expirado",
@@ -45,7 +48,8 @@ function Controls({ s, save }: { s: Statement; save: (p: Policy) => void }) {
     deposit: s.deposit,
   });
   const a = s.admin!;
-  const liability = BigInt(a.ep) * 100000n;
+  const asset=s.gramUnit?"GRAM":"TON";
+  const liability = BigInt(a.ep) * BigInt(s.gramUnit||100000);
   return (
     <>
       <h2>Controle financeiro · testes</h2>
@@ -56,12 +60,12 @@ function Controls({ s, save }: { s: Statement; save: (p: Policy) => void }) {
       <p>Propriedade e rede pendentes de confirmação. Sem movimentações.</p>
       <p>Depósitos convertidos · {a.deposits} AV</p>
       <p>
-        Saques líquidos · {ton(BigInt(a.withdrawn))} · {a.pending} pendentes
+        Saques líquidos · {ton(BigInt(a.withdrawn),asset)} · {a.pending} pendentes
       </p>
-      <p>Taxas · {ton(BigInt(a.fees))}</p>
-      <p>Reserva · {ton(BigInt(a.reserve))}</p>
+      <p>Taxas · {ton(BigInt(a.fees),asset)}</p>
+      <p>Reserva · {ton(BigInt(a.reserve),asset)}</p>
       <p>
-        Circulação · {a.ep} EP · {ton(liability)}
+        Circulação · {a.ep} EP · {ton(liability,asset)}
       </p>
       {BigInt(a.reserve) <= liability && <strong>Sem margem para novas recompensas</strong>}
       {(["min", "max", "daily", "fee"] as const).map((k, j) => (
@@ -122,7 +126,7 @@ export function Wallet({
       connector?.setConnectRequestParameters(null);
     }
     try {
-      const order = { id: crypto.randomUUID(), fee: s.fee, amount: Number(input) };
+      const order = { id: crypto.randomUUID(), fee: s.fee,gramUnit:s.gramUnit, amount: Number(input) };
       const tonProof = await challenge({ data: order });
       if (connector.connected) await connector.disconnect();
       connector.setConnectRequestParameters({ state: "ready", value: { tonProof } });
@@ -308,7 +312,7 @@ export function Wallet({
   const n = BigInt(input || 0);
   const fee = s?.fee ?? 1000,
     rate = s?.rate ?? 10000;
-  const q = quote(n, fee);
+  const q = quote(n, fee,s?.gramUnit||100000);
   const gram = (v: bigint) => {
     const fraction = (v % 1000000000n)
       .toString()
@@ -388,7 +392,7 @@ export function Wallet({
           <div className="vault-coins">
             {(["av", "ep"] as const).map((coin, i) => (
               <div key={coin}>
-                <i />
+                <Currency kind={coin} />
                 <div>
                   {t(i ? "Essência Primordial" : "Âmbar Vital")}
                   <b>
@@ -422,7 +426,7 @@ export function Wallet({
           <div key={tab} className="vault-pane">
             {tab !== 2 && (
               <label className="vault-amount">
-                <span>{tab ? "EP" : <Send />}</span>
+                <Currency kind={tab?"ep":"gram"}/>
                 <input
                   inputMode="numeric"
                   autoComplete="off"
@@ -447,7 +451,7 @@ export function Wallet({
             {tab === 0 ? (
               <>
                 <output className="vault-rate">
-                  <Send />1 GRAM = {fmt(rate)} AV <i />
+                  <Currency kind="gram"/>1 GRAM = {fmt(rate)} AV <Currency kind="av"/>
                 </output>
                 {input && (
                   <strong className="vault-total">
@@ -455,14 +459,14 @@ export function Wallet({
                   </strong>
                 )}
                 <button className="vault-action" disabled>
-                  <Send />
+                  <Currency kind="gram"/>
                   {t("Depositar GRAM")}
                 </button>
               </>
             ) : tab === 1 ? (
               <>
                 <p>
-                  {t("Prévia em GRAM")} · {fmt(10000)} EP = 1 GRAM
+                  {t("Prévia em GRAM")} · {fmt(10000)} EP = {gram(10000n*BigInt(s?.gramUnit||100000))}
                 </p>
                 <dl>
                   {[
@@ -481,7 +485,7 @@ export function Wallet({
                 </small>
                 {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
                 <button className="vault-action" disabled>
-                  <Upload />
+                  <Currency kind="ep"/>
                   {t("Confirmar saque")}
                 </button>
                 <p>{t("Saques reais desativados.")}</p>
@@ -492,9 +496,9 @@ export function Wallet({
                 )}
                 {s?.withdraw && (
                   <details>
-                    <summary>{t("Reserva de teste em TON")}</summary>
+                    <summary>{t(s?.gramUnit?"Reserva de teste em GRAM":"Reserva de teste em TON")}</summary>
                     <p>
-                      {ton(q.gross)} − {ton(q.fee)} = {ton(q.net)}
+                      {ton(q.gross,s?.gramUnit?"GRAM":"TON")} − {ton(q.fee,s?.gramUnit?"GRAM":"TON")} = {ton(q.net,s?.gramUnit?"GRAM":"TON")}
                     </p>
                     <button
                       disabled={
@@ -516,7 +520,7 @@ export function Wallet({
                           void requestTest();
                       }}
                     >
-                      {t(pending ? "Processando" : "Reservar em TON de teste")} · TON Proof
+                      {t(pending ? "Processando" : s?.gramUnit?"Reservar em GRAM de teste":"Reservar em TON de teste")} · TON Proof
                     </button>
                   </details>
                 )}
@@ -534,7 +538,7 @@ export function Wallet({
                         <small>{new Date(e.at).toLocaleString(lang)}</small>
                       </summary>
                       <p>
-                        {e.av} AV · {e.ep} EP · {ton(BigInt(e.nano))}
+                        {e.av} AV · {e.ep} EP · {ton(BigInt(e.nano),e.asset)}
                       </p>
                       <small>
                         ID {e.id} · {t("Ordem")} {e.ref}
