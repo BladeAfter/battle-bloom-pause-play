@@ -153,6 +153,36 @@ export type Database = {
         }
         Relationships: []
       }
+      game_operations: {
+        Row: {
+          created_at: string
+          request: string
+          response: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          request: string
+          response: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          request?: string
+          response?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_operations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       garden_mutants: {
         Row: {
           created_at: string
@@ -277,7 +307,9 @@ export type Database = {
           genetic_stage: number
           hybrid_form: number | null
           id: string
+          locked: boolean
           rarity: number
+          representative: boolean
           species: number
           user_id: string
         }
@@ -288,7 +320,9 @@ export type Database = {
           genetic_stage?: number
           hybrid_form?: number | null
           id?: string
+          locked?: boolean
           rarity?: number
+          representative?: boolean
           species: number
           user_id: string
         }
@@ -298,7 +332,9 @@ export type Database = {
           genetic_stage?: number
           hybrid_form?: number | null
           id?: string
+          locked?: boolean
           rarity?: number
+          representative?: boolean
           species?: number
           user_id?: string
         }
@@ -449,6 +485,16 @@ export type Database = {
     }
     Functions: {
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
+      elemental_action: {
+        Args: {
+          p_action: string
+          p_amount?: number
+          p_free?: boolean
+          p_ids: string[]
+          p_request: string
+        }
+        Returns: Json
+      }
       equip_bioimplant: { Args: { p_collection_id: string }; Returns: Json }
       garden_identity: { Args: { a?: string; n?: string }; Returns: Json }
       get_genetic_leaderboard: {

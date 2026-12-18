@@ -128,7 +128,8 @@ let saved = {
   last: Date.now(),
   q: 1,
 };
-// The previous mg1 save stays untouched for a reviewed legacy import.
+// The owner explicitly requested deletion of the obsolete device save.
+try { localStorage.removeItem("mg1"); } catch {}
 // A guest can try combat, but cannot earn or spend account resources.
 function player():Player{
  const tg=cloud()?.telegram

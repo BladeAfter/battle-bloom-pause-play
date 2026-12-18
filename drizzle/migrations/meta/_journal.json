@@ -43,6 +43,34 @@
       "when": 1797613456298,
       "tag": "0005_complete_cloud_game_save",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797621113232,
+      "tag": "0006_fix_mutant_save_queries",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797621186697,
+      "tag": "0007_persist_elemental_collection_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797621218131,
+      "tag": "0008_fix_elemental_pity_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797621313418,
+      "tag": "0009_allow_owned_collection_copies",
+      "breakpoints": true
     }
   ]
 }
