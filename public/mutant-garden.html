@@ -4363,7 +4363,18 @@ html:not(.missing-icons) .game-art[data-art="2"]{clip-path:inset(0 0 0 10%)}
  .preferences .audio-switch,.preferences article>button{min-height:40px}
 }
 .haven .haven-bar{gap:clamp(4px,1.2vw,12px);inset-inline:2%}
-.haven-bar button{margin:0}
+.haven-bar button {
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.haven-bar button:focus-visible {
+  outline: 2px solid #ffeb94;
+  outline-offset: 2px;
+}
 .haven .haven-bar button.resource-pill:not(:first-child,:last-child){--edge:#67eab1;--shine:#184733;flex:none;padding:0 clamp(8px,2vw,16px) 0 5px;gap:5px;min-height:clamp(30px,5dvh,43px);border:1px solid transparent;background:linear-gradient(var(--shine),#031b20 77%) padding-box,linear-gradient(#ffe9a7,#7e5b34 62%,#cbb177) border-box;color:#fff5c8;box-shadow:0 3px 5px #0007,inset 0 2px 3px #fff2;font-variant-numeric:tabular-nums}
 .haven .haven-bar button.amber-pill:not(:first-child,:last-child){--shine:#553619;--edge:#ffba35}
 .haven-bar .resource-pill :is(i,svg){width:clamp(20px,3.9dvh,34px);height:clamp(20px,3.9dvh,34px);color:#b7ff70;filter:drop-shadow(0 0 3px var(--edge));transform:rotate(28deg)}
