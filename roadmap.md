@@ -32,7 +32,7 @@
 - [ ] Telegram: validação assinada e conta automática implementadas; teste de abertura real no @mutabloombot aguarda acesso do proprietário à conexão e lançamento no Telegram.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
 - [x] Identificar depósitos TON pelo comentário único MB:<ordem> e retirar a espera artificial de dois minutos; manter confirmação da masterchain, valor, remetente e crédito idempotente.
-- [ ] Ativar depósitos automáticos e saques manuais em TON: endereço e conversões aprovados (1 TON = 10.000 AV; 10.000 EP = 1 TON), TON Center reconectado e leitura verificada. Carteira novamente consultada: `uninitialized`, saldo zero. Registro financeiro e verificador preparados, mas faltam a apresentação em TON, fila administrativa e validação externa. Confirmação sem sessão aguarda decisão sobre verificações periódicas e seu custo. Manter liberação explícita desligada; o proprietário fará os testes reais de saque, sem transferências de teste pelo agente.
+- [ ] Ativar depósitos automáticos e saques manuais em TON: endereço e conversões aprovados (1 TON = 10.000 AV; 10.000 EP = 1 TON), TON Center reconectado e leitura verificada. Carteira novamente consultada: `uninitialized`, saldo zero. Registro financeiro e verificador preparados, mas faltam a apresentação em TON, fila administrativa e validação externa. Conferência apenas com o jogo aberto, por decisão do usuário; não criar verificações em segundo plano. Manter liberação explícita desligada; o proprietário fará os testes reais de saque, sem transferências de teste pelo agente.
 
 ## Conta automática e Santuário
 - [x] Reutilizar autenticação assinada do Telegram, impedir troca indevida de identidade e carregar a conta antes de liberar o jogo.
