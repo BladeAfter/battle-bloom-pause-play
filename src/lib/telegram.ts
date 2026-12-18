@@ -25,7 +25,6 @@ async function connect() {
 }
 export function connected() {
   return (pending ??= connect().catch(() => {
-    pending = undefined;
     throw Error("Não foi possível sincronizar pelo Telegram.");
-  }));
+  }).finally(() => {pending = undefined;}));
 }
