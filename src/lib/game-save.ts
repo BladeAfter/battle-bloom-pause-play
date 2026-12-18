@@ -6,6 +6,7 @@ export const gamePreferencesSchema = z.object({
   stage: z.number().int().min(0).max(100000),
   language: z.string().refine(value => languages.some(([code]) => code === value)),
 });
+export const gameDeckSchema = z.array(z.number().int().min(0).max(23)).min(2).max(6).refine(ids=>new Set(ids).size===ids.length,"Não repita espécies na equipe");
 export const gameSaveSchema = z.object({
   preferences: gamePreferencesSchema,
   friends: z.array(z.object({ name: z.string().trim().min(1).max(24), ids: z.array(z.number().int().min(0).max(23)).min(2).max(6).refine(ids => new Set(ids).size === ids.length) })).max(50),

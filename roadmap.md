@@ -1,7 +1,7 @@
 # Reformulação de Muta Bloom
-- [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
-- [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
-- [ ] Apagar o progresso antigo do aparelho, sem alterar saldos já salvos na conta.
+- [x] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
+- [x] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
+- [x] Apagar o progresso antigo do aparelho, sem alterar saldos já salvos na conta.
 - [x] Restringir as configurações visíveis aos jogadores e confirmar a correção com nova verificação de segurança.
 - [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
 - [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.
@@ -27,6 +27,9 @@
 - [x] Adicionar danos visuais progressivos, impactos, animação de colapso e tela premium de derrota.
 - [x] Criar melhorias de base salvas na conta, com custo em recursos e atributos aplicados à batalha e ao replay.
 - [x] Testar dano, múltiplos atacantes, upgrades, derrota, vitórias e apresentação em desktop e celular.
-- [ ] Validar compras, incubação, evolução e resgate em uma sessão real; aguarda uma conta confirmada para o teste completo.
+- [x] Validar compras, incubação, evolução e resgate em uma sessão real com contas temporárias.
 - [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
+
+- [x] Conectar GitHub API no novo workspace.
+- [ ] Santuário de Âmbar Vital, carteira e recompensas avançadas: dependem de regras aprovadas e integrações válidas; não ativar dinheiro real ou criptomoedas.

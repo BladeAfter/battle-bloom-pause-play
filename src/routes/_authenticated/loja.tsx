@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/loja")({
   component: SanctuaryPage,
 });
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -33,7 +33,8 @@ import { Sanctuary } from "../../../.lovable/imports/mutant-garden/sanctuary";
 
 function SanctuaryPage() {
   const [resources, set] = useState(false);
-  const [walletOpen,toggle]=useState(()=>window.location.hash==="#carteira");
+  const [walletOpen,toggle]=useState(false);
+  useEffect(()=>{toggle(window.location.hash==="#carteira")},[]);
   const navigate = useNavigate();
   const client = useQueryClient();
   const call = useServerFn(genesisFn);

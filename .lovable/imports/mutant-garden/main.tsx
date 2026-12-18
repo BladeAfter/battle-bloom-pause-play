@@ -47,6 +47,7 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ deck:(deck:number[])=>Promise<unknown>;
  save:(input:{preferences:{quality:number;sound:boolean;stage:number;language:string};friends:{name:string;ids:number[]}[]})=>Promise<unknown>;
  welcome:()=>Promise<void>;
  alliance:(tier:number,offset:number)=>Promise<AllianceState>;
@@ -89,7 +90,10 @@ async function syncCloud() {
   syncing=true;
   try {
     const current = (await cloud()?.getState()) ?? null;
-    if(!current&&account)return;
+    if(!current&&account){
+      library=undefined;identity=undefined;amber=null;records={findings:[],pending:-1};
+      saved.nick="";saved.level=0;saved.dna=0;saved.deck=[...base];saved.friends=[];stage=0;
+    }
     account=current;
     if (account) {
       void cloud()!.amber().then(value=>amber=value).catch(()=>amber=null);
@@ -513,14 +517,12 @@ function Panels({ income }: { income: number }) {
                 <strong translate="no">{a.name}</strong>
                 <p>{a.ids.map((i) => seeds[i][1]).join(" · ")}</p>
                 <button
-                  onClick={() => {
-                    if (
-                      a.ids.some((i) => i >= 20 && !saved.hybrids.includes(i))
-                    )
-                      return note("Pesquise o híbrido no laboratório");
+                  onClick={async () => {
                     if(a.ids.some(i=>!samples().includes(i)))return note("A equipe contém espécies não descobertas");
                     if(!account&&a.ids.length<6)return note("Selecione 6 espécies")
+                    if(account){try{await cloud()!.deck(a.ids)}catch{note("Não foi possível salvar a equipe");return}}
                     saved.deck = [...a.ids];
+                    if(account)account.profile.selectedDeck=[...a.ids];
                     persist();
                     home();
                     note("Equipe selecionada");

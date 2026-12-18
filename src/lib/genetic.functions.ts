@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { configSchema, victoryInputSchema, type IncubationResult } from "./genetic";
-import { gameSaveSchema } from "./game-save";
+import { gameSaveSchema, gameDeckSchema } from "./game-save";
 import type { Json } from "@/integrations/supabase/types";
 
 export const getGeneticStateFn = createServerFn({ method: "GET" })
@@ -59,7 +59,7 @@ export const updateIdentityFn = createServerFn({ method: "POST" })
   });
 
 export const updateDeckFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ deck: z.array(z.number().int().min(0).max(23)).min(2).max(6) }))
+  .inputValidator(z.object({ deck: gameDeckSchema }))
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
     if (new Set(data.deck).size !== data.deck.length) throw new Error("Não repita espécies na equipe");

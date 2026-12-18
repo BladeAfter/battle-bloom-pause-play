@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { connected, miniApp } from "@/lib/telegram";
 import {
   saveGameFn,
+  updateDeckFn,
   welcomeGuardiansFn,
   getGeneticStateFn,
   recordVictoryFn,
@@ -49,6 +50,7 @@ function Index() {
   const rewards=useServerFn(rewardFn);
   const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn);
   const welcome=useServerFn(welcomeGuardiansFn);
+  const updateDeck = useServerFn(updateDeckFn);
   const saveGame = useServerFn(saveGameFn);
   const getState = useServerFn(getGeneticStateFn);
   const recordVictory = useServerFn(recordVictoryFn);
@@ -92,6 +94,7 @@ function Index() {
     if (!target) return;
     Object.assign(target, {
       mutantCloud: {
+        deck:async (deck:number[])=>{const result=await updateDeck({data:{deck}});await queryClient.invalidateQueries({queryKey:["genetic-state"]});return result;},
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
           const result=await saveGame({data});
           await queryClient.invalidateQueries({queryKey:["genetic-state"]});

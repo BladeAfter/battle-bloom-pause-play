@@ -71,6 +71,20 @@
       "when": 1797621313418,
       "tag": "0009_allow_owned_collection_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797621473032,
+      "tag": "0010_save_owned_teams",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797621544247,
+      "tag": "0011_verify_each_team_species",
+      "breakpoints": true
     }
   ]
 }

@@ -24,9 +24,9 @@ O jardim é um cenário 2D ilustrado com modelos 3D animados em Three.js, sombra
 
 ## Central da versão 0.3
 
-Batalhar abre a fase selecionada. Toque no perfil para salvar um apelido e acompanhar vitórias solo a partir desta versão. A Estufa indica a quantidade pronta para coleta. O progresso local continua na chave mg1 se o navegador disponibilizar o mesmo armazenamento.
+Batalhar abre a fase selecionada. Toque no perfil para salvar um apelido e acompanhar vitórias solo a partir desta versão. A Estufa indica a quantidade pronta para coleta. O progresso pertence à conta no Lovable Cloud. A chave local antiga mg1 é apagada por decisão do proprietário; demonstrações sem conta não geram recompensas.
 
-Em Amigos, compartilhe seu código MG de seis espécies. Salve o apelido e o código recebido para montar a equipe de um amigo no seu dispositivo. Essa agenda é local e os códigos não validam identidade. Híbridos exigem pesquisa própria.
+Em Amigos, compartilhe seu código MG de seis espécies. Salve o apelido e o código recebido para montar a equipe de um amigo no seu dispositivo. Essa agenda é salva na conta e os códigos não validam identidade. Híbridos exigem pesquisa própria.
 
 Para partidas com convite, use o servidor deste projeto. Em Amigos, crie uma sala privada e envie o código de oito caracteres. O segundo jogador abre Amigos no mesmo servidor e digita o código em Entrar. O código deixa de valer quando a dupla se forma ou o anfitrião desconecta. Qualquer pessoa com o código pode ocupar a vaga. O botão Dupla aleatória usa uma fila independente. Execute node rooms.ts com o servidor de teste local ativo e sem jogadores para testar o isolamento.
 
