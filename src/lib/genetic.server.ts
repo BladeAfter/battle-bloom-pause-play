@@ -42,31 +42,15 @@ async function inventory(db:Db,userId:string){
  if(page.data.length<500)return {data,error:null};
  }
 }
-export async function readGeneticState(db: Db, userId: string): Promise<GeneticState> {
-  const [profileResult, plantsResult, discoveriesResult, claimsResult, configResult, adminResult] = await Promise.all([
+// Startup requires only this player's inventory, profile and campaign rules.
+async function readRoster(db: Db, userId: string) {
+  const [profileResult, plantsResult] = await Promise.all([
     db.from("profiles").select("*").eq("user_id", userId).single(),
     inventory(db,userId),
-    db.from("discovery_history").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
-    db.from("cultivation_claims").select("*").eq("user_id", userId).order("claimed_at", { ascending: false }).limit(10),
-    db.from("game_config").select("key,value"),
-    db.rpc("has_role", { _user_id: userId, _role: "admin" }),
   ]);
-  const failure = profileResult.error || plantsResult.error || discoveriesResult.error || claimsResult.error || configResult.error || adminResult.error;
-  if (failure) throw new Error(failure.message);
-  if (!profileResult.data) throw new Error("Perfil não encontrado");
+  if (profileResult.error || !profileResult.data) throw new Error("Perfil indisponível");
   const profile = profileResult.data as typeof profileResult.data & {starter_journey?:boolean;welcome_pending?:boolean};
-  const config = new Map((configResult.data ?? []).map((row) => [row.key, row.value]));
-  const probabilities = probabilitiesSchema.parse(config.get("rarity_probabilities"));
-  const cultivationRates = ratesSchema.parse(config.get("cultivation_rates"));
-  const evolutionCosts = costsSchema.parse(config.get("evolution_costs"));
-  const difficulty = difficultySchema.parse(config.get("difficulty"));
-  const storePrices = storePricesSchema.parse(config.get("store_prices"));
-  const baseUpgrade = baseUpgradeSchema.parse(config.get("base_upgrade"));
-  const bossIndex = profile.last_boss >= 10 ? Math.min(9, Math.floor(profile.last_boss / 10) - 1) : -1;
-  const rate = bossIndex >= 0 ? (cultivationRates[bossIndex] ?? 0) : 0;
-  const now = Date.now();
-  const hours = Math.min(8, Math.max(0, (now - new Date(profile.cultivation_last_claim_at).getTime()) / 3_600_000));
-  return {
+  return { profile, garden: {
     preferences: readGamePreferences(profile.game_preferences,profile.highest_stage),
     friends: gameSaveSchema.shape.friends.catch([]).parse(profile.game_friends),
     profile: {
@@ -88,7 +72,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       pity: profile.pity,
       lastFreeIncubation: profile.last_free_incubation,
     },
-    plants: (plantsResult.data ?? []).map((plant) => ({
+    plants: plantsResult.data.map((plant) => ({
       id: plant.id,starter:plant.origin==="Starter",locked:plant.locked??false,representative:plant.representative??true,
       hybridForm:plant.hybrid_form??null,
       species: plant.species,
@@ -96,6 +80,41 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       geneticStage: plant.genetic_stage,
       bioimplant: plant.bioimplant,
     })),
+  }, ascensionReady: plantsResult.data.some(p=>typeof p.representative==="boolean") };
+}
+
+export async function readGarden(db:Db,userId:string) {
+  const [roster, rules] = await Promise.all([
+    readRoster(db,userId),
+    db.from("game_config").select("value").eq("key","difficulty").single(),
+  ]);
+  if (rules.error) throw Error("Dificuldade indisponível");
+  return {...roster.garden,difficulty:difficultySchema.parse(rules.data.value)};
+}
+
+export async function readGeneticState(db: Db, userId: string): Promise<GeneticState> {
+  const [{profile,garden,ascensionReady}, discoveriesResult, claimsResult, configResult, adminResult] = await Promise.all([
+    readRoster(db,userId),
+    db.from("discovery_history").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
+    db.from("cultivation_claims").select("*").eq("user_id", userId).order("claimed_at", { ascending: false }).limit(10),
+    db.from("game_config").select("key,value"),
+    db.rpc("has_role", { _user_id: userId, _role: "admin" }),
+  ]);
+  const failure = discoveriesResult.error || claimsResult.error || configResult.error || adminResult.error;
+  if (failure) throw new Error(failure.message);
+  const config = new Map((configResult.data ?? []).map((row) => [row.key, row.value]));
+  const probabilities = probabilitiesSchema.parse(config.get("rarity_probabilities"));
+  const cultivationRates = ratesSchema.parse(config.get("cultivation_rates"));
+  const evolutionCosts = costsSchema.parse(config.get("evolution_costs"));
+  const difficulty = difficultySchema.parse(config.get("difficulty"));
+  const storePrices = storePricesSchema.parse(config.get("store_prices"));
+  const baseUpgrade = baseUpgradeSchema.parse(config.get("base_upgrade"));
+  const bossIndex = profile.last_boss >= 10 ? Math.min(9, Math.floor(profile.last_boss / 10) - 1) : -1;
+  const rate = bossIndex >= 0 ? (cultivationRates[bossIndex] ?? 0) : 0;
+  const now = Date.now();
+  const hours = Math.min(8, Math.max(0, (now - new Date(profile.cultivation_last_claim_at).getTime()) / 3_600_000));
+  return {
+    ...garden,
     discoveries: (discoveriesResult.data ?? []).map((row) => ({
       id: row.id,
       species: row.species,
@@ -112,7 +131,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       amount: row.amount,
       claimedAt: row.claimed_at,
     })),
-    ascensionReady:plantsResult.data.some(p=>typeof p.representative==="boolean"),
+    ascensionReady,
     probabilities,
     cultivationRates,
     evolutionCosts,

@@ -1,14 +1,21 @@
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 export async function checkRewards(db, uid) {
-  for (const file of ["ambassador", "alliance", "alliance-test", "rewards"])
+  for (const file of ["rankings", "ambassador", "alliance", "alliance-test", "rewards"])
     await db.exec(fs.readFileSync("server/" + file + ".sql", "utf8"));
+  const update = execFileSync(process.execPath, ["server/shop-rankings-update.mjs"], { encoding: "utf8" });
+  await db.exec(update);
+  await db.exec(update);
   const one = async (q, ...a) => (await db.query("select " + q + " as r", a)).rows[0].r;
   const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), uid],
     admin = crypto.randomUUID();
   for (const id of [...ids.slice(0, 3), admin])
     await db.query("insert into auth.users values($1,'{}')", [id]);
   await db.query("insert into user_roles(user_id,role) values($1,'admin')", [admin]);
+  await db.query("update profiles set nickname='Staff', last_boss=10 where user_id=$1", [admin]);
+  await db.query("update profiles set nickname='HenryNftNews' where user_id=$1", [ids[0]]);
+  assert.equal(await one("(select count(*) from get_genetic_leaderboard() where nickname in ('Staff','HenryNftNews'))"), 0);
   const api = (fn, user, op, v = {}) => one(fn + "($1,$2,$3)", user, op, JSON.stringify(v));
   const read = (i) => api("alliance", ids[i], "state", { tg: i + 1, tier: 0, offset: 0 });
   let code = null;
@@ -147,6 +154,10 @@ export async function checkRewards(db, uid) {
   await rewards("begin", raid);
   await rewards("guard", raid);
   await rewards("finish", { ...input, ...raid, fingerprint: "b", boss: 1000, contribution: 6000 });
+  assert.equal((await rewards("state")).boss.rank, 1);
+  await db.query("insert into user_roles(user_id,role) values ($1,'admin')", [uid]);
+  assert.equal((await rewards("state")).boss.rank, 0);
+  await db.query("delete from user_roles where user_id=$1 and role='admin'", [uid]);
   assert.equal((await rewards("state")).boss.hp, state.boss.max - 1000);
   await db.exec(
     "insert into reward_days select current_date-1,budgets,unit,cap,runs,boss,max_hp,hp,weights,false from reward_days; update reward_matches set day=current_date-1; delete from reward_days where day=current_date;select reward_close();select reward_close()",

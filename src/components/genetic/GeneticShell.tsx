@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { GeneticState } from "@/lib/genetic";
@@ -44,7 +45,8 @@ export function GeneticShell({
         <i />
       </div>
       <header className="canopyTop">
-        <Link to="/" aria-label="Voltar ao jardim">
+        <Link to="/" className="canopyHome" aria-label={t("Voltar ao jardim")}>
+          <span aria-hidden="true"><ChevronLeft size={26} strokeWidth={3} /></span>
           <img className="canopyLogo" src="/bloom/mutabloom.webp" alt="Muta Bloom" />
         </Link>
         <div className="harvest" aria-label="Seus recursos">

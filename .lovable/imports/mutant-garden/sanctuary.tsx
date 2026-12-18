@@ -10,16 +10,16 @@ type Batch = {
   revealed: number[];
   drops: { id: string; species: number; rank: number }[];
 };
-type Wallet = { balance: number; pending: string | null; history: Batch[] };
+type Wallet = { weights?: number[] | undefined; balance: number; pending: string | null; history: Batch[] };
 type Command = {
   action: "state" | "draw" | "reveal" | "finish";
   request: string;
   count: 1 | 5;
   slot: number;
 };
-const rates = [55, 28, 12, 3.5, 1, 0.45, 0.05];
+const previewRates = [49.5, 28, 12, 3.5, 3.5, 2.5, 1];
 const fmt = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 2 });
-function Odds() {
+function Odds({ rates }: { rates: number[] }) {
   const [n, set] = React.useState(5);
   return (
     <>
@@ -30,10 +30,6 @@ function Odds() {
         </div>
       ))}
       <p>Após o sorteio do patamar, cada espécie tem 1 chance em 24. Sorteios independentes.</p>
-      <details>
-        <summary>Espécies disponíveis</summary>
-        {seeds.map((s) => s[1]).join(" · ")}
-      </details>
       <p>Chance de obter ao menos uma em {n}</p>
       {[1, 5, 10, 50, 100].map((v) => (
         <button key={v} aria-pressed={n === v} onClick={() => set(v)}>
@@ -260,7 +256,9 @@ export function Sanctuary({
           <div className="gveil">
             <div role="dialog" aria-modal="true">
               {popup === "odds" ? (
-                <Odds />
+                invoke && !wallet ? "…" : <Odds rates={invoke
+                  ? wallet?.weights?.map(w => w / 100) ?? [55, 28, 12, 3.5, 1, 0.45, 0.05]
+                  : previewRates} />
               ) : popup === "history" ? (
                 <>
                   <h2>Últimas invocações</h2>

@@ -123,8 +123,14 @@ begin
     p.gram_unit,r.cap,r.runs,(current_date-date '2020-01-01')%10,r.hp,r.hp,r.weights,false) returning * into d;
  end if;
  if op='state' then
-  with board as (select owner,sum(world) score,sum(damage) dmg,rank() over(order by sum(world) desc) pos,
+  with totals as (select owner,sum(world) score,sum(damage) dmg,
     sum(world)/sum(sum(world)) over() share from reward_matches where day=current_date and world>0 group by owner),
+  standings as (
+    select owner, rank() over(order by score desc) pos from totals
+    join public.profiles player on player.user_id=owner
+    where not public.has_role(owner,'admin') and lower(trim(player.nickname)) <> 'henrynftnews'
+  ),
+  board as (select * from totals left join standings using(owner)),
   mine as (select * from reward_matches where owner=u and day=current_date)
   select jsonb_build_object('gp',coalesce((select gp from mine where receipt is not null order by started desc limit 1),0),
    'weights',d.weights,'today',(select coalesce(sum(ep),0) from money_events where owner=u and kind='reward' and created_at>=current_date),

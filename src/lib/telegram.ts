@@ -7,24 +7,71 @@ const openTelegram = createServerFn({ method: "POST" })
     const { telegramLogin } = await import("./telegram.server");
     return telegramLogin(data);
   });
-type Insets = Partial<Record<"top"|"left"|"bottom"|"right", number>>;
-type MiniApp = { shareMessage?:(id:string)=>void; isVersionAtLeast?:(v:string)=>boolean; openTelegramLink?:(url:string)=>void; initDataUnsafe?:{user?:{id:number;first_name:string;last_name?:string;username?:string;photo_url?:string}}; initData:string;ready:()=>void;viewportStableHeight?:number;safeAreaInset?:Insets;contentSafeAreaInset?:Insets;onEvent?:(name:string,fn:()=>void)=>void;offEvent?:(name:string,fn:()=>void)=>void };
+type Insets = Partial<Record<"top" | "left" | "bottom" | "right", number>>;
+type MiniApp = {
+  shareMessage?: (id: string) => void;
+  isVersionAtLeast?: (v: string) => boolean;
+  openTelegramLink?: (url: string) => void;
+  initDataUnsafe?: {
+    user?: {
+      id: number;
+      first_name: string;
+      last_name?: string;
+      username?: string;
+      photo_url?: string;
+    };
+  };
+  initData: string;
+  ready: () => void;
+  viewportStableHeight?: number;
+  safeAreaInset?: Insets;
+  contentSafeAreaInset?: Insets;
+  onEvent?: (name: string, fn: () => void) => void;
+  offEvent?: (name: string, fn: () => void) => void;
+};
 export function miniApp() {
   return (window as Window & { Telegram?: { WebApp?: MiniApp } }).Telegram?.WebApp;
 }
-let pending: Promise<boolean> | undefined;
-async function connect() {
+// Only reuse a session established by a verified login in this Mini App launch.
+let verified: { launch: string; userId: string } | undefined;
+let pending: { launch: string; result: Promise<boolean> } | undefined;
+async function connect(launch: string) {
+  if (!launch) {
+    const { data, error } = await supabase.auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError") throw error;
+    return !!data.user;
+  }
+  if (verified?.launch === launch) {
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id === verified.userId) return true;
+    verified = undefined;
+  }
+  const token_hash = await openTelegram({ data: launch });
+  if (!token_hash) throw Error("Telegram unavailable");
+  const result = await supabase.auth.verifyOtp({ type: "email", token_hash });
+  if (result.error || !result.data.session) throw Error("Telegram session unavailable");
+  verified = { launch, userId: result.data.session.user.id };
+  return true;
+}
+export function connected(): Promise<boolean> {
   const app = miniApp();
   app?.ready();
-  if (!app?.initData) return !!(await supabase.auth.getUser()).data.user;
-  const token_hash = await openTelegram({ data: app.initData });
-  if (!token_hash) return false;
-  const result = await supabase.auth.verifyOtp({ type: "email", token_hash });
-  if (result.error) throw Error("Reabra o jogo pelo Telegram.");
-  return !!result.data.session;
-}
-export function connected() {
-  return (pending ??= connect().catch(() => {
-    throw Error("Não foi possível sincronizar pelo Telegram.");
-  }).finally(() => {pending = undefined;}));
+  const launch = app?.initData ?? "";
+  // A Mini App launch without signed data must never resume another browser session.
+  if (!launch && (app?.initDataUnsafe?.user || /(?:^|[?#&])tgWebAppData=/.test(window.location.hash))) {
+    return Promise.reject(Error("telegram-login"));
+  }
+  if (pending) {
+    if (pending.launch === launch) return pending.result;
+    return pending.result.then(connected, connected);
+  }
+  const result = connect(launch)
+    .catch(() => {
+      throw Error(launch ? "telegram-login" : "garden-load");
+    })
+    .finally(() => {
+      pending = undefined;
+    });
+  pending = { launch, result };
+  return result;
 }

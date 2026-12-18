@@ -48,6 +48,7 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ launch?:(phase:"restore"|"garden"|"prepare"|"reveal"|"telegram"|"error")=>void;
  eventWallet:()=>void;
  christmas:()=>Promise<Collection|null>;
  saveTeam:(deck:number[])=>Promise<void>;
@@ -88,20 +89,43 @@ function battleGenetics(): GeneticSnapshot {
 }
 const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty, account?.profile.baseLevel ?? 1);
 let syncing=false;
+let opening=true;
+let revealOnPaint=false;
+async function prepareGarden(){
+  await Promise.all(["haven","mutabloom","garden-store","garden-lab","garden-green"].map(name=>{
+    const image=new Image();
+    image.src="./bloom/"+name+".webp";
+    return image.decode();
+  }));
+}
+let syncFailure="";
+let retries=0;
+let retryTimer:number|undefined;
+function retrySync(){
+  if(syncFailure && !syncing && mode!=="play" && mode!=="pause") void syncCloud();
+}
+window.addEventListener("online",retrySync);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)retrySync()});
 async function syncCloud() {
   if(syncing||mode==="play"&&!g.end||mode==="pause")return;
   syncing=true;
+  window.clearTimeout(retryTimer);
   try {
     const current = (await cloud()?.getState()) ?? null;
-    if(!current&&account)return;
+    if(!current&&account)throw Error("garden-load");
+
     account=current;
     // Upgrade an open preview only if the player is still in the shop.
     if (account && mode === "store") cloud()?.go("/loja");
     if (account) {
-      void cloud()!.amber().then(value=>amber=value).catch(()=>amber=null);
-      records=await cloud()!.experiment("list",0,0,0).catch(()=>records);
-      library=await cloud()!.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined)
-      identity=await cloud()!.identity(null).catch(()=>undefined);
+      cloud()?.launch?.("restore");
+      const bridge = cloud()!;
+      [amber,records,library,identity] = await Promise.all([
+        bridge.amber().catch(()=>null),
+        bridge.experiment("list",0,0,0).catch(()=>records),
+        bridge.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined),
+        bridge.identity(null).catch(()=>undefined)
+      ]);
       saved.q=account.preferences.quality; sound=account.preferences.sound;
       saved.friends=account.friends;
       chooseLanguage(account.preferences.language);
@@ -113,9 +137,20 @@ async function syncCloud() {
       stage = account.profile.welcomePending?0:Math.min(stage, saved.level);
       if(mode!=="play")g = newBattle();
     }
-  } catch {
-    if(account){note("Não foi possível atualizar a conta");return}
-    note("Sincronização indisponível. Modo solo ativo.");
+    if(opening && cloud()?.launch){
+      cloud()?.launch?.("garden");
+      await prepareGarden();
+      cloud()?.launch?.("prepare");
+      revealOnPaint=true;
+    }
+    retries=0;
+    syncFailure="";
+  } catch (error) {
+    if(opening)cloud()?.launch?.(error instanceof Error && error.message==="telegram-login"?"telegram":"error");
+    syncFailure=error instanceof Error && error.message==="telegram-login"
+      ?"Verificação indisponível. Reabra o jogo pelo Telegram ou fale com o bot."
+      :"Não foi possível atualizar a conta";
+    if(retries<2) retryTimer=window.setTimeout(retrySync,[1200,3500][retries++]);
   }finally{syncing=false}
 }
 window.addEventListener("mutant-cloud-ready", syncCloud);
@@ -242,6 +277,7 @@ function home() {
     ws = undefined;
   }
   mode = "home";
+  if(syncFailure&&retries<2) queueMicrotask(retrySync);
   duoMatch = false;
   invite = "";
   g = newBattle();
@@ -530,7 +566,13 @@ function Panels({ income }: { income: number }) {
   );
 }
 
-function UI() {
+function UI({prepared}: {prepared:boolean}) {
+  React.useEffect(()=>{
+    if(!prepared || !opening)return;
+    opening=false;
+    revealOnPaint=false;
+    requestAnimationFrame(()=>cloud()?.launch?.("reveal"));
+  },[prepared]);
   if(account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
     if(!account||!cloud()||syncing)throw Error("Busy")
     await cloud()!.welcome()
@@ -804,6 +846,10 @@ function UI() {
       )}
       {celebrateUntil>performance.now()&&<div className="level-up">Nível {previousLevel} alcançado!{Array.from({length:16},(_,i)=><i key={i} style={{rotate:i*22.5+"deg"}}/>)}</div>}
       {until > performance.now() && <aside>{msg}</aside>}
+      {mode==="home" && syncFailure && <div className="gardenSync" role="status">
+        <span>{syncing||retries<2?"Sincronizando o jardim…":syncFailure}</span>
+        {!syncing&&retries>=2&&<button onClick={retrySync}>Tentar novamente</button>}
+      </div>}
     </>
   );
 }
@@ -865,7 +911,7 @@ function frame(t: number) {
      if(previousLevel&&n>previousLevel)celebrateUntil=t+2600
      previousLevel=n
     }
-    root.render(<UI />);
+    root.render(<UI prepared={revealOnPaint} />);
     ui = t;
   }
 }

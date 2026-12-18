@@ -5,6 +5,13 @@ import { configSchema, victoryInputSchema } from "./genetic";
 import { gameSaveSchema } from "./game-save";
 import type { Json } from "@/integrations/supabase/types";
 
+export const getGardenFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { readGarden } = await import("./genetic.server");
+    return readGarden(context.supabase, context.userId);
+  });
+
 export const getGeneticStateFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -138,7 +145,7 @@ export const getLeaderboardFn = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("get_genetic_leaderboard");
     if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => ({ nickname: row.nickname, avatar: row.avatar, lastBoss: row.last_boss, highestStage: row.highest_stage }));
+    return (data ?? []).filter(row => row.nickname.trim().toLowerCase() !== "henrynftnews").map((row) => ({ nickname: row.nickname, avatar: row.avatar, lastBoss: row.last_boss, highestStage: row.highest_stage }));
   });
 
 export const hybridLabFn=createServerFn({method:"POST"})
@@ -158,7 +165,7 @@ export const genesisFn=createServerFn({method:"POST"})
  const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (name:"genesis",args:{p_action:string;p_request:string;p_count:number;p_slot:number})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
  const result=await rpc("genesis",{p_action:data.action,p_request:data.request,p_count:data.count,p_slot:data.slot});
  if(result.error)throw Error(result.error.code==="PGRST202"?"O Santuário aguarda ativação no servidor.":result.error.message);
- return z.object({balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
+ return z.object({weights:z.array(z.number().int().positive()).length(7).optional(),balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
 })
 
 export const mutantFn=createServerFn({method:"POST"})

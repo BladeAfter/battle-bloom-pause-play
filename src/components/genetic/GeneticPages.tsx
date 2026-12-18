@@ -1,5 +1,8 @@
 /** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import "./starterRoster.css";
+import "./glasshouse.css";
+import { Clock3, LockKeyhole, Sprout, LoaderCircle } from "lucide-react";
+import { locale } from "../../../.lovable/imports/mutant-garden/language";
 import {Originals} from "./Originals";
 import { Ascension } from "./Ascension";
 import {skill} from "../../../.lovable/imports/mutant-garden/genetics.ts";
@@ -83,12 +86,77 @@ export function CultivationPage() {
   const { state, refresh } = useGeneticPage();
   const claim = useServerFn(claimCultivationFn);
   const mutation = useMutation({ mutationFn: claim, onSuccess: refresh });
-  const cultivation = state.cultivation;
+  const { rate, pending, hours, remainingHours } = state.cultivation;
+  const locked = !rate;
+  const elapsed = locked ? 0 : hours;
+  const progress = elapsed * 100 / 8;
+  const elapsedMinutes = Math.floor(elapsed * 60);
+  const clock = [Math.floor(elapsedMinutes / 60), elapsedMinutes % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
+  const format = (value: number) => value.toLocaleString(locale(), { maximumFractionDigits: 2 });
   return (
     <GeneticShell state={state} active="Cultivo">
-      <section className="cultivation-hero"><div className="section-heading"><small>PRODUÇÃO AUTÔNOMA</small><h1>Estufa</h1><p>Derrote novos Alfas para aumentar a produção.</p></div><div className="cultivation-vat" aria-hidden="true"><i /><i /><i /><span>MB</span></div></section>
-      <section className="cultivation-meter"><div><small>ÚLTIMO CHEFE DERROTADO</small><h2>{state.profile.lastBoss ? `Fase ${state.profile.lastBoss}` : "Nenhum Alfa derrotado"}</h2><p>{cultivation.rate ? `${cultivation.rate.toLocaleString("pt-BR")} Biomoedas por hora` : "Derrote o Alfa da fase 10 para iniciar a produção."}</p></div><div className="cultivation-total"><small>PRONTO PARA RESGATE</small><b>{cultivation.pending.toLocaleString("pt-BR")}</b><span>Biomoedas · {cultivation.hours.toFixed(2)}h de 8h</span></div><progress max={8} value={cultivation.hours} /><p>{cultivation.remainingHours > 0 ? `${cultivation.remainingHours.toFixed(2)}h até a capacidade máxima` : "Capacidade máxima atingida"}</p><button className="primary-action" disabled={!cultivation.pending || mutation.isPending} onClick={() => mutation.mutate({ data: undefined })}>Resgatar cultivo</button><MutationMessage error={mutation.error} /></section>
-      <section className="cultivation-history"><h2>Histórico de recompensas</h2>{state.claims.length ? state.claims.map((claim) => <div key={claim.id}><span>+{claim.amount.toLocaleString("pt-BR")} Biomoedas<small>Alfa da fase {claim.bossStage} · {claim.hours.toFixed(2)}h</small></span><time>{new Date(claim.claimedAt).toLocaleString("pt-BR")}</time></div>) : <p>Nenhum resgate realizado ainda.</p>}</section>
+      <div className="glasshouse">
+        <section className="ghVault">
+          <header className="ghScene">
+            <small>PRODUÇÃO AUTÔNOMA</small>
+            <h1>Estufa</h1>
+            <p>Derrote novos Alfas para aumentar a produção.</p>
+          </header>
+          <div className="ghAlpha">
+            <div className="ghCrest" aria-hidden="true">
+              <img src="/bloom/mission-2.webp" alt="" />
+              {locked && <LockKeyhole size={22} />}
+            </div>
+            <div>
+              <small>ÚLTIMO CHEFE DERROTADO</small>
+              <h2>{state.profile.lastBoss ? `Fase ${state.profile.lastBoss}` : "Nenhum Alfa derrotado"}</h2>
+              {locked ? <p>Derrote o Alfa da fase 10 para iniciar a produção.</p>
+                : <p><strong>{format(rate)}</strong> Biomoedas por hora</p>}
+            </div>
+          </div>
+          <div className="ghYield">
+            <div className="ghTreasure">
+              <img src="/bloom/mission-3.webp" alt="" />
+              <div>
+                <small>PRONTO PARA RESGATE</small>
+                <b>{format(pending)}</b>
+                <span>Biomoedas</span>
+              </div>
+            </div>
+            <div className="ghClock">
+              <Clock3 size={15} aria-hidden="true" />
+              <span>{clock} / 08:00</span>
+              <strong>{Math.floor(progress)}%</strong>
+            </div>
+            <div className="ghTank" role="progressbar" aria-label="Biomoedas" aria-valuemax={8} aria-valuenow={elapsed}>
+              <i style={{ width: progress + "%" }} />
+            </div>
+            {!locked && <p>{remainingHours > 0 ? `${format(remainingHours)}h até a capacidade máxima` : "Capacidade máxima atingida"}</p>}
+            <button disabled={!pending || mutation.isPending} onClick={() => mutation.mutate({ data: undefined })}>
+              {mutation.isPending ? <LoaderCircle className="ghSpin" /> : locked ? <LockKeyhole /> : <Sprout />}
+              Resgatar cultivo
+            </button>
+            <MutationMessage error={mutation.error} />
+          </div>
+        </section>
+        <section className="ghLog">
+          <header>
+            <img src="/bloom/garden-missions.webp" alt="" />
+            <h2>Histórico de recompensas</h2>
+          </header>
+          {state.claims.length ? state.claims.map((claim) => (
+            <div className="ghEntry" key={claim.id}>
+              <img src="/bloom/mission-3.webp" alt="" />
+              <div>
+                <strong>+{format(claim.amount)} Biomoedas</strong>
+                <p>Alfa da fase {claim.bossStage} · {format(claim.hours)}h</p>
+              </div>
+              <time dateTime={claim.claimedAt}>{new Date(claim.claimedAt).toLocaleString(locale(), {dateStyle: "short", timeStyle: "short"})}</time>
+            </div>
+          )) : <p>Nenhum resgate realizado ainda.</p>}
+        </section>
+      </div>
     </GeneticShell>
   );
 }

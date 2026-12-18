@@ -59,6 +59,7 @@ declare
  u uuid:=auth.uid(); wallet public.genesis_wallet%rowtype; batch public.genesis_draw%rowtype;
  cost integer; tier integer; kind integer; roll integer; plant uuid; duplicate boolean;
  result jsonb:='[]'; history jsonb;
+ weights constant integer[] := array[4950,2800,1200,350,350,250,100];
 begin
  if u is null then raise exception 'Conta necessária'; end if;
  perform 1 from public.profiles where user_id=u for update;
@@ -77,8 +78,11 @@ begin
      update public.genesis_wallet set amber=amber-cost,pending=p_request where owner=u returning * into wallet;
      for i in 1..p_count loop
        roll:=public.genesis_index(10000);
-       tier:=case when roll<5500 then 0 when roll<8300 then 1 when roll<9500 then 2
-          when roll<9850 then 3 when roll<9950 then 4 when roll<9995 then 5 else 6 end;
+       tier:=0;
+       while roll>=weights[tier+1] loop
+         roll:=roll-weights[tier+1];
+         tier:=tier+1;
+       end loop;
        kind:=public.genesis_index(24);
        duplicate:=exists(select 1 from public.plant_collection where user_id=u and species=kind);
        insert into public.plant_collection(user_id,species,rarity,representative) values(u,kind,tier,not duplicate) returning id into plant;
@@ -100,7 +104,7 @@ begin
  elsif p_action is distinct from 'state' then raise exception 'Operação inválida'; end if;
  select coalesce(jsonb_agg(jsonb_build_object('request',request_id,'price',price,'drops',drops,'revealed',revealed,'at',created_at) order by created_at desc),'[]'::jsonb)
  into history from (select * from public.genesis_draw where owner=u order by created_at desc limit 20) h;
- return jsonb_build_object('balance',wallet.amber,'pending',wallet.pending,'history',history);
+ return jsonb_build_object('weights',weights,'balance',wallet.amber,'pending',wallet.pending,'history',history);
 end $$;
 revoke all on function public.genesis(text,uuid,integer,integer) from public,anon;
 grant execute on function public.genesis(text,uuid,integer,integer) to authenticated;

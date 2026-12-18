@@ -30,7 +30,13 @@ export default function PlantModelCanvas({ species, name }: { species: number; n
     setError(false);
     setAnimation("Descanso");
     actionsRef.current = {};
-    const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    let renderer: T.WebGLRenderer;
+    try {
+      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    } catch {
+      setError(true);
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -179,10 +185,10 @@ export default function PlantModelCanvas({ species, name }: { species: number; n
       />
       {!ready && !error && <div className="model-loading" role="status"><i /><span>Carregando anatomia de {name}…</span></div>}
       {error && <p className="model-error" role="alert">Não foi possível carregar o modelo. Feche esta apresentação e tente novamente.</p>}
-      <div className="model-controls">
+      {ready && <div className="model-controls">
         <label>Animação<select value={animation} onChange={(event) => setAnimation(event.target.value as AnimationName)}>{animationNames.map((item) => <option key={item}>{item}</option>)}</select></label>
         <span>Arraste para girar · setas também funcionam</span>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -118,7 +118,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        <script src="https://telegram.org/js/telegram-web-app.js" />
+        <script defer src="https://telegram.org/js/telegram-web-app.js" />
         <HeadContent />
       </head>
       <body>

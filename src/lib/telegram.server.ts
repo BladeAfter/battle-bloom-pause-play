@@ -10,9 +10,11 @@ export async function verifyLaunch(
   const date = Number(params.get("auth_date")),
     now = Date.now() / 1000;
   const sig = params.get("signature");
+  const token = process.env["TELEGRAM_BOT_TOKEN"]?.trim();
+  const hash = params.get("hash") ?? "";
   if (
     !/^\d+$/.test(bot) ||
-    !sig ||
+    !raw ||
     !Number.isSafeInteger(date) ||
     date < now - 300 ||
     date > now + 30 ||
@@ -22,20 +24,36 @@ export async function verifyLaunch(
   params.delete("hash");
   params.delete("signature");
   params.sort();
-  const message = bot + ":WebAppData\n" + Array.from(params, ([k, v]) => k + "=" + v).join("\n");
-  const signature = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
-    c.charCodeAt(0),
-  );
-  const publicKeyObject = await crypto.subtle.importKey("raw", key, "Ed25519", false, ["verify"]);
-  if (
-    !(await crypto.subtle.verify(
-      "Ed25519",
-      publicKeyObject,
-      signature,
-      new TextEncoder().encode(message),
-    ))
-  )
-    throw Error("Abertura do Telegram inválida.");
+  const fields = Array.from(params, ([k, v]) => k + "=" + v).join("\n");
+  const encoder = new TextEncoder();
+  if (sig) {
+    const message = bot + ":WebAppData\n" + fields;
+    const signature = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+      c.charCodeAt(0),
+    );
+    const publicKeyObject = await crypto.subtle.importKey("raw", key, "Ed25519", false, ["verify"]);
+    if (
+      !(await crypto.subtle.verify("Ed25519", publicKeyObject, signature, encoder.encode(message)))
+    )
+      throw Error("Abertura do Telegram inválida.");
+  } else {
+    // Older Telegram clients supply only the bot-specific HMAC.
+    if (!token?.startsWith(bot + ":") || !/^[0-9a-f]{64}$/.test(hash))
+      throw Error("Reabra o jogo pelo bot.");
+    const algorithm = { name: "HMAC", hash: "SHA-256" };
+    const salt = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode("WebAppData"),
+      algorithm,
+      false,
+      ["sign"],
+    );
+    const secret = await crypto.subtle.sign("HMAC", salt, encoder.encode(token));
+    const verifier = await crypto.subtle.importKey("raw", secret, algorithm, false, ["verify"]);
+    const mac = Uint8Array.from(hash.match(/../g)!, (v) => parseInt(v, 16));
+    if (!(await crypto.subtle.verify("HMAC", verifier, mac, encoder.encode(fields))))
+      throw Error("Abertura do Telegram inválida.");
+  }
   return z
     .object({
       id: z.number().int().positive().safe(),
@@ -49,7 +67,9 @@ export function invitationFromLaunch(raw: string) {
   return /^ref_([A-Z0-9]{8})$/.exec(new URLSearchParams(raw).get("start_param") ?? "")?.[1] ?? null;
 }
 export async function telegramLogin(raw: string) {
-  const bot = process.env["TELEGRAM_BOT_ID"]?.trim();
+  const bot =
+    process.env["TELEGRAM_BOT_ID"]?.trim() ||
+    process.env["TELEGRAM_BOT_TOKEN"]?.trim().match(/^(\d+):.+$/)?.[1];
   if (!bot) return null;
   const tg = await verifyLaunch(raw, bot);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -69,7 +89,7 @@ export async function telegramLogin(raw: string) {
   )
     throw Error("Não foi possível preparar a conta.");
   const { data, error } = await admin.generateLink({ type: "magiclink", email });
-  if (error || data.user.app_metadata["telegram_id"] !== meta.telegram_id)
+  if (error || String(data.user.app_metadata["telegram_id"]) !== meta.telegram_id)
     throw Error("Identidade indisponível.");
   if (data.user.app_metadata["telegram_username"] !== meta.telegram_username) {
     const update = await admin.updateUserById(data.user.id, {

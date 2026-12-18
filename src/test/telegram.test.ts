@@ -81,3 +81,25 @@ it("places the official deep link last in the English invitation", () => {
       link,
   );
 });
+
+import { createHmac } from "node:crypto";
+import { vi } from "vitest";
+it("valida lançamentos com hash sem assinatura e recusa alterações de identidade", async () => {
+  const token = "100:fixture";
+  vi.stubEnv("TELEGRAM_BOT_TOKEN", token);
+  try {
+    const date = String(Math.floor(Date.now() / 1000));
+    const user = JSON.stringify({ id: 10, first_name: "Ana" });
+    const secret = createHmac("sha256", "WebAppData").update(token).digest();
+    const hash = createHmac("sha256", secret)
+      .update("auth_date=" + date + "\nuser=" + user)
+      .digest("hex");
+    const params = new URLSearchParams({ user, auth_date: date, hash });
+    expect((await verifyLaunch(params.toString(), "100")).id).toBe(10);
+    await expect(verifyLaunch(params.toString(), "101")).rejects.toThrow();
+    params.set("user", JSON.stringify({ id: 99, first_name: "Ana" }));
+    await expect(verifyLaunch(params.toString(), "100")).rejects.toThrow();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

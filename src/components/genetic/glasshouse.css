@@ -1,0 +1,156 @@
+.glasshouse {
+  margin: auto;
+  max-width: 610px;
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  color: #fff2c8;
+  text-shadow: 0 2px 3px #000b;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.glasshouse :is(h1,h2,p) { margin: 0; }
+.glasshouse h2 { font: bold clamp(17px, 4.8vw, 23px)/1.15 Georgia, serif; }
+.glasshouse p { color: #d1ece2; font-size: 13px; line-height: 1.4; }
+.glasshouse small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .1em;
+  font-weight: 850;
+  line-height: 1.4;
+  color: #ffda7c;
+}
+.ghVault, .ghLog {
+  min-width: 0;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at top,#10463f,#031d21 82%) padding-box,
+    linear-gradient(130deg,#80511a,#ffdf80 13%,#936124 30%,#ffe998 46%,#674622 73%,#edb94b) border-box;
+  overflow: hidden;
+  box-shadow: 0 7px 14px #0009, inset 0 0 14px #0007;
+}
+.ghScene {
+  position: relative;
+  isolation: isolate;
+  padding: 24px 5% 32px;
+  min-height: clamp(160px,43vw,224px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background:
+    linear-gradient(0deg,#042524,transparent 32%),
+    linear-gradient(90deg,#001b1cfa,#0127289c 44%,transparent 74%),
+    url(/bloom/pavilion-0.webp) 70% center/cover;
+}
+.ghScene::after, .ghTreasure::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 10% 4%;
+  background: radial-gradient(circle,#fff6ac 1px, #ffcf4555 2px,transparent 4px) 0 0/63px 49px,
+    radial-gradient(circle,#dcff80 1px,transparent 2px) 0 0/38px 67px;
+  mask-image: linear-gradient(90deg,transparent 35%,black);
+  animation: ghFloat 6s ease-in-out infinite alternate;
+}
+.ghScene h1 { font: bold clamp(34px,9vw,54px)/1.15 Georgia,serif; color: #fff0b7; margin: 4px 0; }
+.ghScene p, .ghScene small { width: 59%; }
+.ghAlpha, .ghLog header, .ghEntry, .ghClock, .ghTreasure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ghAlpha {
+  position: relative;
+  margin: -13px 3% 0;
+  padding: 12px 4%;
+  border-radius: 15px;
+  background: linear-gradient(110deg,#0e3835,#02181be6) padding-box,
+    linear-gradient(120deg,#ffe08b,#825025 45%,#e0af52) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 2px 2px #ffffff20,0 4px 10px #0007;
+}
+.ghAlpha h2 { margin: 3px 0 5px; }
+.ghCrest {
+  position: relative;
+  flex: none;
+  width: clamp(52px,15vw,76px);
+  background: radial-gradient(#a9479f80,transparent 70%);
+}
+.ghCrest img { width: 100%; }
+.ghCrest svg { position: absolute; bottom: 1px; right: 0; padding: 3px; background:#071c20; border: 1px solid #eab558; border-radius: 50%; }
+.ghYield { padding: 0 6% 22px; text-align: center; }
+.ghTreasure {
+  position: relative;
+  justify-content: center;
+  padding: 16px 0;
+  text-align: start;
+  background: radial-gradient(ellipse at 34% 55%,#eebd3538,transparent 54%);
+}
+.ghTreasure::after { mask-image: linear-gradient(90deg,black,transparent 52%); }
+.ghTreasure img { width: 32%; max-width: 116px; filter: drop-shadow(0 4px 8px #feb62955); }
+.ghTreasure b {
+  display: block;
+  font: 900 clamp(30px,9vw,43px)/1.1 Georgia,serif;
+  color: #fff4ad;
+  text-shadow: 0 2px #af6313,0 4px 5px #000;
+  overflow-wrap: anywhere;
+}
+.ghTreasure span { font-weight: 700; font-size: 14px; }
+.ghClock { font-size: 13px; gap: 6px; font-variant-numeric: tabular-nums; }
+.ghClock strong { margin-inline-start: auto; color: #c1ff81; }
+.ghTank {
+  position: relative;
+  height: 16px;
+  margin: 7px 0;
+  background: #001217;
+  border: 1px solid #c39c51;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px #000,0 1px #fff3;
+}
+.ghTank i { display:block; height:100%; background:linear-gradient(#efffa2,#79dd22 45%,#27a825 60%,#7ad442); }
+.ghTank::after { content:""; position:absolute; inset:0; background: repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),#dfffd24d calc(12.5% - 1px) 12.5%); }
+.ghYield button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #fff7cb;
+  font-size: 16px;
+  font-weight: 900;
+  text-shadow: 0 2px 3px #001b06;
+  padding: 12px;
+  margin-top: 12px;
+  border-radius: 15px;
+  border: 2px solid transparent;
+  background: linear-gradient(#92d931,#378912 46%,#166411 52%,#469119) padding-box,
+    linear-gradient(#fff697,#c27916,#ffe671) border-box;
+  box-shadow: inset 0 2px 3px #fff7,0 4px #6a3e12,0 7px 10px #0009;
+  cursor: pointer;
+}
+.ghYield button:disabled {
+  background: linear-gradient(#365453,#193939 52%,#102829) padding-box, linear-gradient(#b5a677,#6f644b) border-box;
+  color: #e0dfc8;
+  box-shadow: inset 0 2px #fff2,0 4px #00110e;
+  cursor: default;
+}
+.ghYield button:enabled:active { transform: translateY(2px); }
+.ghLog { padding: 12px 5% 16px; }
+.ghLog header { padding-bottom: 9px; border-bottom: 1px solid #f9d27e55; }
+.ghLog header img { width: 44px; }
+.ghLog > p { margin-top: 12px; text-align: center; }
+.ghEntry { padding: 12px 0; font-size: 14px; gap: 7px; }
+.ghEntry + .ghEntry { border-top: 1px solid #ffffff1a; }
+.ghEntry img { width: 33px; }
+.ghEntry strong,.ghAlpha strong { color: #ceff8b; }
+.ghEntry time { font-size: 12px; max-width: 30%; margin-inline-start: auto; text-align: end; color: #cae3d7; }
+@keyframes ghFloat { from { opacity: .32; } to { opacity: .95; transform: translateY(-10px); } }
+@keyframes ghSpin { to { transform: rotate(1turn); } }
+.ghSpin { animation: ghSpin 1s linear infinite; }
+@media (min-width: 920px) {
+  .glasshouse { grid-template-columns: 1.25fr 1fr; max-width: 1100px; gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghScene::after,.ghTreasure::after,.ghSpin { animation: none; }
+}

@@ -1071,7 +1071,7 @@
   "没有阿尔法被击败"
  ],
  "Biomoedas por hora": [
-  "Biocurrencies per hour",
+  "Biocoins per hour",
   "Biomonedas por hora",
   "Биовалюты в час",
   "Biomonnaies par heure",
@@ -1105,7 +1105,7 @@
   "击败第 10 阶段 Alpha 开始生产。"
  ],
  "PRONTO PARA RESGATE": [
-  "READY FOR RESCUE",
+  "READY TO CLAIM",
   "LISTO PARA EL RESCATE",
   "ГОТОВ К СПАСЕНИЮ",
   "PRÊT POUR LE SAUVETAGE",
@@ -1139,7 +1139,7 @@
   "上午 8 点"
  ],
  "h até a capacidade máxima": [
-  "h up to maximum capacity",
+  "h until full",
   "h hasta la capacidad máxima",
   "ч до максимальной производительности",
   "h jusqu'à la capacité maximale",
@@ -1173,7 +1173,7 @@
   "达到最大容量"
  ],
  "Resgatar cultivo": [
-  "Rescue cultivation",
+  "Collect harvest",
   "Cultivo de rescate",
   "Спасательное культивирование",
   "Culture de sauvetage",
@@ -1207,7 +1207,7 @@
   "奖励历史"
  ],
  "Biomoedas": [
-  "Biocurrencies",
+  "Biocoins",
   "Biomonedas",
   "Биовалюты",
   "Biomonnaies",
@@ -1224,7 +1224,7 @@
   "生物货币"
  ],
  "Alfa da fase": [
-  "Phase alpha",
+  "Alpha · Stage",
   "Fase alfa",
   "Фаза альфа",
   "Phase alpha",
@@ -1241,7 +1241,7 @@
   "α相"
  ],
  "Nenhum resgate realizado ainda.": [
-  "No rescue carried out yet.",
+  "No harvests collected yet.",
   "Aún no se ha realizado ningún rescate.",
   "Спасение пока не проведено.",
   "Aucun sauvetage n'a encore été effectué.",
@@ -16676,22 +16676,22 @@
   "초대는 영구적이며 텔레그램을 통한 첫 번째 등록에만 유효합니다.",
   "该邀请是永久性的，仅对通过 Telegram 首次注册有效。"
  ],
- "Somente compras consumidas e verificadas podem participar. O limite total é de 6% em três níveis.": [
-  "Only consumed and verified purchases can participate. The total limit is 6% in three levels.",
-  "Sólo podrán participar compras consumidas y verificadas. El límite total es del 6% en tres niveles.",
-  "Участвовать могут только потребленные и проверенные покупки. Общий лимит составляет 6% по трем уровням.",
-  "Seuls les achats consommés et vérifiés peuvent participer. La limite totale est de 6 % sur trois niveaux.",
-  "Es können nur konsumierte und verifizierte Käufe teilnehmen. Die Gesamtgrenze beträgt 6 % in drei Stufen.",
-  "Possono partecipare solo gli acquisti consumati e verificati. Il limite totale è del 6% su tre livelli.",
-  "Yalnızca tüketilen ve doğrulanan satın alma işlemleri katılabilir. Üç düzeyde toplam limit %6'dır.",
-  "Hanya pembelian yang sudah dikonsumsi dan terverifikasi yang dapat berpartisipasi. Batas totalnya adalah 6% dalam tiga level.",
-  "Chỉ những giao dịch mua đã được tiêu thụ và xác minh mới có thể tham gia. Tổng giới hạn là 6% ở ba cấp độ.",
-  "W konkursie mogą brać udział tylko skonsumowane i zweryfikowane zakupy. Całkowity limit wynosi 6% na trzech poziomach.",
-  "Участь можуть брати лише спожиті та перевірені покупки. Загальний ліміт становить 6% на трьох рівнях.",
-  "Alleen geconsumeerde en geverifieerde aankopen kunnen deelnemen. De totale limiet is 6% in drie niveaus.",
-  "消費および検証された購入のみが参加できます。合計制限は 3 段階で 6% です。",
-  "소비되고 검증된 구매만 참여할 수 있습니다. 총 한도는 3단계로 6%입니다.",
-  "只有消费并验证的购买才能参与。总限额为 6%，分三个级别。"
+ "Comissões e recompensas só são liberadas após a confirmação do depósito e a verificação do consumo em compras elegíveis.": [
+  "Commissions and rewards are released only after the deposit is confirmed and the funds are verified as spent on eligible purchases.",
+  "Las comisiones y recompensas solo se liberan tras confirmar el depósito y verificar el uso de los fondos en compras válidas.",
+  "Комиссии и награды начисляются только после подтверждения депозита и проверки расходования средств на подходящие покупки.",
+  "Les commissions et récompenses ne sont versées qu’après confirmation du dépôt et vérification des dépenses admissibles.",
+  "Provisionen und Belohnungen werden erst freigegeben, wenn die Einzahlung bestätigt und die Verwendung für berechtigte Käufe geprüft wurde.",
+  "Commissioni e ricompense vengono erogate solo dopo la conferma del deposito e la verifica delle spese idonee.",
+  "Komisyon ve ödüller yalnızca yatırılan tutar onaylandıktan ve uygun alışverişlerde kullanıldığı doğrulandıktan sonra verilir.",
+  "Komisi dan hadiah hanya diberikan setelah setoran dikonfirmasi dan penggunaan dana untuk pembelian yang memenuhi syarat diverifikasi.",
+  "Hoa hồng và phần thưởng chỉ được cấp sau khi xác nhận khoản nạp và xác minh tiền đã được dùng cho giao dịch đủ điều kiện.",
+  "Prowizje i nagrody są przyznawane dopiero po potwierdzeniu wpłaty i sprawdzeniu, czy środki wydano na kwalifikujące się zakupy.",
+  "Комісії та нагороди нараховуються лише після підтвердження депозиту й перевірки витрат на відповідні покупки.",
+  "Commissies en beloningen worden pas vrijgegeven nadat de storting is bevestigd en de besteding aan geldige aankopen is gecontroleerd.",
+  "入金が確認され、対象の購入に資金が使われたことが確認された後にのみ、紹介料と報酬が付与されます。",
+  "입금이 확인되고 해당 금액이 적격 구매에 사용된 사실이 검증된 후에만 수수료와 보상이 지급됩니다.",
+  "只有在确认充值并核实资金已用于符合条件的消费后，才会发放佣金和奖励。"
  ],
  "Toda comissão exige análise antifraude, aprovação e verba de marketing disponível.": [
   "Every commission requires anti-fraud analysis, approval and available marketing funds.",
@@ -16710,22 +16710,22 @@
   "모든 커미션에는 사기 방지 분석, 승인 및 사용 가능한 마케팅 자금이 필요합니다.",
   "每个佣金都需要反欺诈分析、批准和可用的营销资金。"
  ],
- "Somente EP creditada entra na carteira. Não há garantia de pagamento.": [
-  "Only credited EP goes into the portfolio. There is no guarantee of payment.",
-  "Sólo el EP acreditado entra en la cartera. No hay garantía de pago.",
-  "В портфель попадают только зачисленные EP. Гарантии оплаты нет.",
-  "Seuls les EP crédités entrent dans le portefeuille. Il n'y a aucune garantie de paiement.",
-  "Nur gutgeschriebene EP gehen in das Portfolio. Es gibt keine Zahlungsgarantie.",
-  "Solo gli EP accreditati entrano nel portfolio. Non vi è alcuna garanzia di pagamento.",
-  "Portföye yalnızca kredilendirilen EP girer. Ödeme garantisi yoktur.",
-  "Hanya EP yang dikreditkan yang masuk ke dalam portofolio. Tidak ada jaminan pembayaran.",
-  "Chỉ EP được ghi có mới được đưa vào danh mục đầu tư. Không có sự đảm bảo thanh toán.",
-  "Do portfolio trafia wyłącznie zapisana EPka. Nie ma gwarancji płatności.",
-  "У портфоліо потрапляє лише зарахований ЕР. Гарантії оплати немає.",
-  "Alleen gecrediteerde EP gaat in de portefeuille. Er is geen garantie op betaling.",
-  "クレジットされた EP のみがポートフォリオに組み込まれます。支払いの保証はありません。",
-  "크레딧이 부여된 EP만 포트폴리오에 포함됩니다. 지불 보장은 없습니다.",
-  "只有记入的 EP 才会进入投资组合。没有付款保证。"
+ "Após o crédito, a EP fica disponível para saque na carteira.": [
+  "Once credited, EP is available for withdrawal in your wallet.",
+  "Una vez acreditada, la EP se puede retirar desde la cartera.",
+  "После зачисления EP можно вывести из кошелька.",
+  "Une fois créditée, l’EP peut être retirée depuis le portefeuille.",
+  "Nach der Gutschrift kannst du EP aus deiner Wallet abheben.",
+  "Dopo l’accredito, puoi prelevare EP dal portafoglio.",
+  "Hesaba geçen EP cüzdandan çekilebilir.",
+  "Setelah masuk, EP dapat ditarik dari dompet.",
+  "Sau khi được ghi có, bạn có thể rút EP từ ví.",
+  "Po zaksięgowaniu EP można wypłacić z portfela.",
+  "Після зарахування EP можна вивести з гаманця.",
+  "Na bijschrijving kun je EP opnemen uit je wallet.",
+  "付与されたEPはウォレットから出金できます。",
+  "지급된 EP는 지갑에서 출금할 수 있습니다.",
+  "到账后即可从钱包提取 EP。"
  ],
  "Seu link de indicação": [
   "Your referral link",
@@ -18562,5 +18562,90 @@
   "このチームには未解放の植物があります。",
   "이 팀에는 아직 잠긴 식물이 있습니다.",
   "该队伍中有尚未解锁的植物。"
+ ],
+ "Identificando assinatura genética...": [
+  "Identifying genetic signature...",
+  "Identificando la firma genética...",
+  "Определяем генетическую подпись...",
+  "Identification de la signature génétique...",
+  "Genetische Signatur wird erkannt...",
+  "Identificazione della firma genetica...",
+  "Genetik imza tanımlanıyor...",
+  "Mengenali tanda genetik...",
+  "Nhận diện dấu ấn di truyền...",
+  "Rozpoznawanie sygnatury genetycznej...",
+  "Визначаємо генетичний підпис...",
+  "Genetische signatuur herkennen...",
+  "遺伝子の特徴を識別中...",
+  "유전 정보 식별 중...",
+  "正在识别基因特征..."
+ ],
+ "Sincronizando organismo...": [
+  "Synchronizing organism...",
+  "Sincronizando el organismo...",
+  "Синхронизируем организм...",
+  "Synchronisation de l’organisme...",
+  "Organismus wird synchronisiert...",
+  "Sincronizzazione dell’organismo...",
+  "Organizma eşitleniyor...",
+  "Menyinkronkan organisme...",
+  "Đồng bộ sinh vật...",
+  "Synchronizacja organizmu...",
+  "Синхронізуємо організм...",
+  "Organisme synchroniseren...",
+  "生命体を同期中...",
+  "생명체 동기화 중...",
+  "正在同步生命体..."
+ ],
+ "Recuperando evolução...": [
+  "Retrieving evolution...",
+  "Recuperando la evolución...",
+  "Восстанавливаем эволюцию...",
+  "Récupération de l’évolution...",
+  "Entwicklung wird geladen...",
+  "Recupero dell’evoluzione...",
+  "Evrim geri yükleniyor...",
+  "Memulihkan evolusi...",
+  "Khôi phục tiến hóa...",
+  "Wczytywanie ewolucji...",
+  "Відновлюємо еволюцію...",
+  "Evolutie ophalen...",
+  "進化の記録を復元中...",
+  "진화 기록 복구 중...",
+  "正在读取进化记录..."
+ ],
+ "Restaurando ecossistema...": [
+  "Restoring ecosystem...",
+  "Restaurando el ecosistema...",
+  "Восстанавливаем экосистему...",
+  "Restauration de l’écosystème...",
+  "Ökosystem wird wiederhergestellt...",
+  "Ripristino dell’ecosistema...",
+  "Ekosistem yenileniyor...",
+  "Memulihkan ekosistem...",
+  "Khôi phục hệ sinh thái...",
+  "Przywracanie ekosystemu...",
+  "Відновлюємо екосистему...",
+  "Ecosysteem herstellen...",
+  "生態系を復元中...",
+  "생태계 복원 중...",
+  "正在恢复生态系统..."
+ ],
+ "Preparando o despertar...": [
+  "Preparing for awakening...",
+  "Preparando el despertar...",
+  "Готовимся к пробуждению...",
+  "Préparation du réveil...",
+  "Erwachen wird vorbereitet...",
+  "Preparazione al risveglio...",
+  "Uyanış hazırlanıyor...",
+  "Menyiapkan kebangkitan...",
+  "Chuẩn bị thức tỉnh...",
+  "Przygotowanie do przebudzenia...",
+  "Готуємося до пробудження...",
+  "Ontwaken voorbereiden...",
+  "目覚めの準備中...",
+  "각성 준비 중...",
+  "正在准备觉醒..."
  ]
 }

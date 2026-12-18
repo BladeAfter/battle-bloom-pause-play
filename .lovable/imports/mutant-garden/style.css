@@ -2940,3 +2940,36 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
   .haven .garden-menu .gardenShortcuts button { flex-basis:20%;font-size:clamp(11px,2vw,14px) }
   .gardenShortcuts img { width:min(15vw,22dvh,76px); }
 }
+.gardenSync {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + clamp(58px, 9dvh, 88px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 92vw;
+  box-sizing: border-box;
+  border: 1px solid #c6a463;
+  border-radius: 16px;
+  padding: 7px 12px;
+  background: linear-gradient(#134940,#031e21);
+  color: #fff4ce;
+  font: 700 12px/1.35 system-ui;
+  box-shadow: 0 4px 10px #02171488;
+}
+.gardenSync button {
+  margin: 0;
+  padding: 6px 10px;
+  flex: 0 0 auto;
+  max-width: 40%;
+  min-height: 40px;
+  font: inherit;
+  background: linear-gradient(#ffdf88,#dfa33f);
+  color: #321e08;
+  text-shadow: none;
+  border-radius: 10px;
+  -webkit-tap-highlight-color: transparent;
+}

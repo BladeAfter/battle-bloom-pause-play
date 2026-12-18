@@ -19,7 +19,7 @@ Para a bancada conectada, aplique `server/hybrid-lab.sql` depois de `server/asce
 
 ## Santuário da Gênese
 
-Aplique `genesis.sql` depois de `ascensao-elemental.sql` no banco do projeto. A função autenticada `genesis` usa o jogador da sessão. A carteira começa zerada. Os sorteios usam os sete patamares com chances de 55%, 28%, 12%, 3,5%, 1%, 0,45% e 0,05%. Cada espécie tem peso igual no patamar.
+Aplique `genesis.sql` depois de `ascensao-elemental.sql` no banco do projeto. A função autenticada `genesis` usa o jogador da sessão. A carteira começa zerada. Os sorteios usam os sete patamares com chances de 49,5%, 28%, 12%, 3,5%, 3,5%, 2,5% e 1%. Cada espécie tem peso igual no patamar.
 
 O saldo de AV é de consumo. Não utilize a operação legada de crédito em nanoTON para GRAM. A carteira isolada desabilita essa operação.
 
@@ -82,3 +82,7 @@ Aplique server/christmas-test.sql após wallet-test.sql. A coleção consulta os
 ## Atualização de instalações existentes
 
 Com Ascensão Elemental já instalada, execute `node server/shop-alliance-update.mjs` na raiz e aplique o SQL resultante no Lovable Cloud. Ele conserva as regras de formação e as probabilidades atuais, desativa a antiga RPC da incubadora e restringe elemental_action a selecionar, bloquear, desbloquear e fundir exemplares. Também instala ou atualiza a Bloom Alliance, inclusive a leitura do código sem estatísticas. A invocação da loja continua em genesis.sql. Sem a atualização da base remota, clientes antigos ainda podem acessar funções anteriores.
+
+### Chances da loja e rankings
+
+Em instalações com Gênese já instalada, gere o SQL com `node server/shop-rankings-update.mjs` e aplique no Lovable Cloud antes de publicar a interface. O script atualiza as funções de invocação e ranking em uma transação. Atualiza o ranking do chefe mundial apenas se o módulo já estiver instalado. A loja lê os pesos do servidor em centésimos de ponto percentual e mantém as chances anteriores para servidores antigos.

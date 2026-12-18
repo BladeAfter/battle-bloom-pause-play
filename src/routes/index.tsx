@@ -1,3 +1,4 @@
+import { Awakening, type Phase } from "@/components/Awakening";
 import { christmasFn, financeFn } from "@/lib/finance.functions";
 import {rewardFn} from "@/lib/economy.functions";
 import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
@@ -12,7 +13,7 @@ import {
   updateDeckFn,
   saveGameFn,
   welcomeGuardiansFn,
-  getGeneticStateFn,
+  getGardenFn,
   recordVictoryFn,
   identityFn,
   mutantFn,
@@ -23,6 +24,7 @@ import type { z } from "zod";
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    links: [{rel:"preload", as:"image", href:"/bloom/awakening.webp"}],
     meta: [
       { title: "Muta Bloom" },
       {
@@ -45,6 +47,9 @@ function Index() {
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | null>(null);
+  const [phase, setPhase] = useState<Phase | null>("identify");
+  const [attempt, setAttempt] = useState(0);
+  const attached = useRef<Document | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -53,15 +58,21 @@ function Index() {
   const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn);
   const welcome=useServerFn(welcomeGuardiansFn);
   const saveGame = useServerFn(saveGameFn);
-  const getState = useServerFn(getGeneticStateFn);
+  const getState = useServerFn(getGardenFn);
   const recordVictory = useServerFn(recordVictoryFn);
   const identity = useServerFn(identityFn);
   const mutants = useServerFn(mutantFn);
   const wallet = useServerFn(financeFn);
   const experiment = useServerFn(hybridLabFn);
   useEffect(() => {
-    connectGame();
-  }, []);
+    // A cached iframe may finish before the parent hydrates.
+    if (frame.current?.contentDocument?.readyState === "complete") connectGame();
+  }, [attempt]);
+  useEffect(() => {
+    if (!phase || phase === "error" || phase === "telegram" || phase === "reveal") return;
+    const watchdog = window.setTimeout(() => setPhase("error"), 30000);
+    return () => clearTimeout(watchdog);
+  }, [phase, attempt]);
   useEffect(() => {
     const shell = frame.current?.parentElement;
     if (!shell) return;
@@ -70,6 +81,7 @@ function Index() {
       shell.style.height = app?.viewportStableHeight ? app.viewportStableHeight + "px" : "100dvh";
       for (const side of ["top", "left", "right", "bottom"] as const) {
         const inset = (app?.safeAreaInset?.[side] ?? 0) + (app?.contentSafeAreaInset?.[side] ?? 0);
+        shell.style.setProperty("--launch-" + side, "max(env(safe-area-inset-" + side + ",0px), " + inset + "px)");
         shell.style.setProperty(
           "padding-" + side,
           "max(env(safe-area-inset-" + side + ",0px), " + inset + "px)",
@@ -92,9 +104,17 @@ function Index() {
   }, []);
   function connectGame() {
     const target = frame.current?.contentWindow;
-    if (!target) return;
+    if (!target || target.location.href === "about:blank" || attached.current === target.document) return;
+    const doc = target.document;
+    attached.current = doc;
+    function report(next: Phase) {
+      if (frame.current?.contentDocument === doc) {
+        setPhase(previous => previous === null || previous === "reveal" ? previous : next);
+      }
+    }
     Object.assign(target, {
       mutantCloud: {
+        launch: report,
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
           const result=await saveGame({data});
           await queryClient.invalidateQueries({queryKey:["genetic-state"]});
@@ -156,7 +176,14 @@ function Index() {
           return result;
         },
         getState: async () => {
-          return (await connected()) ? getState() : null;
+          report("identify");
+          if (!(await connected())) return null;
+          report("sync");
+          try {
+            return await getState();
+          } catch {
+            throw Error("garden-load");
+          }
         },
         recordVictory: async (input: z.infer<typeof victoryInputSchema>) => {
           const result = await recordVictory({ data: input });
@@ -186,6 +213,8 @@ function Index() {
   return (
     <main className="game-shell">
       <iframe
+        key={attempt}
+        inert={phase !== null}
         ref={frame}
         title="Muta Bloom"
         src={"/mutant-garden.html"+(typeof window!=="undefined"&&window.location.hash==="#missions"?"#missions":"")}
@@ -194,6 +223,10 @@ function Index() {
         allowFullScreen
         onLoad={connectGame}
       />
+      {phase && <Awakening phase={phase} close={() => setPhase(null)} retry={() => {
+        setPhase("identify");
+        setAttempt(n => n + 1);
+      }} />}
       {walletMode && <Wallet guest={walletMode==="guest"} close={() => {
         show(null);
         frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));

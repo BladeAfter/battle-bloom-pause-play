@@ -343,9 +343,9 @@ export function Alliance({
               <h3>Regras</h3>
               {[
                 "O convite é permanente e vale apenas no primeiro cadastro pelo Telegram.",
-                "Somente compras consumidas e verificadas podem participar. O limite total é de 6% em três níveis.",
+                "Comissões e recompensas só são liberadas após a confirmação do depósito e a verificação do consumo em compras elegíveis.",
                 "Toda comissão exige análise antifraude, aprovação e verba de marketing disponível.",
-                "Somente EP creditada entra na carteira. Não há garantia de pagamento.",
+                "Após o crédito, a EP fica disponível para saque na carteira.",
               ].map((x) => (
                 <p key={x}>{x}</p>
               ))}
