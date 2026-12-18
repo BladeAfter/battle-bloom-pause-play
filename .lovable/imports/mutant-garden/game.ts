@@ -126,17 +126,19 @@ export function start(
   const m=genetics.mutant, team=[...deck], growth=[...genetics.growth], rarity=[...genetics.rarity]
   const mutation=m?analyze(m,m.xp,m.rank):null
   let custom:typeof seeds[number]|null=null
-  if(m&&mutation){
-    team[m.slot]=24;rarity[24]=m.rank;growth[24]=mutation.level-1
+  if(m&&mutation&&m.slot>=0&&m.slot<6){
+    team[Math.min(m.slot,team.length)]=24;rarity[24]=m.rank;growth[24]=mutation.level-1
     custom=["Mutant",m.name,mutation.energy,6,mutation.hp,mutation.range,mutation.interval,mutation.damage,describe(m)]
   }
   const config=getStageConfig(stage,rules);
+  const tutorial=!!genetics.starterJourney&&stage<3&&raid===-1;
+  if(tutorial)config.enemyCount=Math.min(config.enemyCount,[16,25,36][stage]!);
   if(raid>=0){
     config.alpha=true;config.alphaIndex=raid;config.alphaName=enemies[9+raid]!.name;
     config.enemyCount=24;config.enemyScale=1+raid*.04;
   }
   return {
-    raid,
+    raid,tutorial,
     deck:team,custom,mutation,mutant:m,
     stage,
     config,
@@ -314,9 +316,9 @@ export function tick(g: Game,meter?:ReplayMeter) {
   for (const e of g.e) e.h -= advanceStatus(e.effects, g.step);
   fields(g,wound);
   g.power = Math.min(999, g.power + 0.25);
-  if (g.n < count(g) && t >= 5 + (g.n * 175) / count(g)) {
+  if (g.n < count(g) && t >= (g.tutorial?10:5) + (g.n * (g.tutorial?105+25*g.stage:175)) / count(g)) {
     const n = g.n++;
-    spawn(g, g.raid>=0 && n===count(g)-1?9+g.raid:enemyKind(n, count(g), g.stage), n);
+    spawn(g, g.tutorial&&n<8?0:g.raid>=0 && n===count(g)-1?9+g.raid:enemyKind(n, count(g), g.stage), n);
   }
   const cast = g.bossCast;
   if (cast && t >= cast.until) {

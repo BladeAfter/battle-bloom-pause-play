@@ -270,7 +270,7 @@ export function Bench({
                   </button>
                   <div className="tools">
                     <button disabled={!!result || busy} onClick={team}>
-                      Formação 6/6
+                      Formação {editor.deck.length}/6
                     </button>
                     <button disabled={!!result || busy} onClick={() => open(3)}>
                       Descobertas · {findings.length}

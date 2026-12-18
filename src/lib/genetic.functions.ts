@@ -58,10 +58,10 @@ export const updateIdentityFn = createServerFn({ method: "POST" })
   });
 
 export const updateDeckFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ deck: z.array(z.number().int().min(0).max(23)).length(6) }))
+  .inputValidator(z.object({ deck: z.array(z.number().int().min(0).max(23)).min(2).max(6) }))
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
-    if (new Set(data.deck).size !== 6) throw new Error("Não repita espécies na equipe");
+    if (new Set(data.deck).size !== data.deck.length) throw new Error("Não repita espécies na equipe");
     const { data: result, error } = await context.supabase.rpc("update_game_deck", { p_deck: data.deck });
     if (error) throw new Error(error.message);
     return result;
@@ -184,3 +184,9 @@ export const identityFn=createServerFn({method:"POST"})
  if(reply.error)throw Error("Perfil indisponível")
  return z.object({tag:z.string(),avatar:z.string(),joined:z.string(),wins:z.number(),losses:z.number(),kills:z.number(),summons:z.number(),milestones:z.number()}).parse(reply.data)
 })
+
+export const welcomeGuardiansFn=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+ const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (key:string)=>Promise<{error:unknown}>;
+ if((await rpc("welcome_guardians")).error)throw Error("Could not save");
+ return true
+});

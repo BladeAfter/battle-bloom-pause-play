@@ -1,0 +1,28 @@
+.starterRoster {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 10px);
+  max-width: 570px;
+  margin: 12px auto;
+}
+.starterRoster > * {
+  aspect-ratio: 1;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0;
+  border-radius: 18%;
+  border: 1px solid #e9c669;
+  background-color: #052c2b;
+  box-shadow: 0 2px 5px #001110aa;
+}
+.starterRoster a {
+  display: grid;
+  place-items: center;
+  color: #ffe898;
+  text-shadow: 0 0 9px gold;
+  font: bold clamp(22px, 5vw, 38px) Georgia;
+  text-decoration: none;
+  background:
+    radial-gradient(#215a47ce, #031c1d),
+    url(/bloom/shrine.webp) center/cover;
+}

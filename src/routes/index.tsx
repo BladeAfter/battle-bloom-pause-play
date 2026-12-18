@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { connected, miniApp } from "@/lib/telegram";
 import {
+  welcomeGuardiansFn,
   getGeneticStateFn,
   recordVictoryFn,
   genesisFn,
@@ -46,6 +47,7 @@ function Index() {
   const prepare=useServerFn(prepareInviteFn);
   const rewards=useServerFn(rewardFn);
   const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn);
+  const welcome=useServerFn(welcomeGuardiansFn);
   const getState = useServerFn(getGeneticStateFn);
   const recordVictory = useServerFn(recordVictoryFn);
   const identity = useServerFn(identityFn);
@@ -88,6 +90,7 @@ function Index() {
     if (!target) return;
     Object.assign(target, {
       mutantCloud: {
+        welcome:async()=>{await welcome();void queryClient.invalidateQueries({queryKey:["genetic-state"]})},
         rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inactive");return state},
         begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards({data}),
         alliance:async (tier:number,offset:number)=>{await connected();return alliance({data:{tier,offset}})},

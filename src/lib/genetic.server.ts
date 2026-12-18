@@ -33,7 +33,7 @@ const baseUpgradeSchema = z.object({
 });
 
 async function inventory(db:Db,userId:string){
- const data:(Database["public"]["Tables"]["plant_collection"]["Row"] & {locked?:boolean;representative?:boolean;hybrid_form?:number|null})[]=[];
+ const data:(Database["public"]["Tables"]["plant_collection"]["Row"] & {origin?:string|null;locked?:boolean;representative?:boolean;hybrid_form?:number|null})[]=[];
  for(let start=0;;start+=500){
  const page=await db.from("plant_collection").select("*").eq("user_id",userId).order("species").order("id").range(start,start+499);
  if(page.error)throw new Error(page.error.message)
@@ -53,7 +53,7 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
   const failure = profileResult.error || plantsResult.error || discoveriesResult.error || claimsResult.error || configResult.error || adminResult.error;
   if (failure) throw new Error(failure.message);
   if (!profileResult.data) throw new Error("Perfil não encontrado");
-  const profile = profileResult.data;
+  const profile = profileResult.data as typeof profileResult.data & {starter_journey?:boolean;welcome_pending?:boolean};
   const config = new Map((configResult.data ?? []).map((row) => [row.key, row.value]));
   const probabilities = probabilitiesSchema.parse(config.get("rarity_probabilities"));
   const cultivationRates = ratesSchema.parse(config.get("cultivation_rates"));
@@ -80,12 +80,13 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
       highestStage: profile.highest_stage,
       lastBoss: profile.last_boss,
       baseLevel: profile.base_level,
+      starterJourney:profile.starter_journey===true,welcomePending:profile.welcome_pending===true,
       selectedDeck: profile.selected_deck,
       pity: profile.pity,
       lastFreeIncubation: profile.last_free_incubation,
     },
     plants: (plantsResult.data ?? []).map((plant) => ({
-      id: plant.id,locked:plant.locked??false,representative:plant.representative??true,
+      id: plant.id,starter:plant.origin==="Starter",locked:plant.locked??false,representative:plant.representative??true,
       hybridForm:plant.hybrid_form??null,
       species: plant.species,
       rarity: plant.rarity,
@@ -155,15 +156,15 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
 
 export async function loadBattleRules(db: Db, userId: string, deck: number[]) {
   const [profileResult, plantsResult, configResult] = await Promise.all([
-    db.from("profiles").select("highest_stage,selected_deck,base_level").eq("user_id", userId).single(),
+    db.from("profiles").select("*").eq("user_id", userId).single(),
     inventory(db,userId),
     db.from("game_config").select("key,value").eq("key", "difficulty").single(),
   ]);
   if (profileResult.error || plantsResult.error || configResult.error) throw new Error("Não foi possível validar a formação");
   const roster=plantsResult.data.filter(p=>p.representative!==false);
   const owned = new Map(roster.map((plant) => [plant.species, plant]));
-  if (new Set(deck).size!==6 || deck.some((species) => !owned.has(species))) throw new Error("A equipe contém espécies não descobertas");
-  const genetics: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
+  if (deck.length<2 || deck.length>6 || new Set(deck).size!==deck.length || deck.some((species) => !owned.has(species))) throw new Error("A equipe contém espécies não descobertas");
+  const genetics: GeneticSnapshot = {starterJourney:(profileResult.data as {starter_journey?:boolean}).starter_journey===true, growth: [], rarity: [], implant: [] };
   for (const plant of roster) {
     genetics.growth[plant.species] = plant.genetic_stage;
     genetics.rarity[plant.species] = plant.rarity;

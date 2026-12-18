@@ -18,11 +18,12 @@ export type GeneticProfile = {
   lastBoss: number;
   baseLevel: number;
   selectedDeck: number[];
+  starterJourney?:boolean;welcomePending?:boolean;
   pity: number;
   lastFreeIncubation: string | null;
 };
 export type CollectedPlant = {
- locked:boolean; representative:boolean;
+ starter?:boolean;locked:boolean; representative:boolean;
   id: string;
   species: number;
   rarity: number;
@@ -71,7 +72,7 @@ export const victoryInputSchema = z.object({
   mutantId:z.string().uuid().optional(),
   matchId: z.string().uuid(),
   stage: z.number().int().min(0).max(100_000),
-  deck: z.array(z.number().int().min(0).max(23)).length(6),
+  deck: z.array(z.number().int().min(0).max(23)).min(2).max(6),
   actions: z.array(victoryActionSchema).max(8_000),
 });
 export type VictoryInput = z.infer<typeof victoryInputSchema>;

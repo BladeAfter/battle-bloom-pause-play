@@ -1,3 +1,4 @@
+import {Guardians} from "./guardians";
 import {Alliance,type AllianceState} from "./alliance"
 import {Missions,type MissionState} from "./missions"
 import {geneticPower,type Rewards} from "./rewards"
@@ -34,7 +35,7 @@ import { garden, colors } from "./garden.ts";
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
-  profile: { nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
+  profile: { starterJourney?:boolean;welcomePending?:boolean;nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
   plants: { id:string;hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
@@ -44,6 +45,7 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ welcome:()=>Promise<void>;
  alliance:(tier:number,offset:number)=>Promise<AllianceState>;
  shareInvite:(lang:string)=>Promise<boolean>;
  telegramLink:(url:string)=>void;
@@ -61,7 +63,7 @@ let account: CloudAccount | null = null,
   defeatUntil = 0;
 const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
 function battleGenetics(): GeneticSnapshot {
-  const snapshot: GeneticSnapshot = { growth: [], rarity: [], implant: [] };
+  const snapshot: GeneticSnapshot = { starterJourney:account?.profile.starterJourney,growth: [], rarity: [], implant: [] };
   for (const plant of account?.plants ?? []) {
     if(plant.representative===false)continue;
     snapshot.growth[plant.species] = plant.geneticStage;
@@ -95,7 +97,7 @@ async function syncCloud() {
       saved.level = account.profile.highestStage;
       saved.deck = [...account.profile.selectedDeck];
       saved.dna = account.profile.dnaSamples;
-      stage = Math.min(stage, saved.level);
+      stage = account.profile.welcomePending?0:Math.min(stage, saved.level);
       if(mode!=="play")g = newBattle();
     }
   } catch {
@@ -398,8 +400,8 @@ function Panels({ income }: { income: number }) {
     const ids = Array.from(parts, (j) => parseInt(j, 36));
     if (
       !pal.trim() ||
-      new Set(ids).size !== 6 ||
-      ids.length !== 6 ||
+      new Set(ids).size !== ids.length ||
+      ids.length<2 || ids.length>6 ||
       !ids.every((i) => i >= 0 && i < seeds.length)
     )
       return note("Confira o apelido e o código da equipe");
@@ -533,6 +535,8 @@ function Panels({ income }: { income: number }) {
                       a.ids.some((i) => i >= 20 && !saved.hybrids.includes(i))
                     )
                       return note("Pesquise o híbrido no laboratório");
+                    if(a.ids.some(i=>!samples().includes(i)))return note("A equipe contém espécies não descobertas");
+                    if(!account&&a.ids.length<6)return note("Selecione 6 espécies")
                     saved.deck = [...a.ids];
                     persist();
                     home();
@@ -559,6 +563,12 @@ function Panels({ income }: { income: number }) {
 }
 
 function UI() {
+  if(account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
+    if(!account||!cloud()||syncing)throw Error("Busy")
+    await cloud()!.welcome()
+    account.profile.welcomePending=false
+    stage=0;play()
+  }}/>;
   let playing = mode === "play",
     lab = mode === "formation",
     s = seeds[info],
@@ -652,10 +662,11 @@ function UI() {
           <footer ref={view.observeBattle} className="hand">
             <div className="tip">
               {sel>=0&&<b style={{color:rarities[g.genetics.rarity[sel]??0]!.color}}>{rarities[g.genetics.rarity[sel]??0]!.name} · Nv. {(g.genetics.growth[sel]??0)+1}</b>}
-              {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":combatSeed(g,sel)[8]}
+              {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.tutorial&&g.t<55?(g.t<10?"Posicione Lótus atrás para gerar energia.":g.t<25?"Proteja cada fileira com Brasa.":g.t<40?"Brasa incendeia o alvo por 4 segundos.":"Use o pulso contra grupos de inimigos."):g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":combatSeed(g,sel)[8]}
             </div>
             <div className="row">
-              {[...g.deck,-1,-2].map(i=>{
+              {[...g.deck,...Array.from({length:6-g.deck.length},(_,j)=>-3-j),-1,-2].map(i=>{
+                if(i<-2)return <span className="openSlot" key={i} aria-label="Espaço livre">+</span>;
                 const cd=Math.ceil((i===-1?g.pulse:i===-2?0:g.cd[i]??0)-g.t);
                 const rank=rarities[g.genetics.rarity[i]??0]!;
                 const label=i===-1?"Pulso":i===-2?"Retirar":combatSeed(g,i)[1];
@@ -806,6 +817,7 @@ function UI() {
                     </p>
                   </>
                 )}
+                {g.tutorial&&g.end&&account&&<div className="firstSteps"><p>Colete DNA na estufa para evoluir suas plantas.</p><button onClick={()=>go("green")}>Estufa</button><button onClick={()=>cloud()!.go("/metamorfose")}>Evoluir plantas</button><p>Invoque outro guardião gratuitamente na incubadora.</p><button className="go" onClick={()=>go("account")}>Invocação gratuita</button></div>}
                 <button onClick={home}>{mode==="settings"?"Voltar ao jardim":"Início"}</button>
                 {mode === "pause" && (
                   <button className="go" onClick={() => (mode = "play")}>

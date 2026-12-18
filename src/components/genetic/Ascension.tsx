@@ -84,7 +84,9 @@ export function Ascension({
     s = seeds[i]!,
     r = plant.rarity,
     next = rarities[r + 1];
+  const protectedPair=new Set(state.plants.map(p=>p.species)).size<=2;
   const available = (p: CollectedPlant) =>
+    !(protectedPair&&p.starter) &&
     p.rarity === r &&
     p.species === i &&
     !p.locked &&

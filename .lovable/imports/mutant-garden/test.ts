@@ -189,3 +189,21 @@ for (let level = 0; level < 3; level++) {
   console.log(g.end, g.kills, g.t);
   assert.equal(g.end, "Jardim protegido");
 }
+
+// A first-time account needs no paid units, upgrades, DNA or mutant to win.
+for(let stage=0;stage<3;stage++){
+ const pair=start([0,5],stage,{...emptyGenetics(),starterJourney:true});
+ assert.equal(count(pair),[16,25,36][stage]);
+ act(pair,5,0,0);
+ act(pair,1,1,2);
+ assert.equal(pair.p.length,1);
+ for(let n=0;n<6000&&!pair.end;n++){
+  if(n%10===0){
+   for(let col=1;col<4;col++)for(let row=0;row<5;row++)act(pair,0,col,lane(row));
+   const threat=pair.e.find(e=>e.x<3||e.k===5);
+   if(threat)act(pair,-1,0,threat.y)
+  }
+  tick(pair)
+ }
+ assert.equal(pair.end,"Jardim protegido","Starter stage "+stage);
+}

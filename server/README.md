@@ -63,3 +63,13 @@ A administração usa o papel admin, com políticas e decisões auditadas. O bot
 - A conciliação associa AV efetivamente consumido em invocações a lotes de depósito confirmados, em ordem cronológica. Cada par compra/lote é único. O crédito usa o saldo de EP e o histórico da Wallet, com registro próprio de comissão. Não ofereça pagamentos por convite ou depósito. Antes de habilitar testes com terceiros, revise as regras do Telegram, controles de múltiplas contas, automação, despesas e fontes de receita, reconciliação, contratos e regras jurídicas locais.
 
 Testes locais sem rede financeira usam node server/ascensao.test.mjs com PGlite, node --test server/testnet-reconcile.test.mjs e npm test. Não substituem testes com dois clientes reais do Telegram e contratos oficiais de teste.
+
+## Your First Guardians
+
+Aplique server/starters.sql via Lovable depois de ascensao-elemental.sql, hybrid-lab.sql e mutants.sql. A mudança só atinge novos cadastros depois da instalação. O script substitui a função usada pelo gatilho de criação de perfil. Não há rotina de reposição, distribuição por login ou atualização de contas antigas. Nenhum saldo financeiro é criado. O perfil, a formação e os dois registros Starter são criados na transação do cadastro. Cada exemplar começa em genetic_stage 0, exibido como nível 1. As espécies são 0 (Ember) e 5 (Lotus).
+
+A autenticação do Mini App continua validando initData no servidor antes de criar o usuário. O registro privado usa o ID do Telegram dos metadados protegidos da autenticação, nunca o ID informado por formulário. O cadastro por e-mail existente também recebe apenas a dupla, sem direito a pagamentos de Telegram. A unicidade é por conta e ID do Telegram, não por pessoa física. A prática local sem login não concede inventário persistente de servidor.
+
+O indicador welcome_pending é consumido por welcome_guardians ao iniciar a aventura. A formação admite duas a seis espécies distintas disponíveis. Nas três primeiras fases das contas novas, o mesmo simulador no servidor e no cliente aplica ondas introdutórias. Chefões mundiais mantêm suas regras. Evolução e equipamento não consomem os guardiões. A coleção bloqueia o uso dos exemplares iniciais como material enquanto só houver duas espécies e protege os titulares em uso. As receitas atuais do laboratório extraem amostras, não removem plantas, e não há receita Ember + Lotus.
+
+A suíte node server/ascensao.test.mjs reinstala o script, compara uma conta existente antes e depois, verifica a unicidade, as restrições e a primeira invocação gratuita. Execute também npm test no projeto e em .lovable/imports/mutant-garden.

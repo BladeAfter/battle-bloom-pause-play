@@ -42,3 +42,23 @@ describe("confirmação determinística de vitória", () => {
     expect(() => replayVictory(input, emptyGenetics(), { healthPerStage: 0.12, baseEnemies: 45 })).toThrow("fora de ordem");
   });
 });
+
+it("replays a starter campaign with the two owned species and server-selected rules",()=>{
+ const snapshot={...emptyGenetics(),starterJourney:true};
+ const game=start([0,5],0,snapshot);
+ const actions:VictoryInput["actions"]=[];
+ function place(i:number,x:number,y:number){
+  const size=game.p.length;
+  act(game,i,x,y);
+  if(game.p.length!==size)actions.push({tick:game.step,seq:actions.length,i,x,y});
+ }
+ place(5,0,0);
+ while(!game.end&&game.step<6000){
+  if(game.step%10===0)for(let x=1;x<=3;x++)for(let row=0;row<5;row++)place(0,x,lane(row));
+  tick(game);
+ }
+ const input={matchId:crypto.randomUUID(),stage:0,deck:[0,5],actions};
+ const rules={healthPerStage:.12,baseEnemies:45};
+ expect(replayVictory(input,snapshot,rules).kills).toBe(16);
+ expect(()=>replayVictory({...input,deck:[0]},snapshot,rules)).toThrow();
+});
