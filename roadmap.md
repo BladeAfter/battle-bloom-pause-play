@@ -1,4 +1,5 @@
 # Reformulação de Muta Bloom
+- [x] Reconectar GitHub API, TON Center e o bot oficial @mutabloombot após a mudança de workspace; verificar TON Center no caminho usado pelo jogo e recuperar a abertura da prévia.
 - [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
 - [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
 - [ ] Progresso antigo do aparelho: aguarda decisão sobre revisão/importação segura.
@@ -30,4 +31,4 @@
 - [ ] Validar compras, incubação, evolução e resgate em uma sessão real; aguarda uma conta confirmada para o teste completo.
 - [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
-- [ ] Ativar depósitos automáticos e saques manuais em TON: endereço e conversões aprovados (1 TON = 10.000 AV; 10.000 EP = 1 TON), TON Center conectado e acesso de leitura verificado. Controle da carteira confirmado pelo usuário; aguarda inicialização da carteira de recebimento (consulta retornou `uninitialized`, saldo zero); depois concluir registro financeiro, confirmação automática na rede principal, fila de saques manuais e verificação completa antes de liberar valores reais.
+- [ ] Ativar depósitos automáticos e saques manuais em TON: endereço e conversões aprovados (1 TON = 10.000 AV; 10.000 EP = 1 TON), TON Center reconectado e leitura verificada. Controle da carteira confirmado pelo usuário; última consulta da carteira retornou `uninitialized`, saldo zero. Registro financeiro e verificador preparados, mas faltam a apresentação em TON, fila administrativa, confirmação automática sem sessão e testes financeiros completos. Manter liberação explícita desligada até concluir a verificação e confirmar carteira ativa.

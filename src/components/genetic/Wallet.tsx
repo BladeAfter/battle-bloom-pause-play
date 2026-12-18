@@ -1,5 +1,6 @@
 import {nativePayload} from "@/lib/native-gram";
 import {manifestUrl} from "@/lib/ton-manifest";
+import { AV_PER_TON, NANO_PER_EP, TON_CHAIN } from "@/lib/ton-payments";
 import {
   ArrowLeft,
   Download,
@@ -119,13 +120,13 @@ export function Wallet({
   const [pending, mark] = useState(false);
   async function deposit(){
     const wallet=connector,account=wallet?.account;
-    if(!wallet||!account||account.chain!=="-3"||!s?.native||!s.deposit||s.openDeposit||pending)return;
+    if(!wallet||!account||account.chain!==TON_CHAIN||!s?.native||!s.deposit||s.openDeposit||pending)return;
     mark(true);note("");
     let created=false;
     try{
-      const order=await requestDeposit({data:{chain:"-3",address:account.address,grams:Number(input),rate:s.rate}});
+      const order=await requestDeposit({data:{chain:TON_CHAIN,address:account.address,grams:Number(input),rate:AV_PER_TON}});
       created=true;
-      if(wallet.account?.address!==account.address||wallet.account?.chain!=="-3")throw Error("Changed wallet");
+      if(wallet.account?.address!==account.address||wallet.account?.chain!==TON_CHAIN)throw Error("Changed wallet");
       await wallet.sendTransaction({network:account.chain,from:account.address,validUntil:order.validUntil,
         messages:[{address:order.destination,amount:order.nano,payload:nativePayload(order.id)}]});
       note("Em processamento");
@@ -144,7 +145,7 @@ export function Wallet({
       connector?.setConnectRequestParameters(null);
     }
     try {
-      const order = { id: crypto.randomUUID(), fee: s.fee,gramUnit:s.gramUnit, amount: Number(input) };
+      const order = { id: crypto.randomUUID(), fee: 0,gramUnit:NANO_PER_EP, amount: Number(input) } as const;
       const tonProof = await challenge({ data: order });
       if (connector.connected) await connector.disconnect();
       connector.setConnectRequestParameters({ state: "ready", value: { tonProof } });
@@ -152,7 +153,7 @@ export function Wallet({
         if (!w) return;
         clear();
         const item = w.connectItems?.tonProof;
-        if (!item || !("proof" in item) || w.account.chain !== "-3" || !w.account.publicKey)
+        if (!item || !("proof" in item) || w.account.chain !== TON_CHAIN || !w.account.publicKey)
           return note("Use uma carteira de teste v4 ou v5 com TON Proof.");
         try {
           update(
@@ -160,7 +161,7 @@ export function Wallet({
               data: {
                 ...order,
                 account: {
-                  chain: "-3",
+                  chain: TON_CHAIN,
                   address: w.account.address,
                   publicKey: w.account.publicKey,
                 },
@@ -254,7 +255,7 @@ export function Wallet({
     function sync() {
       if (!alive) return;
       setLink(connector?.connected ? "on" : "off");
-      wrong(!!connector?.account && connector.account.chain !== "-3");
+      wrong(!!connector?.account && connector.account.chain !== TON_CHAIN);
       askExit(false);
     }
     async function start() {

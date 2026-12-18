@@ -1,5 +1,5 @@
-import { Address, Cell, loadTransaction } from "@ton/core";
-import { TON_TREASURY, matchesTonPayment, type TonOrder } from "./ton-payments";
+import { Address, Cell, loadTransaction, type Transaction } from "@ton/core";
+import { TON_TREASURY, realTransfersReady, type TonOrder } from "./ton-payments";
 import { gardenRpc } from "./garden-rpc.server";
 import type { Statement } from "./finance";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_ton_center";
@@ -23,8 +23,9 @@ export async function treasuryStatus() {
   if (address.isTestOnly || address.address.workChain !== 0) throw Error("Tesouraria inválida");
   const status = await tonCenter<{ state: string; balance: string }>("getAddressInformation", { address: TON_TREASURY });
   return { raw: address.address.toRawString(), destination: TON_TREASURY,
-    ready: status.state === "active", balance: status.balance,
-    reason: status.state === "active" ? "" : "Carteira de recebimento ainda não inicializada. Transferências indisponíveis." };
+    ready: realTransfersReady(process.env["MUTANT_REAL_TRANSFERS_ENABLED"], status.state), balance: status.balance,
+    reason: status.state !== "active" ? "Carteira de recebimento ainda não inicializada. Transferências indisponíveis."
+      : realTransfersReady(process.env["MUTANT_REAL_TRANSFERS_ENABLED"], status.state) ? "" : "Transferências reais aguardam validação final e liberação." };
 }
 export async function requireTreasury() {
   const status = await treasuryStatus();
@@ -87,4 +88,22 @@ export async function mainnetStatement(user: string, id: string, offset: number)
     latest.paymentStatus = "Confirmação TON indisponível. Transferências suspensas; tente atualizar.";
   }
   return latest ?? state;
+}
+
+export function matchesTonPayment(tx: Transaction, order: TonOrder, now = Date.now()) {
+  const d = tx.description, msg = tx.inMessage;
+  const created = Date.parse(order.created_at) / 1000;
+  if (!Number.isFinite(created) || tx.now < Math.floor(created) || tx.now > now / 1000 - 120 ||
+      d.type !== "generic" || d.aborted || d.destroyed || d.computePhase.type !== "vm" ||
+      !d.computePhase.success || d.computePhase.exitCode !== 0 ||
+      (d.actionPhase && (!d.actionPhase.success || d.actionPhase.resultCode !== 0)) ||
+      tx.endStatus !== "active" || msg?.info.type !== "internal" || msg.info.bounced ||
+      msg.info.value.coins !== BigInt(order.nano)) return false;
+  try {
+    const from = Address.parse(order.kind === "deposit" ? order.address : order.treasury);
+    const to = Address.parse(order.kind === "deposit" ? order.treasury : order.address);
+    if (from.equals(to) || !from.equals(msg.info.src) || !to.equals(msg.info.dest)) return false;
+    const body = msg.body.beginParse();
+    return body.loadUint(32) === 0 && body.remainingRefs === 0 && body.loadStringTail() === "MB:" + order.id;
+  } catch { return false; }
 }
