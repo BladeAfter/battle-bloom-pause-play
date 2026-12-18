@@ -421,6 +421,127 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_announcements: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          id: string
+          message: string
+          scheduled_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          created_by: string
+          id?: string
+          message: string
+          scheduled_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          message?: string
+          scheduled_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_announcements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      telegram_deliveries: {
+        Row: {
+          announcement_id: string | null
+          completed_at: string | null
+          id: string
+          message: string
+          reminder_key: string | null
+          scheduled_at: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id?: string | null
+          completed_at?: string | null
+          id?: string
+          message: string
+          reminder_key?: string | null
+          scheduled_at: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          announcement_id?: string | null
+          completed_at?: string | null
+          id?: string
+          message?: string
+          reminder_key?: string | null
+          scheduled_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_deliveries_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_deliveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      telegram_preferences: {
+        Row: {
+          announcements: boolean
+          chat_id: string
+          last_seen_at: string
+          next_reminder_at: string
+          reminders: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcements?: boolean
+          chat_id: string
+          last_seen_at?: string
+          next_reminder_at?: string
+          reminders?: boolean
+          user_id: string
+        }
+        Update: {
+          announcements?: boolean
+          chat_id?: string
+          last_seen_at?: string
+          next_reminder_at?: string
+          reminders?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -485,6 +606,14 @@ export type Database = {
     }
     Functions: {
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_telegram_deliveries: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          chat_id: string
+          id: string
+          message: string
+        }[]
+      }
       elemental_action: {
         Args: {
           p_action: string
@@ -535,6 +664,14 @@ export type Database = {
         Returns: Json
       }
       purchase_resource: { Args: { p_item: string }; Returns: Json }
+      queue_telegram_announcement: {
+        Args: { p_category: string; p_message: string; p_schedule: string }
+        Returns: string
+      }
+      queue_telegram_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       record_cloud_match: {
         Args: {
           actions: number

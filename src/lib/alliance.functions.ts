@@ -33,10 +33,10 @@ export const prepareInviteFn = createServerFn({ method: "POST" })
   .validator(z.string().min(2).max(12))
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }) => {
-    const token = process.env["TELEGRAM_BOT_TOKEN"],
-      bot = process.env["TELEGRAM_BOT_ID"];
+    const { officialTelegramConfigured, telegramBotCall } = await import("./telegram-bot.server");
+    const bot = process.env["TELEGRAM_BOT_ID"];
     const tg = String(context.claims.app_metadata?.["telegram_id"] ?? "");
-    if (!bot || !token?.startsWith(bot + ":") || !/^\d{1,16}$/.test(tg)) return null;
+    if (!bot || !officialTelegramConfigured() || !/^\d{1,16}$/.test(tg)) return null;
     const { gardenRpc } = await import("./garden-rpc.server");
     const { invitation } = await import("./invitation");
     const { code } = await gardenRpc<AllianceState>("alliance", {
@@ -44,14 +44,7 @@ export const prepareInviteFn = createServerFn({ method: "POST" })
       op: "state",
       v: { tg, tier: 0, offset: 0 },
     });
-    const response = await fetch(
-      "https://api.telegram.org/bot" + token + "/savePreparedInlineMessage",
-      {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(4000),
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+    const result = await telegramBotCall<{ id: string }>("savePreparedInlineMessage", {
           user_id: Number(tg),
           allow_user_chats: true,
           allow_group_chats: true,
@@ -63,10 +56,6 @@ export const prepareInviteFn = createServerFn({ method: "POST" })
             title: "Muta Bloom · Bloom Alliance",
             input_message_content: { message_text: invitation(code, data) },
           },
-        }),
-      },
-    ).catch(() => null);
-    if (!response?.ok) return null;
-    const body = await response.json();
-    return body.ok && typeof body.result?.id === "string" ? (body.result.id as string) : null;
+    }).catch(() => null);
+    return typeof result?.id === "string" ? result.id : null;
   });

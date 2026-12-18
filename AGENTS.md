@@ -43,3 +43,4 @@ use the editor.
 - Expose only the six explicitly allowlisted player-facing rows in `game_config`; keep incubation internals and every future configuration unreadable through client table access unless deliberately reviewed and added to the policy.
 
 - Account-owned game state uses Cloud RPC operations; game-save.ts validates non-economic preferences only. Never import device balances directly or allow browser calls to result-crediting RPCs; verified replay commits use service-role-only operations. Why: one authoritative account balance across devices.
+- Official Telegram API calls use the dedicated MutaBloom connector in telegram-bot.server.ts, never a raw bot token or fallback connection. Why: other connected bots must not receive game traffic.

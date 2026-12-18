@@ -28,7 +28,10 @@
 - [x] Criar melhorias de base salvas na conta, com custo em recursos e atributos aplicados à batalha e ao replay.
 - [x] Testar dano, múltiplos atacantes, upgrades, derrota, vitórias e apresentação em desktop e celular.
 - [x] Validar compras, incubação, evolução e resgate em uma sessão real com contas temporárias.
-- [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
+- [ ] Telegram: conectar e verificar o bot oficial MutaBloom, sem alterar Dragonia.
+- [ ] Telegram: ligar identidade, convites e consultas ao conector seguro do bot oficial.
+- [ ] Telegram: adicionar envio manual de avisos pelo administrador.
+- [ ] Telegram: agendar novidades, eventos e recompensas; lembrete para jogar a cada três dias.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
 
 - [x] Conectar GitHub API no novo workspace.
