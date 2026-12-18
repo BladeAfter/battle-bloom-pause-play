@@ -33,16 +33,26 @@ export async function requireTreasury() {
   return status;
 }
 type RawTx = { data: string; transaction_id: { lt: string; hash: string } };
+type ConfirmedAccount = { block_id: { workchain: number; seqno: number }; last_transaction_id: { lt: string } };
 export async function reconcileTonOrder(order: TonOrder) {
   if (order.kind === "withdraw" && order.status !== "processing") return;
   const destination = order.kind === "deposit" ? order.treasury : order.address;
+  // The account snapshot is anchored in a masterchain block. Do not credit
+  // newer transactions merely because they appear in transaction history.
+  const account = await tonCenter<ConfirmedAccount>("getAddressInformation", { address: destination });
+  if (account.block_id.workchain !== -1 || !Number.isSafeInteger(account.block_id.seqno) ||
+      account.block_id.seqno <= 0 || !/^\d+$/.test(account.last_transaction_id.lt)) {
+    throw Error("Confirmação da rede TON indisponível");
+  }
+  const confirmedLt = BigInt(account.last_transaction_id.lt);
+  if (confirmedLt === 0n) return;
   let cursor: Record<string, string> = {};
   // Bounded, cursor-based history; never expire an unpaid order on an incomplete scan.
   for (let page = 0; page < 3; page++) {
     const rows = await tonCenter<RawTx[]>("getTransactions", { address: destination, limit: "100", archival: "true", ...cursor });
     for (const row of rows) {
       const tx = loadTransaction(Cell.fromBase64(row.data).beginParse());
-      if (!matchesTonPayment(tx, order)) continue;
+      if (!matchesTonPayment(tx, order, confirmedLt)) continue;
       const hash = tx.hash().toString("hex");
       if (tx.hash().toString("base64") !== row.transaction_id.hash || tx.lt.toString() !== row.transaction_id.lt) throw Error("Recibo inconsistente");
       await gardenRpc("ton_finance", { u: order.user_id, op: "settle", req: order.id, v: {
@@ -90,10 +100,10 @@ export async function mainnetStatement(user: string, id: string, offset: number)
   return latest ?? state;
 }
 
-export function matchesTonPayment(tx: Transaction, order: TonOrder, now = Date.now()) {
+export function matchesTonPayment(tx: Transaction, order: TonOrder, confirmedLt: bigint, now = Date.now()) {
   const d = tx.description, msg = tx.inMessage;
   const created = Date.parse(order.created_at) / 1000;
-  if (!Number.isFinite(created) || tx.now < Math.floor(created) || tx.now > now / 1000 - 120 ||
+  if (!Number.isFinite(created) || tx.lt > confirmedLt || tx.now < Math.floor(created) || tx.now > now / 1000 ||
       d.type !== "generic" || d.aborted || d.destroyed || d.computePhase.type !== "vm" ||
       !d.computePhase.success || d.computePhase.exitCode !== 0 ||
       (d.actionPhase && (!d.actionPhase.success || d.actionPhase.resultCode !== 0)) ||
