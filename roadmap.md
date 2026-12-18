@@ -30,4 +30,4 @@
 - [ ] Validar compras, incubação, evolução e resgate em uma sessão real; aguarda uma conta confirmada para o teste completo.
 - [ ] Telegram: otimização visual incluída; identidade por Telegram ID aguarda configuração segura válida.
 - [ ] Duplas online: aguardam servidor compatível e configuração segura.
-- [ ] Ativar depósitos automáticos e saques manuais: aguarda confirmação da moeda/rede e da carteira de recebimento; não liberar envio de valores antes da verificação segura.
+- [ ] Ativar depósitos automáticos e saques manuais em TON: endereço e conversões aprovados (1 TON = 10.000 AV; 10.000 EP = 1 TON), TON Center conectado e acesso de leitura verificado. Aguarda confirmação de controle e inicialização da carteira de recebimento (consulta retornou `uninitialized`, saldo zero); depois concluir registro financeiro, confirmação automática na rede principal, fila de saques manuais e verificação completa antes de liberar valores reais.
