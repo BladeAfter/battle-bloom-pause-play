@@ -153,11 +153,129 @@ export type Database = {
         }
         Relationships: []
       }
+      garden_mutants: {
+        Row: {
+          created_at: string
+          genes: NonNullable<Json>
+          id: string
+          rarity: number
+          slot: number
+          user_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          genes: NonNullable<Json>
+          id: string
+          rarity?: number
+          slot?: number
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          created_at?: string
+          genes?: NonNullable<Json>
+          id?: string
+          rarity?: number
+          slot?: number
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_mutants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      garden_results: {
+        Row: {
+          created_at: string
+          kills: number
+          match: string
+          owner: string
+          won: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kills?: number
+          match: string
+          owner: string
+          won: boolean
+        }
+        Update: {
+          created_at?: string
+          kills?: number
+          match?: string
+          owner?: string
+          won?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_results_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      hybrid_discoveries: {
+        Row: {
+          a: number
+          b: number
+          base_rarity: number
+          created_at: string
+          id: string
+          pending: boolean
+          rarity: number
+          species: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          a: number
+          b: number
+          base_rarity: number
+          created_at?: string
+          id?: string
+          pending?: boolean
+          rarity: number
+          species: number
+          user_id: string
+        }
+        Update: {
+          a?: number
+          b?: number
+          base_rarity?: number
+          created_at?: string
+          id?: string
+          pending?: boolean
+          rarity?: number
+          species?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hybrid_discoveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       plant_collection: {
         Row: {
           acquired_at: string
           bioimplant: number
           genetic_stage: number
+          hybrid_form: number | null
           id: string
           rarity: number
           species: number
@@ -168,6 +286,7 @@ export type Database = {
           acquired_at?: string
           bioimplant?: number
           genetic_stage?: number
+          hybrid_form?: number | null
           id?: string
           rarity?: number
           species: number
@@ -177,6 +296,7 @@ export type Database = {
           acquired_at?: string
           bioimplant?: number
           genetic_stage?: number
+          hybrid_form?: number | null
           id?: string
           rarity?: number
           species?: number
@@ -203,6 +323,8 @@ export type Database = {
           created_at: string
           cultivation_last_claim_at: string
           dna_samples: number
+          game_friends: NonNullable<Json>
+          game_preferences: NonNullable<Json>
           genetic_seeds: number
           highest_stage: number
           last_boss: number
@@ -225,6 +347,8 @@ export type Database = {
           created_at?: string
           cultivation_last_claim_at?: string
           dna_samples?: number
+          game_friends?: NonNullable<Json>
+          game_preferences?: NonNullable<Json>
           genetic_seeds?: number
           highest_stage?: number
           last_boss?: number
@@ -246,6 +370,8 @@ export type Database = {
           created_at?: string
           cultivation_last_claim_at?: string
           dna_samples?: number
+          game_friends?: NonNullable<Json>
+          game_preferences?: NonNullable<Json>
           genetic_seeds?: number
           highest_stage?: number
           last_boss?: number
@@ -324,6 +450,7 @@ export type Database = {
     Functions: {
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
       equip_bioimplant: { Args: { p_collection_id: string }; Returns: Json }
+      garden_identity: { Args: { a?: string; n?: string }; Returns: Json }
       get_genetic_leaderboard: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -340,14 +467,45 @@ export type Database = {
         }
         Returns: boolean
       }
+      hybrid_lab: {
+        Args: { p_a: number; p_action: string; p_b: number; p_base: number }
+        Returns: Json
+      }
       incubate_genetic: {
         Args: { p_amount: number; p_free?: boolean }
         Returns: Json
       }
       metamorphose_genetic: { Args: { p_collection_id: string }; Returns: Json }
+      mutant_collection: {
+        Args: {
+          action: string
+          position_id: number
+          price: number
+          rarity: number
+          ref: string
+          spec: Json
+          u: string
+        }
+        Returns: Json
+      }
       purchase_resource: { Args: { p_item: string }; Returns: Json }
+      record_cloud_match: {
+        Args: {
+          actions: number
+          k: number
+          ref: string
+          s: number
+          u: string
+          won: boolean
+        }
+        Returns: Json
+      }
       record_verified_victory: {
         Args: { p_action_count: number; p_match_id: string; p_stage: number }
+        Returns: Json
+      }
+      save_game_preferences: {
+        Args: { p_friends: Json; p_preferences: Json }
         Returns: Json
       }
       update_game_deck: { Args: { p_deck: number[] }; Returns: Json }

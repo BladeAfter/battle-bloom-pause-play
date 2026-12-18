@@ -1,3 +1,4 @@
+import { gameSaveSchema, readGamePreferences } from "./game-save";
 import {measure} from "./score.server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -66,6 +67,8 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
   const now = Date.now();
   const hours = Math.min(8, Math.max(0, (now - new Date(profile.cultivation_last_claim_at).getTime()) / 3_600_000));
   return {
+    preferences: readGamePreferences(profile.game_preferences,profile.highest_stage),
+    friends: gameSaveSchema.shape.friends.catch([]).parse(profile.game_friends),
     profile: {
       userId,
       nickname: profile.nickname,

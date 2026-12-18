@@ -1,4 +1,7 @@
 # Reformulação de Muta Bloom
+- [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
+- [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
+- [ ] Progresso antigo do aparelho: aguarda decisão sobre revisão/importação segura.
 - [x] Restringir as configurações visíveis aos jogadores e confirmar a correção com nova verificação de segurança.
 - [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
 - [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.

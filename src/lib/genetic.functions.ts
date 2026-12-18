@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { configSchema, victoryInputSchema, type IncubationResult } from "./genetic";
+import { gameSaveSchema } from "./game-save";
 import type { Json } from "@/integrations/supabase/types";
 
 export const getGeneticStateFn = createServerFn({ method: "GET" })
@@ -90,16 +91,10 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
     if(ticket)return gardenRpc<import("../../.lovable/imports/mutant-garden/rewards").Receipt>("reward_action",{
       u:context.userId,op:"finish",v:{matchId,roster,loss:!!loss,...replay}
     });
-    const {recordStats}=await import("./genetic.server");
-    if(data.loss){await recordStats(context.userId,data.matchId,replay.kills,false);return {duplicate:false,reward:0}}
-    const { data: result, error } = await context.supabase.rpc("record_verified_victory", {
-      p_match_id: data.matchId,
-      p_stage: data.stage,
-      p_action_count: data.actions.length,
+    const { gardenRpc: commit } = await import("./garden-rpc.server");
+    return commit<{duplicate:boolean;reward:number;bioenergy?:number;seeds?:number}>("record_cloud_match", {
+      u:context.userId,ref:data.matchId,s:data.stage,actions:data.actions.length,k:replay.kills,won:!data.loss,
     });
-    if (error) throw new Error(error.message);
-    await recordStats(context.userId,data.matchId,replay.kills,true);
-    return result;
   });
 
 export const updateGameConfigFn = createServerFn({ method: "POST" })
@@ -190,3 +185,15 @@ export const welcomeGuardiansFn=createServerFn({method:"POST"}).middleware([requ
  if((await rpc("welcome_guardians")).error)throw Error("Could not save");
  return true
 });
+
+export const saveGameFn = createServerFn({method:"POST"})
+  .inputValidator(gameSaveSchema)
+  .middleware([requireSupabaseAuth])
+  .handler(async ({context,data}) => {
+    const {data:profile,error:readError}=await context.supabase.from("profiles").select("highest_stage").eq("user_id",context.userId).single();
+    if(readError||!profile)throw Error("Conta indisponível");
+    const preferences={...data.preferences,stage:Math.min(data.preferences.stage,profile.highest_stage)};
+    const {error}=await context.supabase.rpc("save_game_preferences",{p_preferences:preferences,p_friends:data.friends});
+    if(error)throw Error("Não foi possível salvar as preferências");
+    return {ok:true};
+  });

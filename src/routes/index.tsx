@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { connected, miniApp } from "@/lib/telegram";
 import {
+  saveGameFn,
   welcomeGuardiansFn,
   getGeneticStateFn,
   recordVictoryFn,
@@ -48,6 +49,7 @@ function Index() {
   const rewards=useServerFn(rewardFn);
   const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn);
   const welcome=useServerFn(welcomeGuardiansFn);
+  const saveGame = useServerFn(saveGameFn);
   const getState = useServerFn(getGeneticStateFn);
   const recordVictory = useServerFn(recordVictoryFn);
   const identity = useServerFn(identityFn);
@@ -90,6 +92,11 @@ function Index() {
     if (!target) return;
     Object.assign(target, {
       mutantCloud: {
+        save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
+          const result=await saveGame({data});
+          await queryClient.invalidateQueries({queryKey:["genetic-state"]});
+          return result;
+        },
         welcome:async()=>{await welcome();void queryClient.invalidateQueries({queryKey:["genetic-state"]})},
         rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inactive");return state},
         begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards({data}),
@@ -153,6 +160,7 @@ function Index() {
         },
         go: (
           path:
+            | "/auth"
             | "/loja#carteira"
             | "/perfil"
             | "/loja"

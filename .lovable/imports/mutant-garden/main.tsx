@@ -35,6 +35,8 @@ import { garden, colors } from "./garden.ts";
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
+  preferences:{quality:number;sound:boolean;stage:number;language:string};
+  friends:{name:string;ids:number[]}[];
   profile: { starterJourney?:boolean;welcomePending?:boolean;nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
   plants: { id:string;hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
@@ -45,6 +47,7 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ save:(input:{preferences:{quality:number;sound:boolean;stage:number;language:string};friends:{name:string;ids:number[]}[]})=>Promise<unknown>;
  welcome:()=>Promise<void>;
  alliance:(tier:number,offset:number)=>Promise<AllianceState>;
  shareInvite:(lang:string)=>Promise<boolean>;
@@ -93,6 +96,10 @@ async function syncCloud() {
       records=await cloud()!.experiment("list",0,0,0).catch(()=>records);
       library=await cloud()!.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined)
       identity=await cloud()!.identity(null).catch(()=>undefined);
+      saved.q=account.preferences.quality; sound=account.preferences.sound;
+      saved.friends=account.friends;
+      chooseLanguage(account.preferences.language);
+      stage=account.preferences.stage;
       saved.nick = account.profile.nickname;
       saved.level = account.profile.highestStage;
       saved.deck = [...account.profile.selectedDeck];
@@ -121,10 +128,8 @@ let saved = {
   last: Date.now(),
   q: 1,
 };
-try {
-  Object.assign(saved, JSON.parse(localStorage.mg1 || "{}"));
-} catch {}
-try{if(!JSON.parse(localStorage.getItem("mg1")||"{}").publicId)persist()}catch{}
+// The previous mg1 save stays untouched for a reviewed legacy import.
+// A guest can try combat, but cannot earn or spend account resources.
 function player():Player{
  const tg=cloud()?.telegram
  const items=getLibrary().items
@@ -140,6 +145,7 @@ function player():Player{
  return {ambassador:performance.now()<ambassadorUntil,identity:data,gallery,active:gallery.find(a=>a.key===data.avatar)??gallery[0]!,stage:saved.level,name:(saved.nick!=="Guardião"&&saved.nick)||[tg?.first_name,tg?.last_name].filter(Boolean).join(" ")||tg?.username||"",found,created:items.length,progress:progress(data,saved.level,found,items.length)}
 }
 async function savePlayer(edit:Edit){
+ if(!account)throw Error("Entre na conta para salvar o perfil");
  if(!player().gallery.some(a=>a.key===edit.avatar))throw Error()
  if(account)identity=await cloud()!.identity(edit)
  saved.nick=edit.name;saved.avatar=edit.avatar;persist()
@@ -151,22 +157,9 @@ async function submit(cmd:Command){
  if(account){
  const next=await cloud()!.mutants(cmd);library=next;saved.dna=next.dna;return next
  }
- const commit=()=>{
- const lib=getLibrary()
- const disk=JSON.parse(localStorage.mg1||"{}")
- if(disk.dna!==saved.dna||JSON.stringify(disk.mutants??[])!==JSON.stringify(saved.mutants))throw Error("Reabra o jogo para atualizar a coleção")
- if(cmd.action==="create"&&cmd.genes&&!lib.items.some(m=>m.id===cmd.id)){
- validate(cmd.genes,lib.unlocks)
- const cost=analyze(cmd.genes).cost
- if(lib.dna<cost)throw Error("DNA insuficiente")
- lib.dna-=cost
- lib.items=[{...cmd.genes,id:cmd.id,owner:saved.publicId,xp:0,at:Date.now(),slot:-1,rank:drawRank(cmd.genes)},...lib.items]
- }else if(cmd.action==="equip")lib.items=lib.items.map(m=>({...m,slot:m.id===cmd.id?cmd.slot:-1}))
- const next={...saved,dna:lib.dna,mutants:lib.items}
- localStorage.mg1=JSON.stringify(next);saved=next;return lib
- }
- return navigator.locks?await navigator.locks.request("mg1-lab",commit):commit()
+ throw Error("Entre na conta para criar e equipar plantas");
 }
+
 function samples(){
  return account?account.plants.filter(p=>p.representative!==false).map(p=>p.species):[...seeds.keys()].filter(i=>i<20||saved.hybrids.includes(i))
 }
@@ -180,17 +173,7 @@ async function research(pair:Pair){
  await syncCloud()
  return
  }
- const commit=()=>{
- const disk=JSON.parse(localStorage.mg1||"{}")
- const available=samples()
- const current=pairing(a,b,battleGenetics().rarity)
- if(!current||!available.includes(a)||!available.includes(b)||current.base!==base||saved.pending!==-1||saved.dna<fee||saved.hybrids.includes(kind)||saved.findings.some(f=>f.kind===kind)||(disk.dna??0)!==saved.dna||disk.findings?.length!==undefined&&disk.findings.length!==saved.findings.length)throw Error("Inventário alterado. Reabra o jogo.")
- const result=resolve(current,crypto.getRandomValues(new Uint32Array(1))[0]!/4294967296,Date.now())
- const next={...saved,dna:saved.dna-fee,findings:[...saved.findings,result],pending:kind,hybrids:kind===6?saved.hybrids:[...saved.hybrids,kind]}
- localStorage.mg1=JSON.stringify(next)
- saved=next
- }
- if(navigator.locks)await navigator.locks.request("mg1-lab",commit);else commit()
+ throw Error("Entre na conta para usar o laboratório");
  }finally{busy=false}
 }
 function formation(i:number){
@@ -198,15 +181,13 @@ function formation(i:number){
  if(account){cloud()!.go("/colecao");return}
  if(saved.pending===i){saved.pending=-1;persist()}mode="formation"
 }
+let saveQueue=Promise.resolve();
 function persist() {
-  if(account)return;
-  try {
-    localStorage.mg1 = JSON.stringify({
-      ...saved,
-      deck: saved.deck.length === 6 ? saved.deck : base,
-    });
-  } catch {}
+  if(!account||!cloud())return;
+  const input={preferences:{quality:saved.q,sound,stage:Math.max(0,stage),language:locale()},friends:saved.friends.map(f=>({...f,ids:[...f.ids]}))};
+  saveQueue=saveQueue.then(()=>cloud()!.save(input)).then(()=>{}).catch(()=>note("Préférences não salvas. Confira sua conexão."));
 }
+
 let stage = saved.stage >= 0 ? saved.stage : saved.level,
   g = newBattle(),
   mode = location.hash==="#missions"?"missions":"home",
@@ -367,6 +348,7 @@ function go(v: string) {
   tone(480);
   const paths: Record<string, string> = { account: "/incubacao", store: "/loja", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
   if(syncing&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
+  if(!account&&(v==="lab"||v==="profile"||paths[v])){cloud()?.go("/auth");return}
   if(v==="wallet"&&!account){if(cloud())return cloud()!.previewWallet();v="store"}
   if (paths[v] && account && cloud()) {
     cloud()!.go(paths[v]!);
@@ -453,7 +435,7 @@ function Panels({ income }: { income: number }) {
               disabled={!income}
               className="go"
               onClick={() => {
-                saved.dna += income;
+                note("Entre na conta para resgatar recursos"); return; // No local credit.
                 saved.last =
                   income === 8 ? Date.now() : saved.last + income * 3600000;
                 persist();
@@ -720,7 +702,7 @@ function UI() {
                 <button
                   disabled={!income}
                   onClick={() => {
-                    saved.dna += income;
+                    note("Entre na conta para resgatar recursos"); return; // No local credit.
                     saved.last = Date.now();
                     persist();
                   }}
@@ -806,12 +788,12 @@ function UI() {
                     </div>
                     <label className="language-select">
                       Idioma
-                      <select value={locale()} onChange={e=>chooseLanguage(e.currentTarget.value)}>
+                      <select value={locale()} onChange={e=>{chooseLanguage(e.currentTarget.value);persist()}}>
                         {languages.map(([code,label])=><option key={code} value={code} lang={code}>{label}</option>)}
                       </select>
                     </label>
                     <p>
-                      <button aria-pressed={sound} className="audio-switch" onClick={() => (sound = !sound)}>
+                      <button aria-pressed={sound} className="audio-switch" onClick={() => {sound = !sound;persist()}}>
                         {sound ? "Som ligado" : "Som desligado"}
                       </button>
                     </p>
@@ -863,7 +845,7 @@ function frame(t: number) {
       else if (b < g.b.length) tone(770);
       acc -= 50;
     }
-    if(g.end&&!account){saved.kills+=g.kills;if(g.base.hp<=0)saved.losses++;persist()}
+
     if (g.end && g.base.hp <= 0 && !defeatUntil){
       defeatUntil=performance.now()+1400
       if(account)void cloud()!.recordVictory({matchId,loss:true,mutantId:g.mutant?.id,stage:g.stage,deck:saved.deck,actions:recordedActions}).then(syncCloud).catch(()=>note("Estatísticas não sincronizadas"))
@@ -883,11 +865,7 @@ function frame(t: number) {
           victoryState = `Vitória não creditada: ${error.message}`;
         });
       } else if (!account) {
-        saved.dna += 2;
-        saved.wins++;
-        for(const m of saved.mutants)if(m.slot>=0)m.xp++;
-        saved.level = Math.max(stage + 1, saved.level);
-        persist();
+        victoryState="Partida de demonstração. Entre na conta para salvar progresso e recompensas.";
       }
     }
   }
