@@ -76,8 +76,6 @@ export function Lobby({player,
   low,
   account,
   amber,
-  coins,
-  crystals,
 }: {
   player:Player;go: (v: string) => void;
   dna: number;
@@ -87,8 +85,6 @@ export function Lobby({player,
   low: boolean;
   account: boolean;
   amber:string|null;
-  coins: number;
-  crystals: number;
 }) {
   const [motion, setMotion] = React.useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -164,14 +160,6 @@ export function Lobby({player,
       )}
       <div className="haven-bar">
         <Badge player={player} open={()=>go("profile")}/>
-        {account && (
-          <button onClick={() => go("store")} aria-label="Biomoedas e cristais">
-            <Art id={8} />
-            {coins}
-            <Art id={10} />
-            {crystals}
-          </button>
-        )}
         <button className="resource-pill dna-pill" onClick={()=>go("green")} aria-label={dna+" DNA"}>
           <Icon id="dna"/>{dna.toLocaleString(locale())}
         </button>

@@ -2789,7 +2789,6 @@ html:not(.missing-icons) .game-art[data-art="2"]{clip-path:inset(0 0 0 10%)}
 .haven .haven-bar button.amber-pill:not(:first-child,:last-child){--shine:#553619;--edge:#ffba35}
 .haven-bar .resource-pill :is(i,svg){width:clamp(20px,3.9dvh,34px);height:clamp(20px,3.9dvh,34px);color:#b7ff70;filter:drop-shadow(0 0 3px var(--edge));transform:rotate(28deg)}
 .haven-bar .amber-pill i{background:url(./bloom/genesis.webp) 0 0/300% 200%;transform:none}
-@media(max-width:520px){.haven-bar:has(.amber-pill) button[aria-label="Biomoedas e cristais"]{position:absolute;right:0;top:105%;font-size:11px;min-height:26px}}
 canvas.organism{position:static;display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}
 .lab-modes,.gene-tabs,.gene-input,.gene-strip{display:flex;gap:5px;min-width:0}
 .lab-modes{grid-column:1/-1;padding:4px 0;flex:none}

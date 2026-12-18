@@ -564,8 +564,6 @@ function UI() {
           low={saved.q === 0}
           account={!!account}
           amber={account?amber:"0"}
-          coins={account?.profile.biomoedas ?? 0}
-          crystals={account?.profile.mutationCrystals ?? 0}
         />
       )}
       {mode==="lab"?<Bench editor={{library:getLibrary(),submit,deck:saved.deck}} dna={saved.dna} ranks={battleGenetics().rarity} owned={samples()} findings={archive().findings} pending={archive().findings.find(f=>f.kind===archive().pending)} busy={busy} start={research} close={home} team={()=>go("formation")} collection={async i=>{
