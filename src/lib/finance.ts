@@ -36,6 +36,16 @@ export type Statement = Policy & {
     withdrawn: string;
   };
 };
+// An uninstalled wallet has no credited funds; other query failures are not zero.
+export function walletState(data: Statement | null, error: { code?: string } | null): Statement {
+  if (!error && data) return data;
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    return { av: "0", ep: "0", held: "0", native: false, openDeposit: null,
+      gramUnit: 100000, eligible: false, rate: 10000, events: [], admin: null,
+      fee: 1000, min: 10000, max: 1000000000, daily: 0, withdraw: false, deposit: false };
+  }
+  throw Error("Saldos não carregados. Tente novamente.");
+}
 export function quote(ep: bigint, bps: number, unit=100000) {
   const gross = ep * BigInt(unit),
     fee = (gross * BigInt(bps)+9999n)/10000n;

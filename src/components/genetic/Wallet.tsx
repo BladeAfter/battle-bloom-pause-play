@@ -419,13 +419,14 @@ export function Wallet({
                 <div>
                   {t(i ? "Essência Primordial" : "Âmbar Vital")}
                   <b>
-                    {s ? fmt(BigInt(s[coin])) : "—"} {coin.toUpperCase()}
+                    {s ? fmt(BigInt(s[coin])) : guest ? "0" : msg ? t("Saldos não carregados.") : "…"} {coin.toUpperCase()}
                   </b>
                   <small>{t(i ? "Disponível para saque" : "Uso no jogo")}</small>
                 </div>
               </div>
             ))}
           </div>
+          {!guest && !s && msg && <button onClick={() => void load()}>{t("Tentar novamente")}</button>}
           <div className="vault-tabs">
             {["Depositar", "Sacar", "Histórico"].map((name, i) => {
               const Icon = [Download, Upload, FileClock][i]!;

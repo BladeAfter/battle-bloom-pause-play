@@ -86,7 +86,7 @@ export function Lobby({player,
   title: string;
   low: boolean;
   account: boolean;
-  amber:number|null;
+  amber:string|null;
   coins: number;
   crystals: number;
 }) {
@@ -176,7 +176,7 @@ export function Lobby({player,
           <Icon id="dna"/>{dna.toLocaleString(locale())}
         </button>
         <button className="resource-pill amber-pill" onClick={()=>go("wallet")} aria-label={"Âmbar Vital "+(amber??"indisponível")}>
-          <i/>{amber==null?"—":amber.toLocaleString(locale(),{notation:amber>=100000?"compact":"standard"})}
+          <i/>{amber==null?"…":BigInt(amber).toLocaleString(locale())}
         </button>
         <button aria-label="Ajustes" onClick={() => go("settings")}>
           <Icon id="gear" />

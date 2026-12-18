@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Statement } from "./finance";
+import { walletState } from "./finance";
 const positive = z.number().int().min(1).max(1000000000);
 export const financeFn = createServerFn({ method: "POST" })
   .inputValidator(
@@ -23,26 +24,29 @@ export const financeFn = createServerFn({ method: "POST" })
   )
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }) => {
-    if (process.env["MUTANT_FINANCE_ENV"] !== "isolated-testnet")
+    const active = process.env["MUTANT_FINANCE_ENV"] === "isolated-testnet";
+    if (data.op !== "state" && !active)
       throw Error("Carteira de testes inativa");
-    if (!context.claims.app_metadata?.["telegram_id"]) throw Error("Abra pelo Telegram");
+    if (data.op !== "state" && !context.claims.app_metadata?.["telegram_id"]) throw Error("Abra pelo Telegram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
       name: string,
       args: Record<string, unknown>,
-    ) => Promise<{ data: Statement; error: unknown }>;
+    ) => Promise<{ data: Statement | null; error: { code?: string } | null }>;
     const reply = await rpc("test_finance", {
       u: context.userId,
       req: data.id,
       op: data.op,
       v: data.op === "configure" ? data.policy : { offset: data.offset },
     });
-    if (reply.error) throw Error("Operação indisponível");
-    if (reply.data.admin) {
+    const state = data.op === "state" ? walletState(reply.data, reply.error) : reply.data;
+    if (!state || (data.op !== "state" && reply.error)) throw Error("Operação indisponível");
+    if (!active) { state.deposit = false; state.withdraw = false; }
+    if (state.admin) {
       const { treasuryReference } = await import("./treasury.server");
-      reply.data.admin.treasuryReference = treasuryReference();
+      state.admin.treasuryReference = treasuryReference();
     }
-    return reply.data;
+    return state;
   });
 
 const order = z.object({

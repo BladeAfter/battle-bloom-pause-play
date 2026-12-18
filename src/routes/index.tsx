@@ -1,4 +1,4 @@
-import { christmasFn } from "@/lib/finance.functions";
+import { christmasFn, financeFn } from "@/lib/finance.functions";
 import {rewardFn} from "@/lib/economy.functions";
 import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
 import { ambassadorFn } from "@/lib/ambassador.functions";
@@ -14,7 +14,6 @@ import {
   welcomeGuardiansFn,
   getGeneticStateFn,
   recordVictoryFn,
-  genesisFn,
   identityFn,
   mutantFn,
   hybridLabFn,
@@ -58,7 +57,7 @@ function Index() {
   const recordVictory = useServerFn(recordVictoryFn);
   const identity = useServerFn(identityFn);
   const mutants = useServerFn(mutantFn);
-  const wallet = useServerFn(genesisFn);
+  const wallet = useServerFn(financeFn);
   const experiment = useServerFn(hybridLabFn);
   useEffect(() => {
     connectGame();
@@ -142,9 +141,9 @@ function Index() {
         amber: async () =>
           (
             await wallet({
-              data: { action: "state", request: crypto.randomUUID(), slot: 0, count: 1 },
+              data: { op: "state", id: crypto.randomUUID(), offset: 0 },
             })
-          ).balance,
+          ).av,
         experiment: async (
           action: "list" | "start" | "ack",
           a: number,

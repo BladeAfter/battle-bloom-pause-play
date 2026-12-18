@@ -43,7 +43,7 @@ type CloudAccount = {
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
 let library:Library|undefined;
-let amber:number|null=null;
+let amber:string|null=null;
 let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
@@ -59,7 +59,7 @@ type CloudBridge = {
  ambassador:(op:"verify"|"claim")=>Promise<MissionState>;
  rewards?:()=>Promise<Rewards>;
  begin?:(data:unknown)=>Promise<void>;
- previewWallet:()=>void; telegram?:{first_name:string;last_name?:string;username?:string;photo_url?:string};identity:(data:Edit|null)=>Promise<Identity>; mutants:(data:Command)=>Promise<Library>; amber:()=>Promise<number>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
+ previewWallet:()=>void; telegram?:{first_name:string;last_name?:string;username?:string;photo_url?:string};identity:(data:Edit|null)=>Promise<Identity>; mutants:(data:Command)=>Promise<Library>; amber:()=>Promise<string>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
 type Archive={findings:Finding[];pending:number};
 let records:Archive={findings:[],pending:-1},busy=false;
 function archive(){return account?records:saved}
@@ -563,7 +563,7 @@ function UI() {
           go={go}
           low={saved.q === 0}
           account={!!account}
-          amber={account?amber:0}
+          amber={account?amber:"0"}
           coins={account?.profile.biomoedas ?? 0}
           crystals={account?.profile.mutationCrystals ?? 0}
         />
