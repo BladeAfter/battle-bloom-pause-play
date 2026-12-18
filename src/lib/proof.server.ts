@@ -3,8 +3,8 @@ import { WalletContractV4, WalletContractV5R1 } from "@ton/ton";
 import { signVerify } from "@ton/crypto";
 const hash = (s: Buffer | string) => createHash("sha256").update(s).digest();
 type Order = { id: string; amount: number; fee: number; gramUnit?:number };
-export function challenge(user: string, o: Order) {
-  return hash(JSON.stringify(["garden-testnet", user, o.id, o.amount, o.fee,o.gramUnit??0])).toString("hex");
+export function challenge(user: string, o: Order, chain = "-3") {
+  return hash(JSON.stringify([chain === "-239" ? "garden-mainnet" : "garden-testnet", user, o.id, o.amount, o.fee,o.gramUnit??0])).toString("hex");
 }
 type Proof = {
   domain: { lengthBytes: number; value: string };
@@ -33,15 +33,17 @@ export function checkProof(
   order: Order,
   account: { address: string; publicKey: string; chain: string },
   proof: Proof,
+  chain = "-3",
+  expectedHost?: string,
 ) {
-  const host = process.env["MUTANT_TON_DOMAIN"];
+  const host = expectedHost ?? process.env["MUTANT_TON_DOMAIN"];
   if (
     !host ||
     proof.domain.value !== host ||
     proof.domain.lengthBytes !== Buffer.byteLength(host) ||
-    account.chain !== "-3" ||
+    account.chain !== chain ||
     Math.abs(Date.now() / 1000 - proof.timestamp) > 180 ||
-    proof.payload !== challenge(user, order)
+    proof.payload !== challenge(user, order, chain)
   )
     return false;
   const publicKey = Buffer.from(account.publicKey, "hex");
@@ -51,7 +53,7 @@ export function checkProof(
     WalletContractV5R1.create({
       publicKey,
       walletId: {
-        networkGlobalId: -3,
+        networkGlobalId: chain === "-239" ? -239 : -3,
         context: { walletVersion: "v5r1", workchain: 0, subwalletNumber: 0 },
       },
     }),

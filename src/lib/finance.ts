@@ -7,6 +7,7 @@ export type Policy = {
   deposit: boolean;
 };
 export type Statement = Policy & {
+  paymentStatus?: string;
   native:boolean;
   openDeposit:string|null;
   gramUnit:number;

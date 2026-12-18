@@ -542,6 +542,136 @@ export type Database = {
           },
         ]
       }
+      ton_accounts: {
+        Row: {
+          av: number
+          ep: number
+          held: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          av?: number
+          ep?: number
+          held?: number
+          user_id: string
+        }
+        Update: {
+          av?: number
+          ep?: number
+          held?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ton_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      ton_events: {
+        Row: {
+          av: number
+          created_at: string
+          ep: number
+          hash: string | null
+          id: string
+          kind: string
+          nano: number
+          ref: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          av?: number
+          created_at?: string
+          ep?: number
+          hash?: string | null
+          id?: string
+          kind: string
+          nano?: number
+          ref: string
+          user_id: string
+        }
+        Update: {
+          av?: number
+          created_at?: string
+          ep?: number
+          hash?: string | null
+          id?: string
+          kind?: string
+          nano?: number
+          ref?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ton_events_ref_fkey"
+            columns: ["ref"]
+            isOneToOne: false
+            referencedRelation: "ton_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ton_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      ton_orders: {
+        Row: {
+          address: string
+          amount: number
+          created_at: string
+          hash: string | null
+          id: string
+          kind: string
+          nano: number
+          status: string
+          treasury: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          amount: number
+          created_at?: string
+          hash?: string | null
+          id: string
+          kind: string
+          nano: number
+          status?: string
+          treasury: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          amount?: number
+          created_at?: string
+          hash?: string | null
+          id?: string
+          kind?: string
+          nano?: number
+          status?: string
+          treasury?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ton_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -689,6 +819,10 @@ export type Database = {
       }
       save_game_preferences: {
         Args: { p_friends: Json; p_preferences: Json }
+        Returns: Json
+      }
+      ton_finance: {
+        Args: { op: string; req: string; u: string; v: Json }
         Returns: Json
       }
       update_game_deck: { Args: { p_deck: number[] }; Returns: Json }
