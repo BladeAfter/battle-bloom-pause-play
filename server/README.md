@@ -72,8 +72,13 @@ A autenticação do Mini App continua validando initData no servidor antes de cr
 
 O indicador welcome_pending é consumido por welcome_guardians ao iniciar a aventura. A formação admite duas a seis espécies distintas disponíveis. Nas três primeiras fases das contas novas, o mesmo simulador no servidor e no cliente aplica ondas introdutórias. Chefões mundiais mantêm suas regras. Evolução e equipamento não consomem os guardiões. A coleção bloqueia o uso dos exemplares iniciais como material enquanto só houver duas espécies e protege os titulares em uso. As receitas atuais do laboratório extraem amostras, não removem plantas, e não há receita Ember + Lotus.
 
-A suíte node server/ascensao.test.mjs reinstala o script, compara uma conta existente antes e depois, verifica a unicidade, as restrições e a primeira invocação gratuita. Execute também npm test no projeto e em .lovable/imports/mutant-garden.
+A suíte node server/ascensao.test.mjs reinstala o script, compara uma conta existente antes e depois, verifica a unicidade, as restrições e o bloqueio de invocações antigas. Execute também npm test no projeto e em .lovable/imports/mutant-garden.
 
 ## Natal em Flor · TESTNET
 
 Aplique server/christmas-test.sql após wallet-test.sql. A coleção consulta os recibos confirmados da moeda nativa entre 1º de dezembro de 2026 e 1º de janeiro de 2027, UTC, com fim exclusivo. Cada meta de 5, 10, 15, 20 e 25 unidades libera uma flor na galeria de Eventos. Preserve o histórico após o encerramento. Os itens são cosméticos e não alteram a formação ou a economia.
+
+
+## Atualização de instalações existentes
+
+Com Ascensão Elemental já instalada, execute `node server/shop-alliance-update.mjs` na raiz e aplique o SQL resultante no Lovable Cloud. Ele conserva as regras de formação e as probabilidades atuais, desativa a antiga RPC da incubadora e restringe elemental_action a selecionar, bloquear, desbloquear e fundir exemplares. Também instala ou atualiza a Bloom Alliance, inclusive a leitura do código sem estatísticas. A invocação da loja continua em genesis.sql. Sem a atualização da base remota, clientes antigos ainda podem acessar funções anteriores.

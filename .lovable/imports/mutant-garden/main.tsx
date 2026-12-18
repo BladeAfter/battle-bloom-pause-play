@@ -1,6 +1,6 @@
 import {Christmas,Meadow,Team,type Collection} from "./season"
 import {Guardians} from "./guardians";
-import {Alliance,type AllianceState} from "./alliance"
+import {Alliance,type AllianceResponse} from "./alliance"
 import {Missions,type MissionState} from "./missions"
 import {geneticPower,type Rewards} from "./rewards"
 import {chooseLanguage,languages,locale,t} from "./language";
@@ -53,7 +53,7 @@ type CloudBridge = {
  saveTeam:(deck:number[])=>Promise<void>;
  save:(input:{preferences:{quality:number;sound:boolean;stage:number;language:string};friends:{name:string;ids:number[]}[]})=>Promise<unknown>;
  welcome:()=>Promise<void>;
- alliance:(tier:number,offset:number)=>Promise<AllianceState>;
+ alliance:(tier:number,offset:number)=>Promise<AllianceResponse>;
  shareInvite:(lang:string)=>Promise<boolean>;
  telegramLink:(url:string)=>void;
  ambassador:(op:"verify"|"claim")=>Promise<MissionState>;
@@ -358,7 +358,7 @@ function go(v: string) {
     mode = "store";
     return;
   }
-  const paths: Record<string, string> = { account: "/incubacao", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
+  const paths: Record<string, string> = { account: "/colecao", wallet:"/loja#carteira", formation: "/colecao", green: "/cultivo", base: "/base" };
   if(syncing&&v!=="wallet"&&(v==="lab"||paths[v]||v==="play"))return note("Sincronizando o jardim…");
   if(!account&&v!=="wallet"&&(v==="lab"||v==="profile"||paths[v])){cloud()?.go("/auth");return}
   if(v==="wallet"&&!account){if(cloud())return cloud()!.previewWallet();v="store"}
@@ -783,7 +783,7 @@ function UI() {
                     </p>
                   </>
                 )}
-                {g.tutorial&&g.end&&account&&<div className="firstSteps"><p>Colete DNA na estufa para evoluir suas plantas.</p><button onClick={()=>go("green")}>Estufa</button><button onClick={()=>cloud()!.go("/metamorfose")}>Evoluir plantas</button><p>Invoque outro guardião gratuitamente na incubadora.</p><button className="go" onClick={()=>go("account")}>Invocação gratuita</button></div>}
+                {g.tutorial&&g.end&&account&&<div className="firstSteps"><p>Colete DNA na estufa para evoluir suas plantas.</p><button onClick={()=>go("green")}>Estufa</button><button onClick={()=>cloud()!.go("/metamorfose")}>Evoluir plantas</button><button className="go" onClick={()=>go("store")}>Loja</button></div>}
                 <button onClick={home}>{mode==="settings"?"Voltar ao jardim":"Início"}</button>
                 {mode === "pause" && (
                   <button className="go" onClick={() => (mode = "play")}>

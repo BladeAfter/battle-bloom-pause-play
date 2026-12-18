@@ -42,9 +42,11 @@ assert.deepEqual(
   assert.equal(e.effects.burn, undefined);
   run(g, 20);
   assert.equal(e.h, 935);
+  const beforeDefeat = g.power;
   e.h = 24;
   hit(g, 0, e.x);
   run(g, 20);
+  assert.equal(g.power, beforeDefeat + 21 * 0.125 + 5);
   assert.ok(!g.e.includes(e));
   assert.deepEqual(e.effects, {});
 }
@@ -53,12 +55,12 @@ assert.deepEqual(
   act(g, 5, 0, 0);
   const power = g.power;
   run(g, 239);
-  assert.equal(g.power, power + 239 * 0.25);
+  assert.equal(g.power, power + 239 * 0.125);
   tick(g);
-  assert.equal(g.power, power + 60 + 25);
+  assert.equal(g.power, power + 30 + 25);
   assert.equal(g.bursts[0]?.kind, "gold");
   run(g, 240);
-  assert.equal(g.power, power + 120 + 50);
+  assert.equal(g.power, power + 60 + 50);
 }
 {
   const g = start();

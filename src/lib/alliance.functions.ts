@@ -24,9 +24,19 @@ export const allianceFn = createServerFn({ method: "POST" })
       u: context.userId,
       op: "state",
       v: { tg, ...data },
+    }).catch(async () => {
+      // Keep sharing available if the network report cannot be computed.
+      const { code } = await gardenRpc<{ code: string }>("alliance", {
+        u: context.userId,
+        op: "code",
+        v: { tg },
+      });
+      return { code };
     });
+    if (!/^[A-Z0-9]{8}$/.test(state.code)) throw Error("Invalid referral code");
+    if (!("tiers" in state)) return { code: state.code, report: null };
     state.enabled = state.enabled && testnet() && process.env["BLOOM_ALLIANCE_APPROVED"] === "true";
-    return state;
+    return { code: state.code, report: state };
   });
 
 export const prepareInviteFn = createServerFn({ method: "POST" })
@@ -41,8 +51,8 @@ export const prepareInviteFn = createServerFn({ method: "POST" })
     const { invitation } = await import("./invitation");
     const { code } = await gardenRpc<AllianceState>("alliance", {
       u: context.userId,
-      op: "state",
-      v: { tg, tier: 0, offset: 0 },
+      op: "code",
+      v: { tg },
     });
     const response = await fetch(
       "https://api.telegram.org/bot" + token + "/savePreparedInlineMessage",

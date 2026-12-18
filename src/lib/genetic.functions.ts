@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { configSchema, victoryInputSchema, type IncubationResult } from "./genetic";
+import { configSchema, victoryInputSchema } from "./genetic";
 import { gameSaveSchema } from "./game-save";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -13,17 +13,13 @@ export const getGeneticStateFn = createServerFn({ method: "GET" })
   });
 
 // The Lovable-generated database types predate the elemental RPC.
-type Action = "summon"|"select"|"lock"|"unlock"|"fuse";
-async function elemental(db:import("./genetic.server").Db, request:string, action:Action,ids:string[],amount=0,free=false){
+type Action = "select"|"lock"|"unlock"|"fuse";
+async function elemental(db:import("./genetic.server").Db, request:string, action:Action,ids:string[]){
  const rpc=db.rpc.bind(db) as unknown as (name:"elemental_action",args:{p_request:string;p_action:Action;p_ids:string[];p_amount:number;p_free:boolean})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
- const {data,error}=await rpc("elemental_action",{p_request:request,p_action:action,p_ids:ids,p_amount:amount,p_free:free});
+ const {data,error}=await rpc("elemental_action",{p_request:request,p_action:action,p_ids:ids,p_amount:0,p_free:false});
  if(error)throw Error(error.code==="PGRST202"?"O servidor ainda não recebeu a atualização de Ascensão Elemental.":error.message)
  return data;
 }
-export const incubateGeneticFn=createServerFn({method:"POST"})
-.inputValidator(z.object({request:z.string().uuid(),amount:z.union([z.literal(1),z.literal(10)]),free:z.boolean()}))
-.middleware([requireSupabaseAuth])
-.handler(async({data,context})=>await elemental(context.supabase,data.request,"summon",[],data.amount,data.free) as IncubationResult);
 export const ascendFn=createServerFn({method:"POST"})
 .inputValidator(z.object({request:z.string().uuid(),action:z.enum(["select","lock","unlock","fuse"]),ids:z.array(z.string().uuid()).min(1).max(3)}))
 .middleware([requireSupabaseAuth])
@@ -112,7 +108,7 @@ export const updateGameConfigFn = createServerFn({ method: "POST" })
   });
 
 export const purchaseResourceFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ item: z.enum(["genetic_seed", "bioenergy_100", "seed_pack_crystal", "bioimplant"]) }))
+  .inputValidator(z.object({ item: z.enum(["bioenergy_100", "bioimplant"]) }))
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
     const { data: result, error } = await context.supabase.rpc("purchase_resource", { p_item: data.item });

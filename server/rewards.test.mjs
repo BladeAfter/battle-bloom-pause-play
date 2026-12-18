@@ -15,6 +15,8 @@ export async function checkRewards(db, uid) {
   for (const [i, user] of ids.entries()) {
     await one("alliance_join($1,$2,$3)", user, i + 1, code);
     code = (await read(i)).code;
+    assert.equal((await api("alliance", user, "code", {tg:i+1})).code,code);
+    await assert.rejects(api("alliance", user, "code", {tg:i+2}));
     assert.match(code, /^[A-Z0-9]{8}$/);
   }
   await one("alliance_join($1,1,$2)", ids[0], code);

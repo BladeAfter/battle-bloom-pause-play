@@ -114,6 +114,7 @@ export function enemyKind(n: number, total: number, stage = 0) {
                   : 0;
 }
 export function combatSeed(g:Game,i:number){return i===24?g.custom!:seeds[i]!}
+const battleEnergy = { passivePerSecond: 2.5, perDefeat: 5 } as const;
 export function start(
   deck = base,
   stage = 0,
@@ -315,7 +316,7 @@ export function tick(g: Game,meter?:ReplayMeter) {
   if (g.bursts.length) g.bursts = g.bursts.filter((b) => g.step - b.at < 12);
   for (const e of g.e) e.h -= advanceStatus(e.effects, g.step);
   fields(g,wound);
-  g.power = Math.min(999, g.power + 0.25);
+  g.power = Math.min(999, g.power + battleEnergy.passivePerSecond / HZ);
   if (g.n < count(g) && t >= (g.tutorial?10:5) + (g.n * (g.tutorial?105+25*g.stage:175)) / count(g)) {
     const n = g.n++;
     spawn(g, g.tutorial&&n<8?0:g.raid>=0 && n===count(g)-1?9+g.raid:enemyKind(n, count(g), g.stage), n);
@@ -523,7 +524,7 @@ export function tick(g: Game,meter?:ReplayMeter) {
       if (e.k === 7) g.fallen.push({ k: e.k, x: e.x, y: e.y, at: t });
       meter?.defeated(e);
       g.kills++;
-      g.power += 8;
+      g.power = Math.min(999, g.power + battleEnergy.perDefeat);
       if (e.k >= 9) g.bossDefeated = enemies[e.k]!.name;
       return false;
     }

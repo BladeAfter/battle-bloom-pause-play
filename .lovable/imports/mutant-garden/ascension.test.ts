@@ -73,7 +73,7 @@ for (let r = 0; r < 7; r++) {
   sun.g.e = [];
   sun.p.a = 0;
   tick(sun.g);
-  assert.ok(sun.g.power >= 170.25 + Math.round(25 * sun.s.factor));
+  assert.ok(sun.g.power >= 170.125 + Math.round(25 * sun.s.factor));
   assert.equal(sun.s.interval, r >= 3 ? 12 * 0.8 : 12);
 }
 for (const i of [0, 1, 2, 3, 5, 7]) {

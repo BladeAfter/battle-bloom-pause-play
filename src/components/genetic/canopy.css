@@ -1,0 +1,487 @@
+.canopy .lab-atmosphere {
+  background-image: url(/bloom/wallet-lab.webp);
+  filter: brightness(0.65);
+}
+.canopy .lab-atmosphere:after {
+  background: linear-gradient(#02131844, #001719bb 55%, #001111ed);
+}
+.canopy :is(button, a, summary) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.canopy :is(button, a, summary):focus-visible {
+  outline: 2px solid #ffda7d;
+}
+.canopyTop,
+.canopyPaths {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 32px);
+  padding: 6px 2vw;
+  background: linear-gradient(180deg, #03191be8, #0b3633d9);
+  text-shadow: 0 2px 3px #00120e;
+  color: #fff2c5;
+}
+.canopyTop {
+  padding-top: max(6px, env(safe-area-inset-top));
+}
+.canopyTop a,
+.canopyPaths a {
+  color: inherit;
+  text-decoration: none;
+}
+.canopyLogo {
+  width: clamp(110px, 15vw, 206px);
+  display: block;
+}
+.canopy .gardenIdentity,
+.harvest > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 5px;
+  background:
+    linear-gradient(#19534b, #032522 55%, #071b21) padding-box,
+    linear-gradient(#ffe399, #775425 60%, #d9af52) border-box;
+  border: 1px solid transparent;
+  border-radius: 32px;
+  box-shadow:
+    0 4px 6px #00100ecc,
+    inset 0 2px 4px #e7ffee24;
+}
+.gardenIdentity b {
+  display: block;
+  max-width: 13vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.canopy .gardenIdentity .plant-portrait {
+  width: 40px;
+  height: 40px;
+}
+.canopyTop small,
+.citadel small {
+  display: block;
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #c3ebdc;
+}
+.harvest {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.harvest > span {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.harvest small {
+  font-size: 9px;
+}
+.harvest i,
+.growthLine i,
+.price i {
+  display: block;
+  flex: none;
+  width: 30px;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 2px #001011);
+}
+.canopy .coins {
+  background: url(/bloom/mission-3.webp) center/contain no-repeat;
+}
+.canopy .energy {
+  background: url(/bloom/hud.webp) 0 0/300% 200%;
+}
+.canopy .core {
+  background: url(/bloom/hud.webp) 50% 0/300% 200%;
+}
+.canopy .seed,
+.canopy .dna,
+.canopy .life,
+.canopy .strike {
+  background: url(/bloom/genes.webp) 40% 0/600% 600%;
+}
+.canopy .dna {
+  background-position: 80% 60%;
+}
+.canopy .life {
+  background-position: 0 0;
+}
+.canopy .strike {
+  background-position: 0 20%;
+}
+.canopy .guard {
+  background: url(/bloom/wallet-shield.webp) center/contain no-repeat;
+}
+.canopyPaths {
+  gap: 3px;
+  align-items: stretch;
+  border-block: 1px solid #c69850;
+  background: linear-gradient(#072c28, #03181a 80%);
+  box-shadow: 0 3px 18px #001311;
+  padding-block: 4px;
+}
+.canopyPaths a {
+  flex: 1 1 0;
+  max-width: 138px;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  text-align: center;
+  font-size: clamp(11px, 1.22vw, 15px);
+  font-weight: 850;
+  overflow-wrap: anywhere;
+  border-radius: 16px;
+  padding: 4px 1px;
+  transition: background-color 0.2s;
+}
+.canopyPaths img,
+.homeArt {
+  height: clamp(30px, 4.5vw, 49px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #0009);
+  transition: transform 0.18s;
+}
+.homeArt {
+  background: url(/bloom/stronghold.webp) 8% 0/300% 200%;
+  border-radius: 50%;
+  border: 1px solid #e3bf64;
+}
+.canopyPaths .lit {
+  background: radial-gradient(ellipse at bottom, #ae6118, #4c3216 66%, #312315);
+  color: #fff0a3;
+  box-shadow:
+    inset 0 0 0 1px #ffc550,
+    inset 0 -3px 10px #ffae1b99,
+    0 1px 9px #eda51f55;
+}
+.canopyPaths a:active img {
+  transform: scale(0.92);
+}
+.canopyPaths a:hover {
+  background-color: #39928044;
+}
+.canopy .lab-content {
+  padding: clamp(12px, 3vw, 36px) 0 max(32px, env(safe-area-inset-bottom));
+  min-height: 0;
+}
+.citadel {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  max-width: 1150px;
+  margin: auto;
+  overflow: hidden;
+  color: #fff3cb;
+  border: 2px solid #c2984f;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at top, #14504a, #02191c 85%);
+  box-shadow:
+    0 14px 40px #0009,
+    inset 0 0 24px #68fad023;
+  text-shadow: 0 2px 2px #00100c;
+}
+.citadelView {
+  position: relative;
+  align-self: center;
+  isolation: isolate;
+}
+.citadelArt {
+  background: url(/bloom/stronghold.webp) no-repeat;
+  background-size: 200% 200%;
+  aspect-ratio: 1.5;
+  mask-image: linear-gradient(to left, transparent, #000 13%);
+  animation: riseKeep 0.6s ease-out;
+}
+@keyframes riseKeep {
+  from {
+    filter: brightness(1.6);
+  }
+}
+.citadel h1,
+.citadel h2 {
+  font:
+    bold clamp(22px, 2.6vw, 32px)/1.2 Georgia,
+    serif;
+  letter-spacing: 0;
+  color: #ffecad;
+  text-align: center;
+  margin: 0;
+}
+.citadel h1 {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 8% 0 3%;
+  background: linear-gradient(transparent, #001a1bfa);
+  text-shadow: 0 2px 5px #000;
+}
+.citadelStats {
+  padding: 20px 6%;
+  align-self: center;
+}
+.growthLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #ffe9a535;
+  padding: 12px 0;
+}
+.growthLine i {
+  width: 40px;
+}
+.growthLine strong {
+  font-size: 19px;
+}
+.growthLine span {
+  margin: 0 8px;
+  color: #e6bb58;
+}
+.growthLine b,
+.price b {
+  color: #b2f978;
+}
+.growthLine em {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 850;
+  color: #aaffd2;
+  font-style: normal;
+}
+.citadel p,
+.citadel details {
+  margin: 9px 0 0;
+  color: #cde2d7;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.citadel summary {
+  font-size: 11px;
+  cursor: pointer;
+  color: #ffd980;
+}
+.citadelBuy {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  text-align: center;
+  gap: 10px;
+  padding: 16px;
+  background: linear-gradient(#11504799, #021818);
+  border-top: 1px solid #c49550;
+}
+.price,
+.price > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 750;
+}
+.price {
+  margin-top: 5px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.price b.short {
+  color: #ffa38d;
+}
+.citadelBuy button,
+.canopy .cultivation-meter button {
+  border: 2px solid #ffda79;
+  padding: 12px 30px;
+  color: #fff4bd;
+  background: linear-gradient(#68b930, #238018 48%, #11571c 51%, #329120);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 2px 3px #fff8,
+    0 4px #784016,
+    0 6px 10px #0009;
+  font-size: 17px;
+  font-weight: 900;
+  text-shadow: 0 2px 2px #05210d;
+  cursor: pointer;
+}
+.citadelBuy button:disabled,
+.canopy .cultivation-meter button:disabled {
+  filter: saturate(0.3);
+  cursor: default;
+}
+.citadelBuy p {
+  width: 100%;
+  margin-top: 3px;
+}
+.citadelBuy a {
+  color: #ffe290;
+  text-decoration: underline;
+}
+.canopy :is(.cultivation-meter, .cultivation-history, .plant-card, .metamorphosis-plant) {
+  border: 1px solid #98723b;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #13453d, #021c20 75%);
+  box-shadow:
+    inset 0 2px #fff2,
+    0 6px 14px #0005;
+}
+.canopy .section-heading h1,
+.canopy .cultivation-meter h2,
+.canopy .cultivation-history h2 {
+  font-family: Georgia, serif;
+  color: #ffedb4;
+  font-weight: bold;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 1050px) {
+  .harvest small {
+    font-size: 8px;
+  }
+  .harvest > span {
+    padding-right: 6px;
+    gap: 3px;
+  }
+  .harvest i {
+    width: 25px;
+  }
+}
+@media (max-width: 920px) {
+  .canopyTop {
+    flex-wrap: wrap;
+    gap: 6px 24px;
+  }
+  .harvest {
+    order: 3;
+    width: 100%;
+  }
+  .gardenIdentity b {
+    max-width: 30vw;
+  }
+  .citadel {
+    display: block;
+    max-width: 630px;
+  }
+  .citadelArt {
+    mask-image: none;
+  }
+  .citadelStats {
+    padding: 12px 5%;
+  }
+}
+@media (max-width: 740px) {
+  .canopyPaths {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .canopyPaths a {
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .canopyPaths img,
+  .homeArt {
+    height: 29px;
+  }
+  .canopyPaths a:last-child:nth-child(9) {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .canopyPaths a:last-child:nth-child(9) img {
+    height: 20px;
+  }
+  .canopyTop .gardenIdentity .plant-portrait {
+    width: 33px;
+    height: 33px;
+  }
+  .canopyTop .gardenIdentity {
+    padding-block: 1px;
+  }
+  .growthLine {
+    padding: 7px 0;
+  }
+  .citadelStats h2 {
+    font-size: 20px;
+  }
+  .price {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .citadelBuy {
+    padding: 10px;
+  }
+}
+@media (max-width: 580px) {
+  .harvest {
+    gap: 3px;
+  }
+  .harvest > span {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 1px;
+    justify-content: center;
+    gap: 1px;
+    font-size: 11px;
+    border-radius: 12px;
+  }
+  .harvest small {
+    font-size: 8px;
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+  }
+  .harvest i {
+    width: 18px;
+  }
+  .harvest b {
+    min-width: 0;
+    text-align: center;
+  }
+}
+@media (max-width: 460px) {
+  .harvest > span {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .harvest b {
+    display: contents;
+  }
+  .harvest small {
+    order: 2;
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .citadelArt {
+    animation: none;
+  }
+}
+.growthLine em {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .growthLine {
+    gap: 7px;
+  }
+  .growthLine i {
+    width: 30px;
+  }
+  .growthLine strong {
+    font-size: clamp(13px, 4.3vw, 18px);
+  }
+  .growthLine span {
+    margin: 0 2px;
+  }
+  .growthLine em {
+    font-size: 11px;
+  }
+}

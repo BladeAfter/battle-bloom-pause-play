@@ -1,6 +1,7 @@
 import React from "react";
 import { locale, t } from "./language";
 
+export type AllianceResponse = {code:string;report:AllianceState|null};
 type Tier = { bps: number; players: number; volume: string; approved: string };
 type Entry = {
   at: string;
@@ -98,7 +99,7 @@ export function Alliance({
 }: {
   close: () => void;
   friends: () => void;
-  read?: (tier: number, offset: number) => Promise<AllianceState>;
+  read?: (tier: number, offset: number) => Promise<AllianceResponse>;
   prepare?: (lang: string) => Promise<boolean>;
   open?: (url: string) => void;
   online: boolean;
@@ -106,20 +107,22 @@ export function Alliance({
   const [tab, switchTo] = React.useState(0),
     [tier, filter] = React.useState(0),
     [offset, page] = React.useState(0);
+  const [code, setCode] = React.useState("");
   const [state, set] = React.useState<AllianceState>(),
     [loading, wait] = React.useState(false),
     [copied, copying] = React.useState(false),
     [reload, refresh] = React.useState(0);
   React.useEffect(() => {
     let live = true;
-    if (online && read) {
+    if (!online) {setCode("");set(undefined);wait(false);return}
+    if (read) {
       wait(true);
       read(tier, offset)
         .then((s) => {
-          if (live) set(s);
+          if (live) {setCode(s.code);set(s.report??undefined);}
         })
         .catch(() => {
-          if (live) set(undefined);
+          if (live) {set(undefined);setCode("")}
         })
         .finally(() => {
           if (live) wait(false);
@@ -129,7 +132,7 @@ export function Alliance({
       live = false;
     };
   }, [online, tier, offset, reload, read]);
-  const link = state ? referralLink(state.code) : "";
+  const link = code ? referralLink(code) : "";
   function show(i: number, l = 0) {
     page(0);
     filter(l);
@@ -146,11 +149,11 @@ export function Alliance({
   }
   const [sharing, mark] = React.useState(false);
   async function share() {
-    if (!state || sharing) return;
+    if (!code || sharing) return;
     mark(true);
     try {
       if (await prepare?.(locale()).catch(() => false)) return;
-      const body = invitation(state.code, locale());
+      const body = invitation(code, locale());
       if (open)
         open(
           "https://t.me/share/url?url=" +
@@ -198,14 +201,14 @@ export function Alliance({
           {tab === 0 && (
             <div className="hallPlate invitePlate">
               <h3>Seu link de indicação</h3>
-              {state ? (
+              {code ? (
                 <>
                   <div className="hallLink">
                     <Art name="wallet-gram" />
                     <span translate="no">{link}</span>
                   </div>
                   <div className="inviteCode">
-                    {"Código"} <b translate="no">{state.code}</b>
+                    {"Código"} <b translate="no">{code}</b>
                   </div>
                   <div className="hallActions">
                     <button className="emerald" disabled={sharing} onClick={share}>

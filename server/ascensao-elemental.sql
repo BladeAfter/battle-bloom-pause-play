@@ -26,59 +26,19 @@ declare
  target public.plant_collection%rowtype;
  receipt public.elemental_receipts%rowtype;
  payload_json jsonb:=jsonb_build_array(p_action,p_ids,p_amount,p_free);
- odds jsonb;
- roll integer;
- threshold integer;
- tier integer;
- kind integer;
- existing boolean;
  result_json jsonb;
- drops jsonb:='[]';
  new_id uuid;
  highest integer;
  replaces boolean;
- reward integer:=0;
- gain integer;
 begin
  select * into player from public.profiles where user_id=u for update;
  if not found or p_request is null then raise exception 'Conta ou operação inválida'; end if;
+ if p_action is null or p_action not in ('lock','unlock','select','fuse') then raise exception 'Operação inválida'; end if;
  select * into receipt from public.elemental_receipts where user_id=u and request_id=p_request;
  if found then
   if receipt.payload<>payload_json then raise exception 'Operação divergente'; end if;
   return receipt.result;
  end if;
- if p_action='summon' then
-  if p_amount is null or p_amount not in (1,10) or p_free is null or (p_free and p_amount<>1)
-    then raise exception 'Quantidade inválida'; end if;
-  if p_free and player.last_free_incubation=current_date then raise exception 'Invocação gratuita já usada'; end if;
-  if not p_free and player.genetic_seeds<p_amount then raise exception 'Sementes insuficientes'; end if;
-  select value into odds from public.game_config where key='rarity_probabilities';
-  if odds is distinct from '[50,25,14,7,3,0.9,0.1]'::jsonb then raise exception 'Probabilidades inválidas'; end if;
-  for draw in 1..p_amount loop
-   roll:=floor(random()*1000); threshold:=0;
-   for j in 0..6 loop
-    threshold:=threshold+((odds->>j)::numeric*10)::int;
-    if roll<threshold then tier:=j; exit; end if;
-   end loop;
-   kind:=floor(random()*22);
-   existing:=exists(select 1 from public.plant_collection where user_id=u and species=kind);
-   gain:=case when existing then (tier+1)*5 else 0 end;
-   reward:=reward+gain;
-   insert into public.plant_collection(user_id,species,rarity,representative)
-    values(u,kind,tier,not existing) returning id into new_id;
-   insert into public.discovery_history(user_id,species,rarity,duplicate,dna_gain,free)
-    values(u,kind,tier,existing,gain,p_free);
-   drops:=drops||jsonb_build_object('id',new_id,'species',kind,'rarity',tier,'duplicate',existing,'dnaGain',gain);
-  end loop;
-  update public.profiles set genetic_seeds=genetic_seeds-case when p_free then 0 else p_amount end,
-   last_free_incubation=case when p_free then current_date else last_free_incubation end,
-   dna_samples=dna_samples+reward,updated_at=now() where user_id=u;
-  if not p_free then insert into public.economy_ledger(user_id,operation,resource,amount,reference)
-    values(u,'summon','genetic_seeds',-p_amount,p_request::text); end if;
-  if reward>0 then insert into public.economy_ledger(user_id,operation,resource,amount,reference)
-    values(u,'duplicate','dna_samples',reward,p_request::text); end if;
-  result_json:=jsonb_build_object('results',drops,'dnaGain',reward,'reference',p_request);
- else
   select * into target from public.plant_collection where user_id=u and id=p_ids[1] for update;
   if not found then raise exception 'Planta indisponível'; end if;
   if p_action='fuse' then
@@ -103,7 +63,6 @@ begin
   else raise exception 'Operação inválida';
   end if;
   result_json:=jsonb_build_object('id',coalesce(new_id,target.id));
- end if;
  insert into public.elemental_receipts values(u,p_request,payload_json,result_json);
  return result_json;
 end;

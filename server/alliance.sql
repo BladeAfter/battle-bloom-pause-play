@@ -55,11 +55,12 @@ create or replace function public.alliance(u uuid,op text,v jsonb) returns jsonb
 language plpgsql security definer set search_path=public,pg_temp set timezone='UTC' as $$
 declare b referral_budget;m referral_profiles;result jsonb;
 begin
- if op='state' then
+ if op in ('state','code') then
   update referral_profiles set requests=case when window_at<now()-interval '1 minute' then 1 else requests+1 end,
     window_at=case when window_at<now()-interval '1 minute' then now() else window_at end,last_seen=now()
     where owner=u and telegram_user_id=(v->>'tg')::bigint and not blocked returning * into strict m;
   if m.requests>30 then raise exception 'Slow down';end if;
+  if op='code' then return jsonb_build_object('code',m.code); end if;
   select * into strict b from referral_budget;
   with recursive network as (
    select owner,created_at,last_seen,blocked,1 lvl from referral_profiles where parent=u

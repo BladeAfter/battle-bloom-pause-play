@@ -19,14 +19,9 @@ async function call(action, ids = [], amount = 1, free = false, ref = crypto.ran
     await db.query("select public.elemental_action($1,$2,$3,$4,$5) as res", [ref, action, ids, amount, free])
   ).rows[0].res;
 }
-const request = crypto.randomUUID();
-const a = await call("summon", [], 10, false, request);
-assert.equal(a.results.length, 10);
-assert.deepEqual(a, await call("summon", [], 10, false, request));
-await assert.rejects(call("summon", [], 10));
-await call("summon", [], 1, true);
-await assert.rejects(call("summon", [], 1, true));
-assert.equal((await db.query("select * from plant_collection")).rows.length, 17);
+for(const [amount,free] of [[1,true],[1,false],[10,false]])
+  await assert.rejects(call("summon",[],amount,free),/Operação inválida/);
+assert.equal((await db.query("select * from plant_collection")).rows.length, 6);
 async function add(tier) {
   return (
     await db.query(

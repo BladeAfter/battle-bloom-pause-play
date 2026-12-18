@@ -2,15 +2,15 @@
 import "./starterRoster.css";
 import {Originals} from "./Originals";
 import { Ascension } from "./Ascension";
-import {rarities,skill} from "../../../.lovable/imports/mutant-garden/genetics.ts";
+import {skill} from "../../../.lovable/imports/mutant-garden/genetics.ts";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { seeds } from "../../../.lovable/imports/mutant-garden/game.ts";
 import { geneticStateQuery } from "@/lib/genetic-query";
-import { rarityNames, stageNames, type IncubationResult } from "@/lib/genetic";
-import { claimCultivationFn, equipBioimplantFn, incubateGeneticFn, metamorphoseGeneticFn, updateDeckFn, updateIdentityFn } from "@/lib/genetic.functions";
+import { rarityNames, stageNames } from "@/lib/genetic";
+import { claimCultivationFn, equipBioimplantFn, metamorphoseGeneticFn, updateDeckFn, updateIdentityFn } from "@/lib/genetic.functions";
 import { GeneticShell } from "./GeneticShell";
 import { PlantPortrait } from "./PlantPortrait";
 import { SpeciesInspector } from "./SpeciesInspector";
@@ -24,52 +24,6 @@ function useGeneticPage() {
 
 function MutationMessage({ error }: { error: Error | null }) {
   return error ? <p role="alert" className="form-error">{error.message}</p> : null;
-}
-
-export function IncubationPage() {
-  const { state, refresh } = useGeneticPage();
-  const incubate = useServerFn(incubateGeneticFn);
-  const [result, setResult] = useState<IncubationResult>();
-  const [revealed, setRevealed] = useState(false);
-  const [inspected, setInspected] = useState<number | null>(null);
-  const mutation = useMutation({
-    mutationFn: incubate,
-    onSuccess: (data) => {
-      setResult(data);
-      setRevealed(false);
-      refresh();
-    },
-  });
-  const freeUsed = state.profile.lastFreeIncubation === state.serverTime.slice(0, 10);
-  function run(amount: 1 | 10, free: boolean) {
-    setInspected(null);setResult(undefined);
-    setRevealed(false);
-    mutation.mutate({ data: { request:crypto.randomUUID(), amount, free } });
-  }
-  return (
-    <GeneticShell state={state} active="Invocação">
-      <section className="incubation-layout">
-        <div className="incubator-column">
-          <div className="section-heading"><small>ASCENSÃO ELEMENTAL</small><h1>Invocação de Sementes</h1><p>Uma semente. Sete possibilidades. Cada descoberta cria uma nova história no seu jardim.</p></div>
-          <div className={`bio-capsule ${mutation.isPending ? "charging" : ""} ${result ? "charged" : ""} ${revealed ? "revealed" : ""}`}>
-            <div className="capsule-glass"><div className="capsule-energy" /><div className="seed-body"><i /><i /><i /></div><div className="capsule-roots"><i /><i /><i /></div></div>
-            <div className="capsule-base"><span>{mutation.isPending ? "SINTETIZANDO DNA" : result ? "CICLO COMPLETO" : "CÁPSULA PRONTA"}</span></div>
-          </div>
-          {result && !revealed && <button className="primary-action reveal-button" onClick={() => setRevealed(true)}>Revelar {result.results.length === 1 ? "espécie" : "descobertas"}</button>}
-          {result && revealed && <div className="discovery-results">{result.results.map((drop, index) => <article key={`${result.reference}-${index}`} className={`discovery-drop rarity-${drop.rarity}`} style={{ animationDelay: `${index * 70}ms` }}><PlantPortrait species={drop.species} rarity={drop.rarity} large /><small>{rarityNames[drop.rarity]}</small><h3>{seeds[drop.species]![1]}</h3><p>Nível 1 · {seeds[drop.species]![2]} energia</p><p>{drop.duplicate ? `Novo exemplar e +${drop.dnaGain} DNA` : "Nova espécie na coleção"}</p><button className="discovery-model-button" onClick={() => setInspected(index)}>Ver {seeds[drop.species]![1]} em 3D</button></article>)}</div>}
-          {inspected !== null && result?.results[inspected] && <SpeciesInspector species={result.results[inspected].species} rarity={result.results[inspected].rarity} stage={0} onClose={() => setInspected(null)} />}
-          <MutationMessage error={mutation.error} />
-          {state.ascensionReady?<div className="incubation-actions">
-            <button onClick={() => run(1, true)} disabled={freeUsed || mutation.isPending}><small>INVOCAÇÃO DIÁRIA</small><b>{freeUsed ? "Volte amanhã" : "Gratuita hoje"}</b></button>
-            <button onClick={() => run(1, false)} disabled={state.profile.geneticSeeds < 1 || mutation.isPending}><small>INVOCAR 1</small><b>1 Semente Genética</b></button>
-            <button className="primary-action" onClick={() => run(10, false)} disabled={state.profile.geneticSeeds < 10 || mutation.isPending}><small>INVOCAR 10</small><b>10 Sementes Genéticas</b></button>
-          </div>:<p>Invocação aguardando a atualização do banco de dados. Suas sementes estão guardadas.</p>}
-          <p className="pity-note">Cada invocação adiciona uma planta à coleção. Repetidas também rendem DNA. Reúna três exemplares iguais para ascender.</p>
-        </div>
-        <aside className="probability-panel"><small>PROBABILIDADES ATIVAS</small><h2>Ascensão Elemental</h2>{state.probabilities.map((probability, rarity) => <div className={`probability-row rarity-${rarity}`} key={rarityNames[rarity]}><i /><span>{rarityNames[rarity]} · {rarities[rarity]!.factor}×</span><b>{probability.toLocaleString("pt-BR")}%</b></div>)}<hr /><small>HISTÓRICO RECENTE</small>{state.discoveries.length ? state.discoveries.slice(0, 8).map((drop) => <div className="history-row" key={drop.id}><span>{seeds[drop.species]![1]}<small>{rarityNames[drop.rarity]} · {drop.duplicate ? `+${drop.dnaGain} DNA` : "nova"}</small></span><time>{new Date(drop.createdAt).toLocaleDateString("pt-BR")}</time></div>) : <p>Sua primeira descoberta aparecerá aqui.</p>}</aside>
-      </section>
-    </GeneticShell>
-  );
 }
 
 export function CollectionPage() {
@@ -89,7 +43,7 @@ export function CollectionPage() {
   return (
     <GeneticShell state={state} active="Coleção">
       <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{new Set(state.plants.map(p=>p.species)).size}/24 espécies · {state.plants.length} exemplares. <span>Escolha de duas a seis espécies.</span></p></section>
-      {deck.length<6&&<div className="starterRoster">{Array.from({length:6},(_,j)=>deck[j]!==undefined?<PlantPortrait key={j} species={deck[j]!}/>:<Link key={j} to="/incubacao" aria-label="Invocação gratuita">+</Link>)}</div>}
+      {deck.length<6&&<div className="starterRoster">{Array.from({length:6},(_,j)=>deck[j]!==undefined?<PlantPortrait key={j} species={deck[j]!}/>:<Link key={j} to="/loja" aria-label="Loja">+</Link>)}</div>}
       <Originals user={state.profile.userId} deck={state.profile.selectedDeck}/>
       <div className="collection-toolbar"><span>Equipe: <b>{deck.length}/6</b></span><button className="primary-action" disabled={deck.length < 2 || mutation.isPending} onClick={() => mutation.mutate({ data: { deck } })}>Salvar equipe</button></div>
       <MutationMessage error={mutation.error ?? implantMutation.error} />

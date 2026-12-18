@@ -67,7 +67,7 @@ export async function checkStarters(db, uid) {
     "update plant_collection set genetic_stage=1 where user_id=auth.uid() and species=0",
   );
   assert.equal((await guardians())[0].genetic_stage, 1);
-  await db.exec("select elemental_action(gen_random_uuid(),'summon','{}',1,true)");
-  assert.equal((await guardians()).length, 3);
+  await assert.rejects(db.exec("select elemental_action(gen_random_uuid(),'summon','{}',1,true)"));
+  assert.equal((await guardians()).length, 2);
   console.log("Starter Guardians OK");
 }
