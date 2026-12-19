@@ -873,6 +873,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      christmas_collection: { Args: { u: string }; Returns: Json }
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_telegram_deliveries: {
         Args: Record<PropertyKey, never>

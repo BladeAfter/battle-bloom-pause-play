@@ -127,12 +127,12 @@ export const christmasFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     // Reading confirmed receipts does not authorize deposits or withdrawals.
-    if (!context.claims.app_metadata?.["telegram_id"]) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
       name: string, args: {u:string}
-    ) => Promise<{data: {nano:string; phase:string; flowers:number[]|null};error:unknown}>;
+    ) => Promise<{data: {nano:string}|null;error:unknown}>;
     const result = await rpc("christmas_collection",{u:context.userId});
-    if (result.error) throw Error("Collection unavailable");
-    return result.data;
+    if (result.error || !result.data) throw Error("Collection unavailable");
+    const { christmasCollection } = await import("./christmas");
+    return christmasCollection(result.data.nano, Date.now());
   });
