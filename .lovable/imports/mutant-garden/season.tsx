@@ -84,7 +84,10 @@ export function Christmas({
     };
   }, [load, retry]);
   const count = data?.flowers?.length;
-  const total = data ? Number(BigInt(data.nano) / 1000000000n) : null;
+  const total = data ? BigInt(data.nano) : null;
+  const fraction = total === null ? "" : (total % 1000000000n).toString().padStart(9,"0").replace(/0+$/, "");
+  const decimal = new Intl.NumberFormat(locale()).formatToParts(1.1).find(part=>part.type==="decimal")?.value ?? ".";
+  const amount = total === null ? "—" : (total / 1000000000n).toLocaleString(locale()) + (fraction ? decimal + fraction : "");
   const date = new Intl.DateTimeFormat(locale(), {
     month: "long",
     year: "numeric",
@@ -120,14 +123,13 @@ export function Christmas({
         <div className="iceLine">
           <div>
             <small>Recargas acumuladas</small>
-            <b>{total ?? "—"} TON</b>
+            <b>{amount} TON</b>
           </div>
           <div>
             <small>Flores conquistadas</small>
             <b>{data ? (count ?? 0) : "—"} / 5</b>
           </div>
         </div>
-        <div className="testFlag">Disponível apenas na rede de testes</div>
         {!load ? (
           <p>Entre pelo Telegram para consultar sua coleção.</p>
         ) : data === null ? (
@@ -137,7 +139,7 @@ export function Christmas({
               refresh(retry + 1);
             }}
           >
-            <span>Não foi possível consultar a coleção.</span> · <b>Tentar novamente</b>
+            <b>Tentar novamente</b>
           </button>
         ) : data?.phase === "live" ? (
           <button className="honey" onClick={() => go("wallet")}>

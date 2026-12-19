@@ -48,7 +48,7 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
- launch?:(phase:"restore"|"garden"|"prepare"|"reveal"|"telegram"|"error")=>void;
+ launch?:(phase:"restore"|"garden"|"prepare"|"reveal"|"telegram"|"error",percent?:number)=>void;
  eventWallet:()=>void;
  christmas:()=>Promise<Collection|null>;
  saveTeam:(deck:number[])=>Promise<void>;
@@ -92,10 +92,11 @@ let syncing=false;
 let opening=true;
 let revealOnPaint=false;
 async function prepareGarden(){
+  let decoded=0;
   await Promise.all(["haven","mutabloom","garden-store","garden-lab","garden-green"].map(name=>{
     const image=new Image();
     image.src="./bloom/"+name+".webp";
-    return image.decode();
+    return image.decode().then(()=>cloud()?.launch?.("garden",70+5*++decoded));
   }));
 }
 let syncFailure="";
@@ -118,13 +119,15 @@ async function syncCloud() {
     // Upgrade an open preview only if the player is still in the shop.
     if (account && mode === "store") cloud()?.go("/loja");
     if (account) {
-      cloud()?.launch?.("restore");
+      cloud()?.launch?.("restore",45);
+      let restored=0;
+      const advance=()=>cloud()?.launch?.("restore",45+6*++restored);
       const bridge = cloud()!;
       [amber,records,library,identity] = await Promise.all([
-        bridge.amber().catch(()=>null),
-        bridge.experiment("list",0,0,0).catch(()=>records),
-        bridge.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined),
-        bridge.identity(null).catch(()=>undefined)
+        bridge.amber().catch(()=>null).finally(advance),
+        bridge.experiment("list",0,0,0).catch(()=>records).finally(advance),
+        bridge.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined).finally(advance),
+        bridge.identity(null).catch(()=>undefined).finally(advance)
       ]);
       saved.q=account.preferences.quality; sound=account.preferences.sound;
       saved.friends=account.friends;
@@ -138,9 +141,9 @@ async function syncCloud() {
       if(mode!=="play")g = newBattle();
     }
     if(opening && cloud()?.launch){
-      cloud()?.launch?.("garden");
+      cloud()?.launch?.("garden",70);
       await prepareGarden();
-      cloud()?.launch?.("prepare");
+      cloud()?.launch?.("prepare",98);
       revealOnPaint=true;
     }
     retries=0;
@@ -571,7 +574,7 @@ function UI({prepared}: {prepared:boolean}) {
     if(!prepared || !opening)return;
     opening=false;
     revealOnPaint=false;
-    requestAnimationFrame(()=>cloud()?.launch?.("reveal"));
+    requestAnimationFrame(()=>cloud()?.launch?.("reveal",100));
   },[prepared]);
   if(account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
     if(!account||!cloud()||syncing)throw Error("Busy")

@@ -17,17 +17,37 @@ export type Phase = keyof typeof messages;
 
 export function Awakening({
   phase,
+  progress,
   close,
   retry,
 }: {
   phase: Phase;
+  progress: number;
   close: () => void;
   retry: () => void;
 }) {
+  const [shown, setShown] = useState(progress);
   const [language, setLanguage] = useState(0);
   const effects = useRef<HTMLCanvasElement>(null);
   const exiting = phase === "reveal";
   const failed = phase === "error" || phase === "telegram";
+  useEffect(() => {
+    if (progress <= shown || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(progress);
+      return;
+    }
+    // Interpolate only between milestones already reported by the game.
+    const from = shown;
+    const started = performance.now();
+    let frame: number;
+    const draw = (now: number) => {
+      const fraction = Math.min(1, Math.max(0, now - started) / 240);
+      setShown(Math.round(from + (progress - from) * fraction));
+      if (fraction < 1) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [progress]);
   useEffect(() => setLanguage(readLanguage()), [phase]);
   useEffect(() => illuminate(effects.current!, exiting), [exiting]);
   return (
@@ -53,7 +73,19 @@ export function Awakening({
         {failed ? (
           <button onClick={retry}>{translate("Tentar novamente", language)}</button>
         ) : (
-          <i aria-hidden="true">◇</i>
+          <div
+            className="bloomGauge"
+            role="progressbar"
+            aria-label={translate(messages[phase], language)}
+            aria-valuenow={shown}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="bloomChannel">
+              <div className="bloomCharge" style={{ width: shown + "%" }} />
+            </div>
+            <strong>{shown}%</strong>
+          </div>
         )}
       </div>
     </div>

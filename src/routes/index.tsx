@@ -47,6 +47,7 @@ function Index() {
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | null>(null);
+  const [progress, setProgress] = useState(1);
   const [phase, setPhase] = useState<Phase | null>("identify");
   const [attempt, setAttempt] = useState(0);
   const attached = useRef<Document | null>(null);
@@ -107,8 +108,9 @@ function Index() {
     if (!target || target.location.href === "about:blank" || attached.current === target.document) return;
     const doc = target.document;
     attached.current = doc;
-    function report(next: Phase) {
+    function report(next: Phase, percent?: number) {
       if (frame.current?.contentDocument === doc) {
+        if (percent !== undefined) setProgress(previous => Math.max(previous, percent));
         setPhase(previous => previous === null || previous === "reveal" ? previous : next);
       }
     }
@@ -176,9 +178,9 @@ function Index() {
           return result;
         },
         getState: async () => {
-          report("identify");
+          report("identify", 3);
           if (!(await connected())) return null;
-          report("sync");
+          report("sync", 25);
           try {
             return await getState();
           } catch {
@@ -223,8 +225,9 @@ function Index() {
         allowFullScreen
         onLoad={connectGame}
       />
-      {phase && <Awakening phase={phase} close={() => setPhase(null)} retry={() => {
+      {phase && <Awakening phase={phase} progress={progress} close={() => setPhase(null)} retry={() => {
         setPhase("identify");
+        setProgress(1);
         setAttempt(n => n + 1);
       }} />}
       {walletMode && <Wallet guest={walletMode==="guest"} close={() => {

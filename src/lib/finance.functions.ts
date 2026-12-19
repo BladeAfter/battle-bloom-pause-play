@@ -126,8 +126,8 @@ export const depositFn=createServerFn({method:"POST"})
 export const christmasFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (process.env["MUTANT_FINANCE_ENV"] !== "isolated-testnet" ||
-        !context.claims.app_metadata?.["telegram_id"]) return null;
+    // Reading confirmed receipts does not authorize deposits or withdrawals.
+    if (!context.claims.app_metadata?.["telegram_id"]) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
       name: string, args: {u:string}
