@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Statement } from "./finance";
-import { walletState } from "./finance";
+import { accountWalletState } from "./finance";
 const positive = z.number().int().min(1).max(1000000000);
 export const financeFn = createServerFn({ method: "POST" })
   .inputValidator(
@@ -24,10 +24,19 @@ export const financeFn = createServerFn({ method: "POST" })
   )
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }) => {
+    if (data.op === "state") {
+      const { data: account, error } = await context.supabase
+        .from("ton_accounts")
+        .select("av, ep, held")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (error) throw Error("Saldos não carregados. Tente novamente.");
+      return accountWalletState(account);
+    }
     const active = process.env["MUTANT_FINANCE_ENV"] === "isolated-testnet";
-    if (data.op !== "state" && !active)
+    if (!active)
       throw Error("Carteira de testes inativa");
-    if (data.op !== "state" && !context.claims.app_metadata?.["telegram_id"]) throw Error("Abra pelo Telegram");
+    if (!context.claims.app_metadata?.["telegram_id"]) throw Error("Abra pelo Telegram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (
       name: string,
@@ -39,8 +48,8 @@ export const financeFn = createServerFn({ method: "POST" })
       op: data.op,
       v: data.op === "configure" ? data.policy : { offset: data.offset },
     });
-    const state = data.op === "state" ? walletState(reply.data, reply.error) : reply.data;
-    if (!state || (data.op !== "state" && reply.error)) throw Error("Operação indisponível");
+    const state = reply.data;
+    if (!state || reply.error) throw Error("Operação indisponível");
     if (!active) { state.deposit = false; state.withdraw = false; }
     if (state.admin) {
       const { treasuryReference } = await import("./treasury.server");
