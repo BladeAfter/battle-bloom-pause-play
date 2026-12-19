@@ -43,6 +43,13 @@
       "when": 1797613456298,
       "tag": "0005_complete_cloud_game_save",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797639433256,
+      "tag": "0006_christmas_mainnet_collection",
+      "breakpoints": true
     }
   ]
 }

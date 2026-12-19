@@ -120,6 +120,7 @@ export function Christmas({
           ))}
         </div>
         <p>Cada meta libera uma flor colecionável. As recargas se somam durante o evento.</p>
+        <p>TON · Rede principal</p>
         <div className="iceLine">
           <div>
             <small>Recargas acumuladas</small>
@@ -142,9 +143,12 @@ export function Christmas({
             <b>Tentar novamente</b>
           </button>
         ) : data?.phase === "live" ? (
-          <button className="honey" onClick={() => go("wallet")}>
-            Abrir carteira
-          </button>
+          <>
+            <p>Evento ativo</p>
+            <button className="honey" onClick={() => go("wallet")}>
+              Abrir carteira
+            </button>
+          </>
         ) : (
           <p>{!data ? "…" : data.phase === "closed" ? "Evento encerrado" : "Prévia"}</p>
         )}

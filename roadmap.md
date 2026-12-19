@@ -1,4 +1,6 @@
 # Reformulação de Muta Bloom
+- [x] Ligar Natal em Flor à coleção de depósitos TON confirmados na rede principal, sem aviso de testnet.
+- [ ] Liberação dos depósitos reais continua separada: requer concluir a conexão TON Center, verificação de recebimento e caminho de confirmação; não liberar a carteira de testes.
 - [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
 - [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
 - [ ] Progresso antigo do aparelho: aguarda decisão sobre revisão/importação segura.
