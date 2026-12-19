@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Statement } from "./finance";
-import { accountWalletState } from "./finance";
 const positive = z.number().int().min(1).max(1000000000);
 export const financeFn = createServerFn({ method: "POST" })
   .inputValidator(
@@ -25,13 +24,15 @@ export const financeFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }) => {
     if (data.op === "state") {
-      const { data: account, error } = await context.supabase
-        .from("ton_accounts")
-        .select("av, ep, held")
-        .eq("user_id", context.userId)
-        .maybeSingle();
-      if (error) throw Error("Saldos não carregados. Tente novamente.");
-      return accountWalletState(account);
+      const { reconcileDeposits, depositsOpen } = await import("./ton-payments.server");
+      const { gardenRpc } = await import("./garden-rpc.server");
+      // A network hiccup must not hide the balance; the next refresh tries again.
+      await reconcileDeposits(context.userId).catch((e) => console.error("TON deposit check failed", e));
+      const state = await gardenRpc<Statement | null>("ton_finance", {
+        u: context.userId, op: "state", req: data.id, v: { offset: data.offset },
+      }).catch(() => null);
+      if (!state) throw Error("Saldos não carregados. Tente novamente.");
+      return { ...state, deposit: depositsOpen(), withdraw: false, admin: null };
     }
     const active = process.env["MUTANT_FINANCE_ENV"] === "isolated-testnet";
     if (!active)
@@ -116,21 +117,32 @@ export const reserveFn = createServerFn({ method: "POST" })
     return res.data;
   });
 
-export const depositFn=createServerFn({method:"POST"})
- .validator(z.object({chain:z.literal("-3"),address:z.string().regex(/^0:[0-9a-f]{64}$/),
-  grams:positive,rate:positive}))
- .middleware([requireSupabaseAuth])
- .handler(async({context,data})=>{
-  const {nativeTreasury}=await import("./treasury.server");
-  const wallet=nativeTreasury();
-  if(!context.claims.app_metadata?.["telegram_id"]||!wallet||data.address===wallet.raw||data.grams*data.rate>100000000)throw Error("Unavailable");
-  const {gardenRpc}=await import("./garden-rpc.server");
-  const id=crypto.randomUUID();
-  const result=await gardenRpc<Statement>("test_finance",{u:context.userId,req:id,op:"deposit",
-    v:{amount:data.grams*data.rate,rate:data.rate,treasury:wallet.raw,address:data.address,native:true}});
-  if(!result.native||result.openDeposit!==id)throw Error("Asset mismatch");
-  return {id,destination:wallet.destination,nano:(BigInt(data.grams)*1000000000n).toString(),validUntil:Math.floor(Date.now()/1000)+300}
- });
+export const depositFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      chain: z.literal("-239"),
+      address: z.string().regex(/^0:[0-9a-f]{64}$/),
+      ton: z.number().int().min(1).max(10000),
+    }),
+  )
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context, data }) => {
+    const { depositsOpen, treasuryRaw } = await import("./ton-payments.server");
+    const { depositQuote, TON_TREASURY } = await import("./ton-payments");
+    const treasury = treasuryRaw();
+    if (!depositsOpen() || !context.claims.app_metadata?.["telegram_id"] || data.address === treasury)
+      throw Error("Unavailable");
+    const { gardenRpc } = await import("./garden-rpc.server");
+    const before = await gardenRpc<Statement>("ton_finance", { u: context.userId, op: "state", req: crypto.randomUUID(), v: {} });
+    if (before.openDeposit) throw Error("Deposit already open");
+    const id = crypto.randomUUID(), quote = depositQuote(data.ton);
+    const result = await gardenRpc<Statement>("ton_finance", {
+      u: context.userId, op: "deposit", req: id,
+      v: { amount: quote.av, nano: quote.nano, address: data.address, treasury },
+    });
+    if (result.openDeposit !== id) throw Error("Order mismatch");
+    return { id, destination: TON_TREASURY, nano: quote.nano, validUntil: Math.floor(Date.now() / 1000) + 300 };
+  });
 
 export const christmasFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

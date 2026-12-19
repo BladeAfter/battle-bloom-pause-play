@@ -43,3 +43,4 @@ use the editor.
 - Expose only the six explicitly allowlisted player-facing rows in `game_config`; keep incubation internals and every future configuration unreadable through client table access unless deliberately reviewed and added to the policy.
 
 - Account-owned game state uses Cloud RPC operations; game-save.ts validates non-economic preferences only. Never import device balances directly or allow browser calls to result-crediting RPCs; verified replay commits use service-role-only operations. Why: one authoritative account balance across devices.
+- Keep approved TON deposit values and the pure receipt matcher in `src/lib/ton-payments.ts` and network lookups in `ton-payments.server.ts`; credit AV only through the `ton_finance` settle operation after a finalized mainnet transfer carrying the order comment. Why: the browser's wallet approval is never proof of payment.

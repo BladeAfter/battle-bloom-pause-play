@@ -1,5 +1,6 @@
 import {nativePayload} from "@/lib/native-gram";
 import {manifestUrl} from "@/lib/ton-manifest";
+import {TON_CHAIN,MAX_TON_DEPOSIT} from "@/lib/ton-payments";
 import {
   ArrowLeft,
   Download,
@@ -119,13 +120,13 @@ export function Wallet({
   const [pending, mark] = useState(false);
   async function deposit(){
     const wallet=connector,account=wallet?.account;
-    if(!wallet||!account||account.chain!=="-3"||!s?.native||!s.deposit||s.openDeposit||pending)return;
+    if(!wallet||!account||account.chain!==TON_CHAIN||!s?.native||!s.deposit||s.openDeposit||pending)return;
     mark(true);note("");
     let created=false;
     try{
-      const order=await requestDeposit({data:{chain:"-3",address:account.address,grams:Number(input),rate:s.rate}});
+      const order=await requestDeposit({data:{chain:TON_CHAIN,address:account.address,ton:Number(input)}});
       created=true;
-      if(wallet.account?.address!==account.address||wallet.account?.chain!=="-3")throw Error("Changed wallet");
+      if(wallet.account?.address!==account.address||wallet.account?.chain!==TON_CHAIN)throw Error("Changed wallet");
       await wallet.sendTransaction({network:account.chain,from:account.address,validUntil:order.validUntil,
         messages:[{address:order.destination,amount:order.nano,payload:nativePayload(order.id)}]});
       note("Em processamento");
@@ -244,7 +245,7 @@ export function Wallet({
   }, []);
   useEffect(() => {
     if(!s?.openDeposit||admin||guest)return;
-    const timer=setInterval(()=>{if(!document.hidden&&!pending)void load()},20000);
+    const timer=setInterval(()=>{if(!document.hidden&&!pending)void load()},10000);
     return ()=>clearInterval(timer)
   },[s?.openDeposit,admin,guest,pending]);
   useEffect(() => {
@@ -254,7 +255,7 @@ export function Wallet({
     function sync() {
       if (!alive) return;
       setLink(connector?.connected ? "on" : "off");
-      wrong(!!connector?.account && connector.account.chain !== "-3");
+      wrong(!!connector?.account && connector.account.chain !== TON_CHAIN);
       askExit(false);
     }
     async function start() {
@@ -381,7 +382,7 @@ export function Wallet({
             {online && !confirmExit && (
               <small>
                 {t(
-                  wrongNetwork && s ? "Rede incompatível. Use uma carteira de teste." : "Conexão ativa",
+                  wrongNetwork && s ? "Rede incompatível. Use a rede principal TON." : "Conexão ativa",
                 )}
               </small>
             )}
@@ -454,8 +455,8 @@ export function Wallet({
                 <input
                   inputMode="numeric"
                   autoComplete="off"
-                  aria-label={tab ? "EP" : "GRAM"}
-                  placeholder={t(tab ? "Quantidade de EP" : "Quantidade de GRAM")}
+                  aria-label={tab ? "EP" : "TON"}
+                  placeholder={t(tab ? "Quantidade de EP" : "Quantidade de TON")}
                   value={input}
                   disabled={pending}
                   onChange={(e) => enter(e.target.value.replace(/\D/g, "").slice(0, 15))}
@@ -468,25 +469,25 @@ export function Wallet({
                     MAX
                   </button>
                 ) : (
-                  <b>{tab ? "EP" : "GRAM"}</b>
+                  <b>{tab ? "EP" : "TON"}</b>
                 )}
               </label>
             )}
             {tab === 0 ? (
               <>
                 <output className="vault-rate">
-                  <Currency kind="gram"/>1 GRAM = {fmt(rate)} AV <Currency kind="av"/>
+                  <Currency kind="gram"/>1 TON = {fmt(rate)} AV <Currency kind="av"/>
                 </output>
                 {input && (
                   <strong className="vault-total">
                     {t("Você recebe")} · {fmt(n * BigInt(rate))} AV
                   </strong>
                 )}
-                {s?.native&&s.deposit&&<p>TESTNET · {t(s.openDeposit?"Aguardando pagamento":"Apenas em rede de testes.")}</p>}
+                {s?.native&&s.deposit&&<p>TON · {t(s.openDeposit?"Aguardando pagamento":"Rede principal")}</p>}
                 <button className="vault-action" onClick={()=>void deposit()}
-                  disabled={!s?.native||!s.deposit||!!s.openDeposit||!online||wrongNetwork||pending||n<1n||n*BigInt(rate)>100000000n}>
+                  disabled={!s?.native||!s.deposit||!!s.openDeposit||!online||wrongNetwork||pending||n<1n||n>BigInt(MAX_TON_DEPOSIT)}>
                   <Currency kind="gram"/>
-                  {t("Depositar GRAM")}
+                  {t("Depositar TON")}
                 </button>
               </>
             ) : tab === 1 ? (
@@ -540,7 +541,7 @@ export function Wallet({
                       {e.hash && (
                         <a
                           href={
-                            "https://testnet.tonviewer.com/transaction/" +
+                            "https://tonviewer.com/transaction/" +
                             encodeURIComponent(e.hash)
                           }
                           target="_blank"
