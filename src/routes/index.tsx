@@ -48,6 +48,7 @@ export const Route = createFileRoute("/")({
 const Exploration=lazy(()=>import("@/components/Exploration"));
 function Index() {
   const [exploring,explore]=useState(false);
+  const [daily,setDaily]=useState(false);
   // Old device-only progress is erased; the account on the server is the only source.
   useEffect(() => { try { localStorage.removeItem("mg1"); } catch { /* storage blocked */ } }, []);
   const christmas = useServerFn(christmasFn);
@@ -142,7 +143,7 @@ function Index() {
     Object.assign(target, {
       mutantCloud: {
         launch: report,
-        explore:()=>explore(true),
+        explore:(checkin=false)=>{setDaily(checkin);explore(true)},
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
           const result=await saveGame({data});
           await queryClient.invalidateQueries({queryKey:["genetic-state"]});
@@ -264,7 +265,7 @@ function Index() {
         setProgress(1);
         setAttempt(n => n + 1);
       }} />}
-      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration close={()=>explore(false)}/></Suspense>}
+      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration refreshBalances={()=>frame.current?.contentWindow?.dispatchEvent(new Event("mutant-cloud-ready"))} daily={daily} close={()=>explore(false)}/></Suspense>}
       {walletMode && <Wallet guest={walletMode==="guest"} close={() => {
         show(null);
         frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));

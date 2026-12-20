@@ -14,6 +14,7 @@ export type Plant = {
   form: number | null;
 };
 export type World = {
+  checkin?: { coins: number[]; dna: number[]; total: number; claimed: boolean };
   patrol: {
     stage: number;
     started: string | null;

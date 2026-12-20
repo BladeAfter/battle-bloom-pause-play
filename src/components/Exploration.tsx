@@ -13,6 +13,7 @@ import {
 } from "../../.lovable/imports/mutant-garden/genetics";
 import { Organism } from "../../.lovable/imports/mutant-garden/organism";
 import "./exploration.css";
+import CheckIn from "./CheckIn";
 const modes = [
   "Terras Contaminadas",
   "Torre da Evolução Infinita",
@@ -60,7 +61,15 @@ function Board({ rows }: { rows: Rank[] }) {
     </ol>
   );
 }
-export default function Exploration({ close }: { close: () => void }) {
+export default function Exploration({
+  close,
+  daily,
+  refreshBalances,
+}: {
+  refreshBalances?: () => void;
+  close: () => void;
+  daily?: boolean;
+}) {
   const [name, setName] = useState(""),
     [description, describe] = useState(""),
     [crest, emblem] = useState(0),
@@ -68,7 +77,7 @@ export default function Exploration({ close }: { close: () => void }) {
   const client = useQueryClient();
   const call = useServerFn(exploreFn);
   const [data, set] = useState<World>();
-  const [mode, open] = useState(-1),
+  const [mode, open] = useState(daily ? 8 : -1),
     [zone, choose] = useState(0),
     [stance, plan] = useState(0),
     [team, select] = useState<string[]>([]);
@@ -112,6 +121,11 @@ export default function Exploration({ close }: { close: () => void }) {
         if (op === "strike") await new Promise((resolve) => setTimeout(resolve, 1050));
       }
       if (op === "create") found(false);
+      if (op === "checkin" && next.checkin?.claimed) {
+        void client
+          .invalidateQueries({ queryKey: ["genetic-state"] })
+          .then(() => refreshBalances?.());
+      }
       if (op === "return_afk") void client.invalidateQueries({ queryKey: ["genetic-state"] });
       if (op !== "read") pending.current = undefined;
       if (op === "send") select([]);
@@ -137,7 +151,15 @@ export default function Exploration({ close }: { close: () => void }) {
     setPage(0);
     enterRaid(false);
   }, [mode]);
-  const names = ["Expedição", "Retorno", "Mutação", "Torre", "Início da patrulha", "Patrulha AFK"];
+  const names = [
+    "Expedição",
+    "Retorno",
+    "Mutação",
+    "Torre",
+    "Início da patrulha",
+    "Patrulha AFK",
+    "Check-in",
+  ];
   const goBack = () => (mode < 0 ? close() : open(-1));
   const fighting = (mode === 1 && !!data?.duel) || (mode === 2 && inRaid);
   const shell = (content: React.ReactNode) => (
@@ -162,7 +184,7 @@ export default function Exploration({ close }: { close: () => void }) {
           <button onClick={goBack} aria-label="Voltar">
             ‹
           </button>
-          <b>{modes[mode] ?? "Exploração"}</b>
+          <b>{mode === 8 ? "Check-in" : (modes[mode] ?? "Exploração")}</b>
           <button onClick={close} aria-label="Fechar">
             ×
           </button>
@@ -261,8 +283,9 @@ export default function Exploration({ close }: { close: () => void }) {
   const latest = d.history[0];
   const reports = d.history.slice(0, 6).map((h) => (
     <p key={h.moment}>
-      {names[["send", "collect", "mutate", "tower", "patrol", "return_afk"].indexOf(h.action)] ??
-        h.action}{" "}
+      {names[
+        ["send", "collect", "mutate", "tower", "patrol", "return_afk", "checkin"].indexOf(h.action)
+      ] ?? h.action}{" "}
       ·{" "}
       {h.detail.floor &&
         "Andar " +
@@ -372,6 +395,10 @@ export default function Exploration({ close }: { close: () => void }) {
       {mode < 0 ? (
         <>
           <h2>Exploração · {d.xp} XP</h2>
+          <button className="dailyLink" onClick={() => open(8)}>
+            <img src="/bloom/checkin.webp" alt="" />
+            Check-in <span>{d.checkin?.claimed ? "✓" : "›"}</span>
+          </button>
           <div className="xMap">
             {modes.map((label, i) => (
               <button key={label} onClick={() => open(i)}>
@@ -412,6 +439,15 @@ export default function Exploration({ close }: { close: () => void }) {
         </>
       ) : (
         <>
+          {mode === 8 && (
+            <CheckIn
+              status={d.checkin}
+              busy={busy}
+              claim={() => act("checkin")}
+              celebrate={effect === "checkin"}
+              xp={d.xp}
+            />
+          )}
           {mode === 7 &&
             (patrol ? (
               <>
@@ -548,7 +584,9 @@ export default function Exploration({ close }: { close: () => void }) {
                   )}
                 </div>
                 <b>
-                  {raid.hp ? [threats[counter]!, " · ", "Use", " ", tactics[counter]!] : "Chefe derrotado"}
+                  {raid.hp
+                    ? [threats[counter]!, " · ", "Use", " ", tactics[counter]!]
+                    : "Chefe derrotado"}
                 </b>
               </div>
               <p>

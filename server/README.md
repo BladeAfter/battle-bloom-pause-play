@@ -86,3 +86,7 @@ Com Ascensão Elemental já instalada, execute `node server/shop-alliance-update
 ### Chances da loja e rankings
 
 Em instalações com Gênese já instalada, gere o SQL com `node server/shop-rankings-update.mjs` e aplique no Lovable Cloud antes de publicar a interface. O script atualiza as funções de invocação e ranking em uma transação. Atualiza o ranking do chefe mundial apenas se o módulo já estiver instalado. A loja lê os pesos do servidor em centésimos de ponto percentual e mantém as chances anteriores para servidores antigos.
+
+### Check-in diário
+
+Aplique a versão atual de `server/exploration.sql` em uma transação no Lovable Cloud antes de publicar o cliente. A função usa o histórico de check-ins em `bloom_log` e a data UTC do servidor. Preserve essas entradas ao arquivar dados. Cada sete resgates dão 8 XP de Exploração, 100 biomoedas, 1 DNA e um selo visual. Os recursos são registrados em economy_ledger na mesma transação do resgate. Faltas não zeram o ciclo. Não há crédito na carteira.

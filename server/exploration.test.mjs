@@ -135,6 +135,45 @@ assert.equal(
 );
 assert.equal((await run("read", {}, crypto.randomUUID(), other)).patrol.started, null);
 console.log("Patrulha AFK OK");
+const before = await run("read");
+const schedule = { coins: [10, 10, 10, 10, 10, 20, 30], dna: [0, 0, 0, 0, 0, 0, 1] };
+const balances = async () =>
+  (await db.query("select biomoedas,dna_samples from profiles where user_id=$1", [uid])).rows[0];
+const starting = await balances();
+const claimId = crypto.randomUUID();
+await Promise.all([run("checkin", { n: 999 }, claimId), run("checkin")]);
+assert.equal((await run("checkin", {}, claimId)).xp, before.xp + 1);
+for (let day = 2; day <= 8; day++) {
+  await db.query(
+    "update bloom_log set moment=moment-interval '3 days' where player=$1 and action='checkin'",
+    [uid],
+  );
+  await db.query(
+    "update economy_ledger set reference=$2 where user_id=$1 and operation='checkin' and reference=current_date::text",
+    [uid, "past-" + day],
+  );
+  assert.deepEqual((await run("read")).checkin, { ...schedule, total: day - 1, claimed: false });
+  const visit = await run("checkin");
+  assert.deepEqual(visit.checkin, { ...schedule, total: day, claimed: true });
+  assert.equal(visit.xp, before.xp + day + Number(day >= 7));
+  assert.equal(visit.dayCount, before.dayCount);
+  const coins = schedule.coins.slice(0, day).reduce((a, b) => a + b) + Number(day === 8) * 10;
+  assert.deepEqual(await balances(), {
+    biomoedas: starting.biomoedas + coins,
+    dna_samples: starting.dna_samples + Number(day >= 7),
+  });
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from economy_ledger where user_id=$1 and operation='checkin'",
+        [uid],
+      )
+    ).rows[0].n,
+    day + Number(day >= 7),
+  );
+}
+assert.equal((await run("read", {}, crypto.randomUUID(), other)).checkin.total, 0);
+console.log("Check-in UTC, duplicatas, faltas, isolamento e limite de XP OK");
 await db.exec("set role authenticated");
 await assert.rejects(run("read"));
 await assert.rejects(db.exec("select * from bloom_retention"));

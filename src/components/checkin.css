@@ -1,0 +1,151 @@
+.explore .dailyLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 4px;
+  background: linear-gradient(110deg, #083626, #237b56, #083626);
+  font: 700 18px Georgia;
+}
+.dailyLink img {
+  width: 38px;
+}
+.explore .dailyGarden {
+  max-width: 450px;
+  margin: 8px auto;
+  border: 1px solid #daad58;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(#123e35, #021b23);
+  box-shadow: inset 0 0 25px #0009;
+  font: 13px system-ui;
+}
+.dailyArt {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  background:
+    linear-gradient(transparent 54%, #103930),
+    url(/bloom/sky-duel.webp) center 44% / cover;
+  padding: 10px 0 0;
+}
+.dailyArt b {
+  background: #031829cf;
+  border: 1px solid #ffda85;
+  border-radius: 30px;
+  padding: 4px 16px;
+}
+.explore .dailyGarden .seal {
+  width: clamp(70px, 15dvh, 120px);
+  aspect-ratio: 1;
+  margin: 9px auto;
+  border: 4px ridge #ffd55a;
+  border-radius: 100%;
+  background: radial-gradient(#ffeb86, #95500a 68%);
+  box-shadow: 0 0 25px #fff78a;
+}
+.explore .dailyGarden .plant-portrait {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.explore .dailyGarden h2 {
+  margin: 0;
+  color: #fff2b1;
+  font: bold 23px Georgia;
+}
+.explore .dailyGarden ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  padding: 0 10px;
+  gap: 6px;
+  margin: 6px auto;
+}
+.explore .dailyGarden li {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 14px;
+  padding: 4px 0;
+  background: linear-gradient(#1f5145, #032124);
+  border: 1px solid #629278;
+}
+.explore .dailyGarden li:last-child {
+  grid-column: span 2;
+  background: radial-gradient(#904ca7, #37164a);
+  border-color: #f6acfc;
+}
+.explore .dailyGarden li.today {
+  border-color: #fff198;
+  background: linear-gradient(#ac6a0d, #663714);
+  box-shadow:
+    0 0 9px #ffcf4f,
+    inset 0 0 7px gold;
+}
+.explore .dailyGarden li .dailyStar,
+.explore .dailyGarden li .plant-portrait {
+  width: clamp(30px, 6dvh, 48px);
+  margin: 3px auto;
+}
+.explore .dailyGarden .picked strong {
+  position: absolute;
+  top: 22%;
+  color: #e4ff92;
+  background: #014e35dc;
+  border-radius: 100%;
+  font: bold 24px/34px system-ui;
+  width: 34px;
+}
+.explore .dailyGarden .xAction {
+  width: 90%;
+  font-size: 16px;
+}
+.explore .dailyGarden .xAction:disabled {
+  background: #0b493c;
+  color: #bef9ac;
+  box-shadow: none;
+  opacity: 1;
+}
+.dailyAlbum {
+  display: flex;
+  justify-content: space-evenly;
+}
+.dailyAlbum > div {
+  width: 14%;
+}
+.dailyAlbum .unearned {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bloomSeal {
+    animation: sealFlash 0.85s ease-out;
+  }
+  @keyframes sealFlash {
+    40% {
+      transform: scale(1.18) rotate(10deg);
+      filter: brightness(1.6);
+    }
+  }
+}
+.dailyStar {
+  font: bold clamp(30px, 6dvh, 48px)/1 Georgia;
+  color: #ffe387;
+  text-shadow: 0 0 8px #ffb900;
+}
+.picked .dailyStar,
+.picked .plant-portrait {
+  opacity: 0.25;
+}
+.explore .dailyGarden .dailyCoins {
+  color: #ffe5a2;
+  font: bold 11px system-ui;
+}
+.explore .dailyGarden .xAction small {
+  color: inherit;
+  font-size: 13px;
+}

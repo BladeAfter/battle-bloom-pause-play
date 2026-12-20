@@ -49,7 +49,7 @@ let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
  launch?:(phase:"restore"|"garden"|"prepare"|"reveal"|"telegram"|"error",percent?:number)=>void;
- explore:()=>void;
+ explore:(daily?:boolean)=>void;
  eventWallet:()=>void;
  christmas:()=>Promise<Collection|null>;
  saveTeam:(deck:number[])=>Promise<void>;
@@ -392,7 +392,7 @@ function share(text: string) {
   else window.prompt(t("Copie o convite"), text);
 }
 function go(v: string) {
-  if(v==="explore")return cloud()?.explore();
+  if(v==="explore" || v==="checkin")return cloud()?.explore(v==="checkin");
   tone(480);
   if (v === "store") {
     const bridge = cloud();

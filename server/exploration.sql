@@ -65,7 +65,9 @@ declare
 
  cleared int; cycles int; cycle_seconds int; cycle_limit int; patrol_bonus int; energy int;
  fight jsonb; turn_no int; move_no int; dealt int; taken int; ally int; foe int; healing int;
- -- variables
+ visits int; last_visit date;
+ visit_coins int[]:=array[10,10,10,10,10,20,30];
+ visit_dna int[]:=array[0,0,0,0,0,0,1];
 begin
  select highest_stage into strict stage from profiles where user_id=u for update;
  select settings into strict cfg from bloom_rules;
@@ -105,7 +107,25 @@ begin
   least(cycle_limit,greatest(0,floor(extract(epoch from now()-me.patrol_start)/cycle_seconds)))::int end;
  patrol_bonus:=least((cfg->>'patrolMaxBonus')::int,coalesce(me.patrol_stage,cleared)/(cfg->>'patrolStep')::int);
  if op='send' and me.duel->>'state'='active' and (me.duel->'team') ?| party::text[] then raise exception 'Fighting';end if;
- if op='patrol' then
+ -- The player row is locked above. Only server time and completed claims count.
+ select count(*),max(moment)::date into visits,last_visit from bloom_log where player=u and action='checkin';
+ if op='checkin' then
+  if last_visit>=current_date then
+   op:='read';
+  else
+   outcome:=1+visits%7;
+   reward:=case when outcome=7 then 2 else 1 end;
+   update profiles set biomoedas=biomoedas+visit_coins[outcome],
+    dna_samples=dna_samples+visit_dna[outcome], updated_at=now() where user_id=u;
+   insert into economy_ledger(user_id,operation,resource,amount,reference)
+    select u,'checkin',resource,amount,current_date::text from
+     (values ('biomoedas',visit_coins[outcome]),('dna_samples',visit_dna[outcome])) as credits(resource,amount)
+    where amount>0;
+   result:=jsonb_build_object('coins',visit_coins[outcome],'dna',visit_dna[outcome]);
+   visits:=visits+1;
+   last_visit:=current_date;
+  end if;
+ elsif op='patrol' then
   if me.patrol_start is not null or cleared<1 then raise exception 'Patrol unavailable';end if;
   update bloom_explorers set patrol_start=now(),patrol_stage=cleared where player=u;
  elsif op='return_afk' then
@@ -262,7 +282,7 @@ begin
  end if;
  update bloom_explorers set xp=xp+reward,seen=now() where player=u returning * into me;
  slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
-  extra:=extra||jsonb_build_object('garden',me.garden,'level',me.incubator,'biome',me.habitat,
+  extra:=extra||jsonb_build_object('checkin',jsonb_build_object('coins',visit_coins,'dna',visit_dna,'total',visits,'claimed',coalesce(last_visit=current_date,false)),'garden',me.garden,'level',me.incubator,'biome',me.habitat,
  'production',case when op in ('plant','harvest','build') then 0 else production end,
  'neighbors',coalesce((select jsonb_agg(a) from (select tag,nickname from bloom_explorers join profiles on user_id=player where player<>u and garden<>'{}' order by seen desc limit 10)a),'[]'),
  'raid',jsonb_build_object('index',today%3,'hp',titan.hp,'max',titan.maximum,'damage',mine,'hits',hits,'minutes',ceil(extract(epoch from (current_date+1)::timestamptz-now())/60),
