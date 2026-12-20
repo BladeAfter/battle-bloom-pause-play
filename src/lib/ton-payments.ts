@@ -6,7 +6,7 @@ export const DEPOSIT_WINDOW_SECONDS = 1800;
 export const TON_TREASURY = "UQC_7CuEw9QFCF-pbLS5OGDd_IhKL7YMr-6_QVfTpdWahXec";
 export const depositComment = (id: string) => "MB:" + id;
 export function depositQuote(ton: number) {
-  if (!Number.isInteger(ton) || ton < 1 || ton > MAX_TON_DEPOSIT) throw Error("Invalid amount");
+  if (!Number.isInteger(ton) || ton < 1 || ton > MAX_TON_DEPOSIT) throw Error("Valor inválido");
   return { av: ton * AV_PER_TON, nano: (BigInt(ton) * 1000000000n).toString() };
 }
 export type TonTransfer = {

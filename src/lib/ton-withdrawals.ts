@@ -3,7 +3,7 @@ import { quote } from "./finance";
 export const WITHDRAWAL_FEE_BPS = 1000;
 export const WITHDRAWAL_ADMIN_CHAT = 8118569391;
 export function withdrawalQuote(ep: bigint) {
-  if (ep < 0n || ep > 1000000000n) throw Error("Invalid amount");
+  if (ep < 0n || ep > 1000000000n) throw Error("Valor inválido");
   return quote(ep, WITHDRAWAL_FEE_BPS, 100000);
 }
 export type ManualWithdrawal = {

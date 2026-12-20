@@ -128,7 +128,7 @@ export function Wallet({
     try{
       const order=await requestDeposit({data:{chain:TON_CHAIN,address:account.address,ton:Number(input)}});
       created=true;
-      if(wallet.account?.address!==account.address||wallet.account?.chain!==TON_CHAIN)throw Error("Changed wallet");
+      if(wallet.account?.address!==account.address||wallet.account?.chain!==TON_CHAIN)throw Error("Carteira alterada");
       await wallet.sendTransaction({network:account.chain,from:account.address,validUntil:order.validUntil,
         messages:[{address:order.destination,amount:order.nano,payload:nativePayload(order.id)}]});
       note("Em processamento");
@@ -145,8 +145,8 @@ export function Wallet({
     try {
       const order=await withdraw({data:{id:withdrawalId.current,amount:Number(input),chain:TON_CHAIN,address:account.address}});
       await load();
-      note(order.notification_status==="sent"?"Manual withdrawal requested. The administrator received your net TON amount.":"Withdrawal reserved. Administrator notification is not confirmed. Do not create another request.");
-    } catch { note("Request not confirmed. The administrator must open @mutabloombot and tap Start. Retry with the same amount."); }
+      note(order.notification_status==="sent"?"Saque manual solicitado. O administrador recebeu o valor líquido em TON.":"Saque reservado. O aviso ao administrador não foi confirmado. Não crie outro pedido.");
+    } catch { note("Pedido não confirmado. Tente novamente com o mesmo valor."); }
     finally { mark(false); }
   }
   const [s, update] = useState<Statement>(),
@@ -327,7 +327,7 @@ export function Wallet({
           )}
           <img className="vault-logo" src="/bloom/mutabloom.webp" alt="Muta Bloom" />
           <h1>
-            <WalletIcon /> WALLET
+            <WalletIcon /> {t("Carteira").toUpperCase()}
           </h1>
           <img
             key={art}
@@ -481,7 +481,7 @@ export function Wallet({
                 </small>
                 {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
                 {online&&destination&&<code style={{overflowWrap:"anywhere"}}>{destination}</code>}
-                <p>Manual payment · 10% fee</p>
+                <p>{t("Pagamento manual")} · {t("Taxa")} 10%</p>
                 <button className="vault-action" disabled={!destination||!s?.withdraw||!online||wrongNetwork||pending||n<BigInt(s.min)||n>BigInt(s.max)||n>BigInt(s.ep)}
                    onClick={()=>void requestWithdrawal()}>
                  <Currency kind="ep"/>
@@ -492,10 +492,10 @@ export function Wallet({
             ) : s ? (
               <>
                 {s.manualRequests?.map(o=><details className="vault-event withdraw" key={o.id}>
-                  <summary><Upload/>Manual withdrawal · {formatTon(BigInt(o.net_nano))}</summary>
-                  <p>{o.ep} EP · {o.status}</p><p>{o.address}</p>
-                  <p>Fee 10% · {formatTon(BigInt(o.fee_nano))}</p>
-                  <p>Administrator notice · {o.notification_status}</p><small>ID {o.id}</small>
+                  <summary><Upload/>{t("Saque manual")} · {formatTon(BigInt(o.net_nano))}</summary>
+                  <p>{o.ep} EP · {t(({pending:"Pendente",paid:"Pago",rejected:"Recusado",cancelled:"Cancelado",canceled:"Cancelado"} as Record<string,string>)[o.status] ?? o.status)}</p><p>{o.address}</p>
+                  <p>{t("Taxa")} 10% · {formatTon(BigInt(o.fee_nano))}</p>
+                  <p>{t("Aviso ao administrador")} · {t(o.notification_status==="sent"?"Enviado":"Pendente")}</p><small>ID {o.id}</small>
                 </details>)}
                 {s.events.map((e) => {
                   const Icon =

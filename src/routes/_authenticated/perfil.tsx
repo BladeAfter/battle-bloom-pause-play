@@ -5,7 +5,7 @@ import { GeneticError, GeneticNotFound } from "@/components/genetic/RouteStates"
 
 export const Route = createFileRoute("/_authenticated/perfil")({
   loader: ({ context }) => context.queryClient.ensureQueryData(geneticStateQuery()),
-  head: () => ({ meta: [{ title: "Meu perfil • Muta Bloom" }, { name: "description", content: "Personalize apelido e avatar do seu guardião." }, { property: "og:title", content: "Meu perfil • Muta Bloom" }, { property: "og:description", content: "Sua identidade no laboratório genético." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "My Profile • Muta Bloom" }, { name: "description", content: "Customize your guardian's nickname and avatar." }, { property: "og:title", content: "My Profile • Muta Bloom" }, { property: "og:description", content: "Your identity in the genetic lab." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   errorComponent: GeneticError,
   notFoundComponent: GeneticNotFound,
   component: ProfilePage,

@@ -31,12 +31,12 @@ export const Route = createFileRoute("/")({
       { title: "Muta Bloom" },
       {
         name: "description",
-        content: "Defenda seu jardim, plante sua equipe e enfrente os infectados em Muta Bloom.",
+        content: "Defend your garden, plant your team and face the infected in Muta Bloom.",
       },
       { property: "og:title", content: "Muta Bloom" },
       {
         property: "og:description",
-        content: "EVOLUA. SOFRA MUTAÇÕES. CONQUISTE.",
+        content: "EVOLVE. MUTATE. CONQUER.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -149,7 +149,7 @@ function Index() {
           return result;
         },
         welcome:async()=>{await welcome();void queryClient.invalidateQueries({queryKey:["genetic-state"]})},
-        rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inactive");return state},
+        rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inativo");return state},
         begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards({data}),
         alliance:async (tier:number,offset:number)=>alliance({data:{tier,offset}}),
         ambassador:async (op:"verify"|"claim")=>{

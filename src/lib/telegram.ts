@@ -48,9 +48,9 @@ async function connect(launch: string) {
     verified = undefined;
   }
   const token_hash = await openTelegram({ data: launch });
-  if (!token_hash) throw Error("Telegram unavailable");
+  if (!token_hash) throw Error("Telegram indisponível");
   const result = await supabase.auth.verifyOtp({ type: "email", token_hash });
-  if (result.error || !result.data.session) throw Error("Telegram session unavailable");
+  if (result.error || !result.data.session) throw Error("Telegram indisponível");
   verified = { launch, userId: result.data.session.user.id };
   return true;
 }

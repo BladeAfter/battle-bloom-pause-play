@@ -92,14 +92,14 @@ export const booksFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }): Promise<Books> => {
     const { gardenRpc, testnet } = await import("./garden-rpc.server");
-    if (!testnet()) throw Error("TESTNET only");
+    if (!testnet()) throw Error("Somente testes");
     const approved = process.env["BLOOM_ALLIANCE_APPROVED"] === "true";
     if (
       !approved &&
       ((data.op === "configure" && data.enabled) ||
         ["approve", "credit", "review"].includes(data.op))
     )
-      throw Error("Program disabled");
+      throw Error("Programa desativado");
     const u = context.userId;
     const alliance = await gardenRpc<Books["alliance"]>("alliance_admin", {
       u,
