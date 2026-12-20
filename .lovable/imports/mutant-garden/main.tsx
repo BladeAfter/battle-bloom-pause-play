@@ -231,7 +231,7 @@ let saveQueue=Promise.resolve();
 function persist() {
   if(!account||!cloud())return;
   const input={preferences:{quality:saved.q,sound,stage:Math.max(0,stage),language:locale()},friends:saved.friends.map(f=>({...f,ids:[...f.ids]}))};
-  saveQueue=saveQueue.then(()=>cloud()!.save(input)).then(()=>{}).catch(()=>note("Préférences não salvas. Confira sua conexão."));
+  saveQueue=saveQueue.then(()=>cloud()!.save(input)).then(()=>{}).catch(()=>note("Preferências não salvas. Confira sua conexão."));
 }
 
 let stage = saved.stage >= 0 ? saved.stage : saved.level,

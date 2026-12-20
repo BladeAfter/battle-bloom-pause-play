@@ -16,7 +16,7 @@ async function missionRpc<T>(args: Record<string, unknown>) {
     args: Record<string, unknown>,
   ) => Promise<{ data: T; error: unknown }>;
   const { data, error } = await rpc("ambassador", args);
-  if (error) throw Error("Verification unavailable");
+  if (error) throw Error("Verificação indisponível");
   return data;
 }
 export const ambassadorFn = createServerFn({ method: "POST" })
@@ -29,7 +29,7 @@ export const ambassadorFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }) => {
     const tg = String(context.claims.app_metadata?.["telegram_id"] ?? "");
-    if (!/^\d{1,16}$/.test(tg)) throw Error("Telegram required");
+    if (!/^\d{1,16}$/.test(tg)) throw Error("Telegram necessário");
     const args = { u: context.userId, tg, nonce: crypto.randomUUID(), price: null };
     await missionRpc({ ...args, op: "begin", verdict: null });
     const { verifyAmbassador } = await import("./ambassador.server");

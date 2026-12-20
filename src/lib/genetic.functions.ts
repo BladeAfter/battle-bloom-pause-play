@@ -79,7 +79,7 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
     const {gardenRpc,scoring}=await import("./garden-rpc.server");
     const {matchId,loss,stage,deck,mutantId}=data; const roster={stage,deck,mutantId};
     const secured=scoring();
-    if(secured&&!context.claims.app_metadata?.["telegram_id"])throw Error("Telegram required");
+    if(secured&&!context.claims.app_metadata?.["telegram_id"])throw Error("Telegram necessário");
     const ticket=secured?await gardenRpc<{raid:number;weights:number[];duplicate?:boolean}>("reward_action",{u:context.userId,op:"guard",v:{matchId,roster}}):null;
     if(ticket?.duplicate)return {duplicate:true,reward:0}
     const battle = await loadBattleRules(context.supabase, context.userId, data.deck);
@@ -185,7 +185,7 @@ export const identityFn=createServerFn({method:"POST"})
 
 export const welcomeGuardiansFn=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (key:string)=>Promise<{error:unknown}>;
- if((await rpc("welcome_guardians")).error)throw Error("Could not save");
+ if((await rpc("welcome_guardians")).error)throw Error("Não foi possível salvar. Tente novamente.");
  return true
 });
 

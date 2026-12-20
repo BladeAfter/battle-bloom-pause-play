@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../.lovable/imports/mutant-garden/localized */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -523,7 +524,7 @@ export default function Exploration({ close }: { close: () => void }) {
                   )}
                 </div>
                 <b>
-                  {raid.hp ? threats[counter] + " · Use " + tactics[counter] : "Chefe derrotado"}
+                  {raid.hp ? [threats[counter]!, " · ", "Use", " ", tactics[counter]!] : "Chefe derrotado"}
                 </b>
               </div>
               <p>

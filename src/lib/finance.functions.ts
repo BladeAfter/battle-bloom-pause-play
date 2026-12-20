@@ -135,16 +135,16 @@ export const depositFn = createServerFn({ method: "POST" })
     const { depositQuote, TON_TREASURY } = await import("./ton-payments");
     const treasury = treasuryRaw();
     if (!depositsOpen() || !context.claims.app_metadata?.["telegram_id"] || data.address === treasury)
-      throw Error("Unavailable");
+      throw Error("Operação indisponível");
     const { gardenRpc } = await import("./garden-rpc.server");
     const before = await gardenRpc<Statement>("ton_finance", { u: context.userId, op: "state", req: crypto.randomUUID(), v: {} });
-    if (before.openDeposit) throw Error("Deposit already open");
+    if (before.openDeposit) throw Error("Já existe um depósito em aberto");
     const id = crypto.randomUUID(), quote = depositQuote(data.ton);
     const result = await gardenRpc<Statement>("ton_finance", {
       u: context.userId, op: "deposit", req: id,
       v: { amount: quote.av, nano: quote.nano, address: data.address, treasury },
     });
-    if (result.openDeposit !== id) throw Error("Order mismatch");
+    if (result.openDeposit !== id) throw Error("Pedido não confere");
     return { id, destination: TON_TREASURY, nano: quote.nano, validUntil: Math.floor(Date.now() / 1000) + 300 };
   });
 
@@ -165,7 +165,7 @@ export const christmasFn = createServerFn({ method: "POST" })
       name: string, args: {u:string}
     ) => Promise<{data: {nano:string}|null;error:unknown}>;
     const result = await rpc("christmas_collection",{u:context.userId});
-    if (result.error || !result.data) throw Error("Collection unavailable");
+    if (result.error || !result.data) throw Error("Coleção indisponível");
     const { christmasCollection } = await import("./christmas");
     return christmasCollection(result.data.nano, Date.now());
   });

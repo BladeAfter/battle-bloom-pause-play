@@ -149,7 +149,7 @@ function Index() {
           return result;
         },
         welcome:async()=>{await welcome();void queryClient.invalidateQueries({queryKey:["genetic-state"]})},
-        rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inactive");return state},
+        rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inativo");return state},
         begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards({data}),
         alliance:async (tier:number,offset:number)=>alliance({data:{tier,offset}}),
         ambassador:async (op:"verify"|"claim")=>{

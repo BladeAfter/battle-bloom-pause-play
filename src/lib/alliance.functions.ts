@@ -13,7 +13,7 @@ export const allianceFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const meta = context.claims.app_metadata;
     const tg = String(meta?.["telegram_id"] ?? "");
-    if (!/^\d{1,16}$/.test(tg)) throw Error("Telegram required");
+    if (!/^\d{1,16}$/.test(tg)) throw Error("Telegram necessário");
     const { gardenRpc, testnet } = await import("./garden-rpc.server");
     await gardenRpc("alliance_join", {
       u: context.userId,
@@ -33,7 +33,7 @@ export const allianceFn = createServerFn({ method: "POST" })
       });
       return { code };
     });
-    if (!/^[A-Z0-9]{8}$/.test(state.code)) throw Error("Invalid referral code");
+    if (!/^[A-Z0-9]{8}$/.test(state.code)) throw Error("Código de indicação inválido");
     if (!("tiers" in state)) return { code: state.code, report: null };
     state.enabled = state.enabled && testnet() && process.env["BLOOM_ALLIANCE_APPROVED"] === "true";
     return { code: state.code, report: state };

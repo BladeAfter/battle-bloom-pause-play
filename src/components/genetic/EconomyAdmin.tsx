@@ -1,4 +1,6 @@
+/** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
 import { useState } from "react";
+import { readLanguage, translate } from "@/lib/mutabloom-language";
 import { useServerFn } from "@tanstack/react-start";
 import { booksFn, type Books, type AdminChange } from "@/lib/economy.functions";
 import { missionAdminFn, type MissionAdmin } from "@/lib/ambassador.functions";
@@ -198,7 +200,7 @@ export function EconomyAdmin() {
                         : "credit";
                   if (
                     op === "approve" &&
-                    !window.confirm("Conciliação e análise antifraude concluídas? A aprovação credita EP imediatamente no saldo sacável de teste.")
+                    !window.confirm(translate("Conciliação e análise antifraude concluídas? A aprovação credita EP imediatamente no saldo sacável de teste.", readLanguage()))
                   )
                     return;
                   void run({ op, id: c.id, cleared: op === "approve" });
