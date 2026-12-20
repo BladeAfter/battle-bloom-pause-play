@@ -78,6 +78,13 @@
       "when": 1797728105605,
       "tag": "0010_persistent_bloom_referral_links",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797729399501,
+      "tag": "0011_community_chat_mission",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,28 @@ export type Database = {
           },
         ]
       }
+      community_rewards: {
+        Row: {
+          claimed_at: string
+          dna: number
+          telegram_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          dna: number
+          telegram_id: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          dna?: number
+          telegram_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       cultivation_claims: {
         Row: {
           amount: number
@@ -991,6 +1013,10 @@ export type Database = {
       }
       claim_withdrawal_notice: {
         Args: { req: string; token: string; u: string }
+        Returns: Json
+      }
+      community_mission: {
+        Args: { op: string; tg: string; u: string }
         Returns: Json
       }
       elemental_action: {

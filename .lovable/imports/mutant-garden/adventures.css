@@ -746,3 +746,7 @@
  .firstHeading h2{font-size:clamp(18px,3.5vw,26px)}
  .firstSpirit{width:min(95%,40vh)}
 }
+.bloomHall .communityCard {
+  --surface: radial-gradient(ellipse at 50% 40%, #1d6f7a, #0a2f3d 68%, #071626);
+  margin-bottom: 10px;
+}

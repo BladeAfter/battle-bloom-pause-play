@@ -1,7 +1,7 @@
 import {Christmas,Meadow,Team,type Collection} from "./season"
 import {Guardians} from "./guardians";
 import {Alliance,type AllianceResponse} from "./alliance"
-import {Missions,type MissionState} from "./missions"
+import {Missions,type MissionState,type CommunityState} from "./missions"
 import {geneticPower,type Rewards} from "./rewards"
 import {chooseLanguage,languages,locale,t} from "./language";
 import {Profile,progress,type Player,type Identity,type Edit,type PortraitItem} from "./player.tsx"
@@ -59,6 +59,7 @@ type CloudBridge = {
  shareInvite:(lang:string)=>Promise<boolean>;
  telegramLink:(url:string)=>void;
  ambassador:(op:"verify"|"claim")=>Promise<MissionState>;
+ community?:(op:"state"|"claim")=>Promise<CommunityState>;
  rewards?:()=>Promise<Rewards>;
  begin?:(data:unknown)=>Promise<void>;
  previewWallet:()=>void; telegram?:{first_name:string;last_name?:string;username?:string;photo_url?:string};identity:(data:Edit|null)=>Promise<Identity>; mutants:(data:Command)=>Promise<Library>; amber:()=>Promise<string>; experiment:(action:string,a:number,b:number,base:number)=>Promise<Archive>; getState: () => Promise<CloudAccount | null>; recordVictory: (input: unknown) => Promise<any>; go: (path: string) => void };
@@ -426,7 +427,8 @@ function Panels({ income }: { income: number }) {
   if(mode==="invites")return <Alliance close={home} friends={()=>go("friends")} online={!!account} read={bridge?.alliance} prepare={bridge?.shareInvite} open={bridge?.telegramLink}/>
   if(mode==="missions")return <Missions close={home} online={!!account} names={names} wins={account?identity?.wins:undefined} level={saved.level} dna={saved.dna}
    species={new Set(player().gallery.map(x=>x.species).filter(x=>x!=null)).size} growth={account?.plants.filter(p=>p.geneticStage===4).length??0}
-   gp={geneticPower(g)} go={go} battle={(i,raid)=>{stage=i;play(raid)}} load={bridge?.rewards} verify={bridge?.ambassador}
+   gp={geneticPower(g)} go={go} battle={(i,raid)=>{stage=i;play(raid)}} load={bridge?.rewards} verify={bridge?.ambassador} community={bridge?.community} open={bridge?.telegramLink}
+   credit={dna=>{if(account){account.profile.dnaSamples=dna;saved.dna=dna}}}
    update={s=>{ambassadorUntil=s?.status==="verified"?performance.now()+Math.min(180,s.seconds)*1000:0;
    if(s&&account){account.profile.dnaSamples=s.dna;saved.dna=s.dna}}}/>
   if(mode==="store"&&!catalog)return <Sanctuary walletPage={cloud()?.previewWallet} exit={home} extras={()=>setCatalog(true)}/>;
