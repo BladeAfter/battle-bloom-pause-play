@@ -15,7 +15,7 @@ returns jsonb language sql stable security definer set search_path=public,pg_tem
  )
  select jsonb_build_object('nano',nano::text,'phase',case when now()<opens then 'preview'
  when now()>=closes then 'closed' else 'live' end,
- 'flowers',(select jsonb_agg(goal order by goal) from unnest(array[5,10,15,20,25]) goal where nano>=goal::bigint*1000000000))
+ 'flowers',(select jsonb_agg(goal order by goal) from unnest(array[2,3,5,7,10]) goal where nano>=goal::bigint*1000000000))
  from total cross join season
 $$;
 revoke all on function public.christmas_collection(uuid) from public,anon,authenticated;

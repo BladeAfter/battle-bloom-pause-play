@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { exploreFn, type World, type Rank } from "@/lib/exploration.functions";
@@ -19,6 +20,7 @@ const modes = [
   "Arena Genética",
   "Colônias",
   "Arquivo de Mutações",
+  "Patrulha AFK",
 ];
 const divisions = ["Germinação", "Florescência", "Mutação", "Aberração", "Ascensão", "Primordial"];
 const biomes = [
@@ -62,6 +64,7 @@ export default function Exploration({ close }: { close: () => void }) {
     [description, describe] = useState(""),
     [crest, emblem] = useState(0),
     [local, filter] = useState(false);
+  const client = useQueryClient();
   const call = useServerFn(exploreFn);
   const [data, set] = useState<World>();
   const [mode, open] = useState(-1),
@@ -70,21 +73,44 @@ export default function Exploration({ close }: { close: () => void }) {
     [team, select] = useState<string[]>([]);
   const [busy, wait] = useState(false),
     [error, fail] = useState(false);
+  const [page, setPage] = useState(0);
+  const [founding, found] = useState(false);
+  const [defending, defend] = useState(false);
+  const [effect, play] = useState("");
   const running = useRef(false),
     top = useRef<HTMLDivElement>(null);
   const pending = useRef<{ key: string; req: string } | undefined>(undefined);
-  async function act(op = "read", n = 0, id?: string, name?: string, description?: string) {
+  async function act(
+    op = "read",
+    n = 0,
+    id?: string,
+    name?: string,
+    description?: string,
+    move = stance,
+  ) {
     if (running.current) return;
     running.current = true;
     wait(true);
     fail(false);
-    const input = { op, n, id, name, description, team, stance };
+    const input = { op, n, id, name, description, team, stance: move };
     const key = JSON.stringify(input);
     const req = pending.current?.key === key ? pending.current.req : crypto.randomUUID();
     if (op !== "read") pending.current = { key, req };
     try {
       const next = await call({ data: { ...input, req } });
       set(next);
+      if (op !== "read") play(op);
+      if (op === "defend") defend(false);
+      if (["attack", "raid", "hunt", "plant", "harvest"].includes(op)) {
+        top.current?.scrollTo(0, 0);
+        await new Promise((resolve) => setTimeout(resolve, 950));
+      }
+      if (op === "strike" || op === "tower" || op === "send") {
+        top.current?.scrollTo(0, 0);
+        if (op === "strike") await new Promise((resolve) => setTimeout(resolve, 1050));
+      }
+      if (op === "create") found(false);
+      if (op === "return_afk") void client.invalidateQueries({ queryKey: ["genetic-state"] });
       if (op !== "read") pending.current = undefined;
       if (op === "send") select([]);
     } catch {
@@ -103,8 +129,12 @@ export default function Exploration({ close }: { close: () => void }) {
   }, []);
   useEffect(() => {
     top.current?.scrollTo(0, 0);
+    play("");
+    select([]);
+    found(false);
+    setPage(0);
   }, [mode]);
-  const names = ["Expedição", "Retorno", "Mutação", "Torre"];
+  const names = ["Expedição", "Retorno", "Mutação", "Torre", "Início da patrulha", "Patrulha AFK"];
   const goBack = () => (mode < 0 ? close() : open(-1));
   const shell = (content: React.ReactNode) => (
     <div className="explore" ref={top} role="dialog" aria-modal="true">
@@ -129,30 +159,68 @@ export default function Exploration({ close }: { close: () => void }) {
   const d = data,
     rules = d.rules;
   const away = new Set(d.runs.flatMap((r) => r.team));
+  const duel = d.duel;
   const power = d.plants.reduce((s, p) => s + (team.includes(p.id) ? p.power : 0), 0);
+  const pages = Math.ceil(d.plants.length / 4);
+  const current = Math.max(0, Math.min(page, pages - 1));
   const group = (
     <>
-      <h3>Equipe · {power} de poder</h3>
-      <div className="xTeam">
-        {d.plants.map((p) => (
+      <div className="mbPager">
+        {pages > 1 && (
+          <button
+            aria-label="Equipe anterior"
+            onClick={() => setPage((current + pages - 1) % pages)}
+          >
+            ‹
+          </button>
+        )}
+        <h3>
+          {mode === 3 ? "Escolha uma planta" : "Equipe · " + power + " de poder"}{" "}
+          {pages > 1 && (
+            <small>
+              {current + 1} / {pages}
+            </small>
+          )}
+        </h3>
+        {pages > 1 && (
+          <button aria-label="Próxima equipe" onClick={() => setPage((current + 1) % pages)}>
+            ›
+          </button>
+        )}
+      </div>
+      <div className="xTeam mbRoster">
+        {d.plants.slice(current * 4, current * 4 + 4).map((p) => (
           <button
             key={p.id}
-            disabled={away.has(p.id)}
+            disabled={
+              away.has(p.id) ||
+              busy ||
+              !!(mode === 0 && duel?.state === "active" && duel.team.includes(p.id))
+            }
             aria-pressed={team.includes(p.id)}
-            onClick={() =>
-              select(
+            onClick={() => {
+              play("");
+              return select(
                 team.includes(p.id)
                   ? team.filter((id) => id !== p.id)
-                  : [
-                      ...team.filter((id) => d.plants.find((q) => q.id === id)?.s !== p.s),
-                      p.id,
-                    ].slice(0, 6),
-              )
-            }
+                  : mode === 3
+                    ? [p.id]
+                    : [
+                        ...team.filter((id) => d.plants.find((q) => q.id === id)?.s !== p.s),
+                        p.id,
+                      ].slice(0, 6),
+              );
+            }}
           >
             <PlantPortrait species={p.s} rarity={p.r} form={p.form} />
             {seeds[p.s]?.[1]}
-            <small>{away.has(p.id) ? "Em viagem" : p.power}</small>
+            <small>
+              {away.has(p.id)
+                ? "Em viagem"
+                : mode === 0 && duel?.state === "active" && duel.team.includes(p.id)
+                  ? "Na torre"
+                  : p.power}
+            </small>
           </button>
         ))}
       </div>
@@ -172,7 +240,9 @@ export default function Exploration({ close }: { close: () => void }) {
   const latest = d.history[0];
   const reports = d.history.slice(0, 6).map((h) => (
     <p key={h.moment}>
-      {names[["send", "collect", "mutate", "tower"].indexOf(h.action)] ?? h.action} ·{" "}
+      {names[["send", "collect", "mutate", "tower", "patrol", "return_afk"].indexOf(h.action)] ??
+        h.action}{" "}
+      ·{" "}
       {h.detail.floor &&
         "Andar " +
           h.detail.floor +
@@ -182,16 +252,90 @@ export default function Exploration({ close }: { close: () => void }) {
           h.detail.enemy +
           " · " +
           (h.value ? "Vitória" : "Derrota")}{" "}
-      +{h.gain} XP
+      +{h.gain} XP {h.detail.energy && " · +" + h.detail.energy + " bioenergia"}
     </p>
   ));
 
   const raid = d.raid,
     garden = d.visit ?? d;
   const counter = (raid.index + Math.min(2, Math.floor(((raid.max - raid.hp) * 3) / raid.max))) % 4;
-  const art = [0, 5, 10 + raid.index, 6, 7, 8, 9];
+  const art = [0, 5, [4, 1, 0][raid.index]!, 6, 7, 8, 9, 15];
   const clan = d.clans.find((c) => c.clan === d.clan);
   const known = new Set([...d.plants, ...d.finds].map((p) => p.s));
+  const patrol = d.patrol;
+  const level = duel?.floor ?? floor;
+  const monster =
+    level % 100 === 0 ? 3 : level % 25 === 0 ? 2 : level % 10 === 0 ? 1 : (level - 1) % 2;
+  const run = d.runs.find((r) => r.zone === zone);
+  const reason =
+    d.stage < rules.stages[zone]!
+      ? "Alcance a fase " + (rules.stages[zone]! + 1)
+      : d.runs.length >= d.slots
+        ? "Todas as equipes estão em viagem"
+        : !team.length
+          ? "Escolha seus guardiões"
+          : team.some((id) => away.has(id) || (duel?.state === "active" && duel.team.includes(id)))
+            ? "Troque os guardiões ocupados"
+            : power < rules.power[zone]!
+              ? "Faltam " + (rules.power[zone]! - power) + " de poder"
+              : "";
+  function squad(ids: string[]) {
+    return (
+      <div className="mbSquad">
+        {ids.map((id, i) => {
+          const p = d.plants.find((q) => q.id === id);
+          return (
+            p && (
+              <div
+                key={id}
+                style={{
+                  left: (i % 3) * 24 + "%",
+                  bottom: Math.floor(i / 3) * 40 + "%",
+                  zIndex: 8 - i,
+                }}
+              >
+                <PlantPortrait species={p.s} rarity={p.r} form={p.form} />
+              </div>
+            )
+          );
+        })}
+      </div>
+    );
+  }
+  const glow = (
+    <div aria-hidden className="mbGlow">
+      {Array.from({ length: 14 }, (_, i) => (
+        <i key={i} style={{ left: i * 7 + "%", animationDelay: -(i * 1.37) + "s" }} />
+      ))}
+    </div>
+  );
+  const sentinel = (n: number) => (
+    <i
+      className="mbEnemy"
+      style={{ backgroundPosition: (n % 2) * 100 + "% " + Math.floor(n / 2) * 100 + "%" }}
+    />
+  );
+  const hit = effect === "raid" && latest?.action === "raid" ? latest : null;
+  const match = effect === "attack" && latest?.action === "attack" && !d.noOpponent ? latest : null;
+  const powers = (
+    <div className="mbPowers">
+      {tactics.map((t, i) => (
+        <button key={i} aria-pressed={stance === i} disabled={busy} onClick={() => plan(i)}>
+          <i style={picture([2, 13, 9, 15][i]!)} />
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+  const formation = (list: number[]) => (
+    <div className="mbSquad">
+      {list.map((species, i) => (
+        <div key={i} style={{ left: (i % 3) * 24 + "%", bottom: Math.floor(i / 3) * 40 + "%" }}>
+          <PlantPortrait species={species} />
+        </div>
+      ))}
+    </div>
+  );
   const summaries = [
     d.runs.length + "/" + d.slots + " equipes",
     "Andar " + d.peak,
@@ -200,6 +344,7 @@ export default function Exploration({ close }: { close: () => void }) {
     divisions[d.division],
     clan?.title ?? "Buscar colônia",
     known.size + " espécies",
+    patrol?.started ? patrol.cycles + " / " + patrol.limit + " ciclos" : "Campanha",
   ];
   return shell(
     <>
@@ -209,7 +354,20 @@ export default function Exploration({ close }: { close: () => void }) {
           <div className="xMap">
             {modes.map((label, i) => (
               <button key={label} onClick={() => open(i)}>
-                <i style={picture(art[i]!)} />
+                <i
+                  style={
+                    i === 5
+                      ? { background: "url(/bloom/colony.webp) center/cover" }
+                      : picture(art[i]!)
+                  }
+                />
+                {i === 1 && sentinel(monster)}
+                {i === 2 && (
+                  <i
+                    className="mbEnemy titan"
+                    style={{ backgroundPosition: raid.index * 50 + "% center" }}
+                  />
+                )}
                 <b>{label}</b>
                 <small>{summaries[i]}</small>
               </button>
@@ -232,96 +390,181 @@ export default function Exploration({ close }: { close: () => void }) {
         </>
       ) : (
         <>
+          {mode === 7 &&
+            (patrol ? (
+              <>
+                {hero(15, patrol.stage ? "Fase " + patrol.stage : "Patrulha AFK")}
+                {!patrol.stage ? (
+                  <p>Vença a primeira fase da campanha para liberar a patrulha.</p>
+                ) : (
+                  <>
+                    <h3>{patrol.started ? "Guardiões em patrulha" : "Última fase conquistada"}</h3>
+                    <p>
+                      Seus guardiões revisitam a fase mesmo com o jogo fechado. A patrulha não
+                      avança a campanha.
+                    </p>
+                    <p>
+                      A cada {patrol.hours} h · +{patrol.xp} XP e +{patrol.energy} de bioenergia
+                    </p>
+                    {patrol.started ? (
+                      <>
+                        <progress value={patrol.cycles} max={patrol.limit} />
+                        <p>
+                          {patrol.cycles} / {patrol.limit} ciclos ·{" "}
+                          {patrol.cycles === patrol.limit
+                            ? "Reserva cheia"
+                            : "Próximo ciclo em " + patrol.nextMinutes + " min"}
+                        </p>
+                        {action(
+                          "Resgatar " +
+                            patrol.cycles * patrol.xp +
+                            " XP e " +
+                            patrol.cycles * patrol.energy +
+                            " de bioenergia",
+                          "return_afk",
+                          0,
+                          !patrol.cycles,
+                        )}
+                        {latest?.action === "return_afk" && (
+                          <p role="status">
+                            Recebido · +{latest.gain} XP · +{latest.detail.energy} de bioenergia
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      action("Iniciar patrulha", "patrol")
+                    )}
+                    <p>
+                      A reserva pausa após {patrol.limit * patrol.hours} h. Os recursos ficam
+                      guardados até o resgate, que inicia outra patrulha na fase mais avançada já
+                      vencida.
+                    </p>
+                    <p>
+                      A patrulha não gera EP. As recompensas de combate dependem da participação e
+                      do orçamento disponível.
+                    </p>
+                  </>
+                )}
+              </>
+            ) : (
+              <p>Patrulha indisponível neste servidor.</p>
+            ))}
           {mode === 0 && (
             <>
-              {d.runs.map((r) => {
-                const minutes = Math.ceil((Date.parse(r.due) - Date.parse(d.now)) / 60000);
-                return (
-                  <div key={r.id}>
-                    <h3>
-                      {zones[r.zone]} · {r.chance}%
-                    </h3>
-                    {r.team
-                      .map((id) => seeds[d.plants.find((p) => p.id === id)!.s]?.[1])
-                      .join(" · ")}
-                    {minutes > 0 ? (
-                      <p>Retorno em {minutes} min</p>
-                    ) : (
-                      action("Receber equipe", "collect", 0, false, r.id)
-                    )}
-                  </div>
-                );
-              })}
-              {latest?.action === "collect" && (
-                <strong>
-                  {latest.value ? "Sucesso" : "Equipe retornou"} · +{latest.gain} XP
-                </strong>
-              )}
-              {hero(zone, zones[zone]!)}
-              <div className="xTeam">
-                {rules.minutes.map((m, i) => (
-                  <button key={m} aria-pressed={zone === i} onClick={() => choose(i)}>
-                    {m < 60 ? m + " min" : m / 60 + " h"}
-                  </button>
-                ))}
-              </div>
-              <p>
-                {enemies[zone]} · Dificuldade {zone + 1} · Fase {rules.stages[zone]! + 1}
-              </p>
-              <p>
-                {rules.power[zone]} de poder · Afinidade {elements[rules.bonus[zone]![0]!]} · Até{" "}
-                {rules.xp[zone]} XP
-              </p>
-              {group}
-              {action(
-                "Confirmar expedição",
-                "send",
-                zone,
-                d.stage < rules.stages[zone]! ||
-                  power < rules.power[zone]! ||
-                  d.runs.length >= d.slots,
-              )}
+              <section className="mbLand">
+                <div className="mbStage trail" key={zone + (run?.id ?? "")} style={picture(zone)}>
+                  {glow}
+                  <small>
+                    Território 0{zone + 1} · Fase {rules.stages[zone]! + 1}
+                  </small>
+                  <h2>{zones[zone]}</h2>
+                  <div className={run ? "mbTravel" : ""}>{squad(run?.team ?? team)}</div>
+                  <b>{run ? "Em expedição · " + run.chance + "% de sucesso" : enemies[zone]}</b>
+                </div>
+                <div className="mbRoute">
+                  {rules.minutes.map((m, i) => (
+                    <button key={m} aria-pressed={zone === i} onClick={() => choose(i)}>
+                      <i style={picture(i)} />
+                      {m < 60 ? m + " min" : m / 60 + " h"}
+                    </button>
+                  ))}
+                </div>
+                {d.runs.map((r) => {
+                  const left = Math.max(
+                    0,
+                    Math.ceil((Date.parse(r.due) - Date.parse(d.now)) / 60000),
+                  );
+                  const duration = rules.minutes[r.zone]!;
+                  return (
+                    <div className="mbVoyage" key={r.id}>
+                      <button onClick={() => choose(r.zone)}>
+                        {zones[r.zone]} · {left ? left + " min" : "Concluída"}
+                      </button>
+                      <progress max={duration} value={duration - left} />
+                      {!left && action("Receber equipe", "collect", 0, false, r.id)}
+                    </div>
+                  );
+                })}
+                {latest?.action === "collect" && (
+                  <h3 role="status">
+                    {latest.value ? "Sucesso" : "Retorno"} · +{latest.gain} XP
+                  </h3>
+                )}
+                <p>
+                  {rules.power[zone]} de poder · {elements[rules.bonus[zone]![0]!]} · Até{" "}
+                  {rules.xp[zone]} XP
+                </p>
+                {group}
+                {reason && <small>{reason}</small>}
+                {action("Partir em expedição", "send", zone, !!reason)}
+              </section>
             </>
           )}
           {mode === 2 && (
             <>
-              {hero(10 + raid.index, titans[raid.index]!)}
-              <progress max={raid.max} value={raid.hp} />
+              <div className="mbStage raid" style={picture([4, 1, 0][raid.index]!)}>
+                {glow}
+                <small>{titans[raid.index]}</small>
+                <div className="mbBossHp">
+                  <progress max={raid.max} value={raid.hp} />
+                  {raid.hp.toLocaleString()} / {raid.max.toLocaleString()} HP
+                </div>
+                <div key={hit?.moment ?? "idle"} className={hit ? "mbRound move" + stance : ""}>
+                  <i
+                    className="mbEnemy titan"
+                    style={{ backgroundPosition: raid.index * 50 + "% center" }}
+                  />
+                  {squad(team)}
+                  {hit && (
+                    <>
+                      <i className="mbBolt" />
+                      <strong>−{hit.value}</strong>
+                    </>
+                  )}
+                </div>
+                <b>
+                  {raid.hp ? threats[counter] + " · Use " + tactics[counter] : "Chefe derrotado"}
+                </b>
+              </div>
               <p>
-                {raid.hp} / {raid.max} HP · {raid.minutes} min
-              </p>
-              <p>
-                {raid.participants} participantes · Seu dano {raid.damage} · {raid.hits}/
-                {rules.attempts}
-              </p>
-              <p>
-                Fraqueza {["Gelo", "Fogo", "Eletricidade"][raid.index]} · Resistência{" "}
+                Fraqueza · {["Gelo", "Fogo", "Eletricidade"][raid.index]}　Resiste ·{" "}
                 {["Fogo", "Veneno", "Terra"][raid.index]}
               </p>
-              <h3>
-                {threats[counter]} · {tactics[counter]}
-              </h3>
-              {group}
-              <div className="xTeam">
-                {tactics.map((t, i) => (
-                  <button key={i} aria-pressed={stance === i} onClick={() => plan(i)}>
-                    {t}
-                  </button>
-                ))}
+              {raid.hp > 0 && (
+                <>
+                  {group}
+                  {powers}
+                </>
+              )}
+              <div className="mbDock">
+                {raid.hp > 0
+                  ? action(
+                      raid.hits >= rules.attempts
+                        ? "Tentativas esgotadas"
+                        : "Atacar · " + (rules.attempts - raid.hits) + " restantes",
+                      "raid",
+                      raid.index,
+                      !team.length || raid.hits >= rules.attempts,
+                    )
+                  : action(
+                      raid.claimed
+                        ? "Vitória resgatada"
+                        : !raid.damage
+                          ? "Sem participação"
+                          : "Reivindicar vitória · 10 XP",
+                      "shared",
+                      0,
+                      !raid.damage || raid.claimed,
+                    )}
               </div>
-              {action(
-                "Atacar · 2–5 XP",
-                "raid",
-                raid.index,
-                !team.length || raid.hits >= rules.attempts || !raid.hp,
-              )}
-              {action(
-                "Vitória coletiva · 10 XP",
-                "shared",
-                0,
-                !!raid.hp || !raid.damage || raid.claimed,
-              )}
-              <Board rows={raid.board} />
+              <p role="status">
+                {hit && "+" + hit.gain + " XP · "}Seu dano {raid.damage} · {raid.participants}{" "}
+                participantes · {Math.floor(raid.minutes / 60)}h {raid.minutes % 60}min
+              </p>
+              <details>
+                <summary>Ranking da incursão</summary>
+                <Board rows={raid.board} />
+              </details>
             </>
           )}
           {mode === 3 && (
@@ -330,9 +573,16 @@ export default function Exploration({ close }: { close: () => void }) {
                 {biomes[garden.biome]} · {garden.level}
               </h3>
               <div className="xPlot" style={picture([6, 0, 1, 4, 3][garden.biome]!)}>
+                {glow}
+                {effect === "harvest" && latest?.action === "harvest" && (
+                  <b className="mbCrop" key={latest.moment}>
+                    +{latest.gain} XP
+                  </b>
+                )}
                 {Array.from({ length: 4 + garden.level }, (_, i) => (
                   <button
-                    key={i}
+                    key={i + "-" + garden.garden[i]}
+                    aria-label={"Terreno " + (i + 1)}
                     disabled={!!d.visit || team.length !== 1 || busy}
                     onClick={() => act("plant", i)}
                   >
@@ -344,7 +594,7 @@ export default function Exploration({ close }: { close: () => void }) {
                 action("Meu jardim", "read")
               ) : (
                 <>
-                  <p>Escolha uma planta e toque no terreno.</p>
+                  <p>Toque em um terreno para plantar.</p>
                   {group}
                   {action(
                     "Colher " + d.production + " XP · " + rules.cap + " h",
@@ -382,75 +632,140 @@ export default function Exploration({ close }: { close: () => void }) {
           )}
           {mode === 4 && (
             <>
-              {hero(7, divisions[d.division] + " · " + d.rating)}
-              <p>
-                Temporada {d.season + 1} · Títulos{" "}
-                {d.titles.map((i) => divisions[i]).join(" · ") || "—"}
-              </p>
-              <p>
-                Defesa · {d.defense.map((i) => seeds[i]?.[1]).join(" · ") || "Escolha a equipe"}
-              </p>
-              {group}
-              {action("Salvar defesa", "defend", 0, !team.length)}
-              <h3>Ofensiva</h3>
-              <div className="xTeam">
-                {tactics.map((t, i) => (
-                  <button key={t} aria-pressed={stance === i} onClick={() => plan(i)}>
-                    {t}
-                  </button>
-                ))}
+              <div className="mbStage arena" style={picture(7)}>
+                {glow}
+                <small>
+                  {divisions[d.division]} · {d.rating} ◆ Temporada {d.season + 1}
+                </small>
+                <div
+                  className={match ? "mbRound move" + stance : ""}
+                  key={match?.moment ?? "lineup"}
+                >
+                  {match?.detail.attackers ? formation(match.detail.attackers) : squad(team)}
+                  <div className="mbRival">{formation(match?.detail.opponents ?? d.defense)}</div>
+                  {match && (
+                    <>
+                      <i className="mbBolt" />
+                      <i className="mbBolt back" />
+                    </>
+                  )}
+                </div>
+                <b>
+                  {match
+                    ? (match.value > 0 ? "Vitória +" : "Derrota ") + match.value
+                    : "Ataque ◆ Sua defesa"}
+                </b>
               </div>
-              {action("Buscar oponente", "attack", 0, !team.length || !d.defense.length)}
+              <div className="mbTabs">
+                <button
+                  aria-pressed={!defending}
+                  onClick={() => {
+                    defend(false);
+                    play("");
+                  }}
+                >
+                  Ofensiva
+                </button>
+                <button
+                  aria-pressed={defending}
+                  onClick={() => {
+                    defend(true);
+                    play("");
+                  }}
+                >
+                  Defesa
+                </button>
+              </div>
+              {group}
+              {defending ? (
+                action("Salvar defesa", "defend", 0, !team.length)
+              ) : (
+                <>
+                  {!!d.defense.length && powers}
+                  <div className="mbDock">
+                    {!d.defense.length ? (
+                      <button className="xAction" onClick={() => defend(true)}>
+                        Definir defesa primeiro
+                      </button>
+                    ) : (
+                      action("Buscar oponente", "attack", 0, !team.length)
+                    )}
+                  </div>
+                </>
+              )}
               {d.noOpponent && <p>Sem adversários compatíveis agora. Tente outra formação.</p>}
-              {d.history
-                .filter((h) => ["attack", "defense"].includes(h.action))
-                .map((h) => (
-                  <p key={h.moment}>
-                    {h.action === "attack" ? "Ataque" : "Defesa"} ·{" "}
-                    {h.value > 0 ? "Vitória" : "Derrota"} · {new Date(h.moment).toLocaleString()}
-                  </p>
-                ))}
-              <button onClick={() => filter(!local)}>
-                Ranking · {local ? "Minha divisão" : "Global"}
-              </button>
-              <Board rows={d.arena.filter((r) => !local || r.division === d.division)} />
+              <details>
+                <summary>Histórico e classificação</summary>
+                <p>Títulos · {d.titles.map((i) => divisions[i]).join(" · ") || "—"}</p>
+                {d.history
+                  .filter((h) => ["attack", "defense"].includes(h.action))
+                  .map((h) => (
+                    <p key={h.moment}>
+                      {h.action === "attack" ? "Ataque" : "Defesa"} ·{" "}
+                      {h.value > 0 ? "Vitória" : "Derrota"} · {new Date(h.moment).toLocaleString()}
+                    </p>
+                  ))}
+                <button onClick={() => filter(!local)}>
+                  Ranking · {local ? "Minha divisão" : "Global"}
+                </button>
+                <Board rows={d.arena.filter((r) => !local || r.division === d.division)} />
+              </details>
             </>
           )}
           {mode === 5 && (
             <>
-              {hero(8, clan?.title ?? "Fortaleza biológica")}
-              {!clan ? (
+              <div className="mbStage palace">
+                {glow}
+                <img src={"/bloom/alliance-" + (clan?.emblem ?? crest) + ".webp"} alt="" />
+                <h2>{clan?.title ?? ((founding && name.trim()) || "Fortaleza das Raízes")}</h2>
+              </div>
+              {!clan && !founding && (
                 <>
-                  <input
-                    placeholder="Nome da colônia"
-                    maxLength={24}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  <input
-                    placeholder="Descrição"
-                    maxLength={120}
-                    value={description}
-                    onChange={(e) => describe(e.target.value)}
-                  />
-                  <div className="xTeam">
-                    {[0, 1, 2, 3].map((i) => (
-                      <button key={i} aria-pressed={crest === i} onClick={() => emblem(i)}>
-                        <img
-                          width="48"
-                          src={"/bloom/alliance-" + i + ".webp"}
-                          alt={"Emblema " + (i + 1)}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    disabled={busy || name.trim().length < 3}
-                    onClick={() => act("create", crest, undefined, name, description)}
-                  >
+                  <p>
+                    Reúna até {rules.members} guardiões, evolua a fortaleza e enfrente o Zumbi
+                    Glacial.
+                  </p>
+                  <button className="xAction" onClick={() => found(true)}>
                     Fundar colônia
                   </button>
                 </>
+              )}
+              {!clan ? (
+                founding && (
+                  <div className="mbFound">
+                    <h3>Escolha seu brasão</h3>
+                    <input
+                      placeholder="Nome da colônia"
+                      maxLength={24}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                    <input
+                      placeholder="Descrição"
+                      maxLength={120}
+                      value={description}
+                      onChange={(e) => describe(e.target.value)}
+                    />
+                    <div className="xTeam">
+                      {[0, 1, 2, 3].map((i) => (
+                        <button key={i} aria-pressed={crest === i} onClick={() => emblem(i)}>
+                          <img
+                            width="48"
+                            src={"/bloom/alliance-" + i + ".webp"}
+                            alt={"Emblema " + (i + 1)}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      disabled={busy || name.trim().length < 3}
+                      onClick={() => act("create", crest, undefined, name, description)}
+                    >
+                      Confirmar fundação
+                    </button>
+                    <button onClick={() => found(false)}>Cancelar</button>
+                  </div>
+                )
               ) : (
                 <>
                   <p>
@@ -461,7 +776,20 @@ export default function Exploration({ close }: { close: () => void }) {
                   </p>
                   {!!d.role && (
                     <>
-                      {hero(13, "Guardião glacial · Semana")}
+                      <div className="mbStage glacier" style={picture(2)}>
+                        {glow}
+                        <div className={effect === "hunt" ? "mbRound move2" : ""}>
+                          {sentinel(2)}
+                          {squad(team)}
+                          {effect === "hunt" && latest?.action === "hunt" && (
+                            <>
+                              <i className="mbBolt" />
+                              <strong>−{latest.value}</strong>
+                            </>
+                          )}
+                        </div>
+                        <b>Zumbi glacial · Missão semanal</b>
+                      </div>
                       <progress max={1000} value={d.raidSum % 1000} />
                       <p>
                         {Math.floor(d.raidSum / 1000)} derrotados · Pesquisa {clan.research}
@@ -492,12 +820,13 @@ export default function Exploration({ close }: { close: () => void }) {
                     action(d.role ? "Sair da colônia" : "Cancelar solicitação", "leave")}
                 </>
               )}
-              <h3>Ranking de pesquisa</h3>
+              <h3>◆ Colônias · Pesquisa ◆</h3>
+              {!d.clans.length && <p>Nenhuma colônia fundada ainda.</p>}
               {d.clans
                 .slice()
                 .sort((a, b) => b.research - a.research)
                 .map((c) => (
-                  <div key={c.clan}>
+                  <div className="mbClan" key={c.clan}>
                     <img
                       style={{ margin: "auto" }}
                       width="56"
@@ -558,19 +887,101 @@ export default function Exploration({ close }: { close: () => void }) {
           )}
           {mode === 1 && (
             <>
-              {hero(floor === 100 ? 14 : floor % 25 === 0 ? 13 : 5, "Andar " + floor)}
-              <p>
-                Recorde {d.peak} ·{" "}
-                {floor === 100
-                  ? "Entidade Primordial"
-                  : floor % 25 === 0
-                    ? "Guardião"
-                    : floor % 10 === 0
-                      ? "Chefe"
-                      : "Patrulha"}{" "}
-                · {threats[floor % 4]}
-              </p>
-              {Math.floor(d.peak / 5) > d.buffs.length ? (
+              <div className="mbStage tower" style={picture(level % 25 === 0 ? 2 : 5)}>
+                {glow}
+                <small>
+                  Andar {level} ·{" "}
+                  {
+                    [
+                      "Jardineiro infectado",
+                      "Bombeiro infectado",
+                      "Zumbi glacial",
+                      "Rei dos mortos",
+                    ][monster]
+                  }
+                </small>
+                {duel && (
+                  <div className="mbHp">
+                    <span>
+                      Equipe · {duel.hp}
+                      <progress max={duel.power} value={duel.hp} />
+                    </span>
+                    <span>
+                      Inimigo · {duel.foe}
+                      <progress max={duel.enemy} value={duel.foe} />
+                    </span>
+                  </div>
+                )}
+                <div
+                  key={duel?.turn ?? -1}
+                  className={duel?.turn ? "mbRound move" + duel.move : "mbRound"}
+                >
+                  {squad(duel?.team ?? team)}
+                  {sentinel(monster)}
+                  {!!duel?.turn && (
+                    <>
+                      <i className="mbBolt" />
+                      <strong>−{duel.dealt}</strong>
+                      {!!duel.taken && (
+                        <>
+                          <i className="mbBolt back" />
+                          <strong className="back">−{duel.taken}</strong>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+                <b>
+                  {duel
+                    ? duel.state === "active"
+                      ? "Turno " + (duel.turn + 1) + " / 12"
+                      : duel.state === "won"
+                        ? "Vitória · +" + duel.xp + " XP"
+                        : "Derrota"
+                    : "Recorde · " + d.peak}
+                </b>
+              </div>
+              {duel ? (
+                duel.state === "active" ? (
+                  <>
+                    <h3>
+                      {threats[duel.threat]} ·{" "}
+                      {duel.charge === 3 ? "Ataque carregado!" : "Energia " + duel.charge + "/3"}
+                    </h3>
+                    <div className="mbPowers">
+                      {tactics.map((t, i) => (
+                        <button
+                          key={t}
+                          disabled={busy}
+                          aria-pressed={duel.threat === i}
+                          onClick={() => act("strike", duel.turn, duel.id, undefined, undefined, i)}
+                        >
+                          <i style={picture([2, 13, 9, 15][i]!)} />
+                          {t}
+                          <small>
+                            {["Reduz dano", "Ataque forte", "Ataque preciso", "Recupera vida"][i]}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                    <p aria-live="polite">
+                      {duel.turn > 0
+                        ? "Dano " +
+                          duel.dealt +
+                          " · Recebido " +
+                          duel.taken +
+                          " · Cura " +
+                          duel.heal
+                        : "Use a técnica dourada para contra-atacar."}
+                    </p>
+                    <button disabled={busy} onClick={() => act("retreat", 0, duel.id)}>
+                      Recuar
+                    </button>
+                  </>
+                ) : (
+                  action("Continuar", "retreat", 0, false, duel.id)
+                )
+              ) : Math.floor(d.peak / 5) > d.buffs.length ? (
                 <>
                   <h3>Escolha uma mutação</h3>
                   {tactics.map((t, i) => action(t, "mutate", i))}
@@ -578,21 +989,18 @@ export default function Exploration({ close }: { close: () => void }) {
               ) : (
                 <>
                   {group}
-                  <p>Escolha a resposta à ameaça. {tactics[floor % 4]} concede vantagem.</p>
-                  <div className="xTeam">
-                    {tactics.map((t, i) => (
-                      <button key={i} aria-pressed={stance === i} onClick={() => plan(i)}>
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                  {action("Batalhar", "tower", floor, !team.length)}
-                  {d.peak > 0 && action("Treinar · Andar " + d.peak, "tower", d.peak, !team.length)}
+                  {action("Entrar em combate", "tower", floor, !team.length)}
+                  {d.peak > 0 && (
+                    <button disabled={busy || !team.length} onClick={() => act("tower", d.peak)}>
+                      Treinar · Andar {d.peak}
+                    </button>
+                  )}
                 </>
               )}
-              {reports}
-              <h3>Ranking semanal</h3>
-              <Board rows={d.tower} />
+              <details>
+                <summary>Ranking semanal</summary>
+                <Board rows={d.tower} />
+              </details>
             </>
           )}
         </>

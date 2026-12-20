@@ -23,6 +23,7 @@ type MiniApp = {
   };
   initData: string;
   ready: () => void;
+  viewportHeight?: number;
   viewportStableHeight?: number;
   safeAreaInset?: Insets;
   contentSafeAreaInset?: Insets;

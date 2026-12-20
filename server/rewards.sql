@@ -24,6 +24,21 @@ create table if not exists public.reward_matches(
  attempts int not null default 0,finished boolean not null default false,receipt jsonb,
  fingerprint text,points int not null default 0,alpha int not null default 0,world int not null default 0,event int not null default 0,
  damage int not null default 0,gp int not null default 0,eligible boolean not null default false,unique(owner,fingerprint));
+-- Internal benchmark per consumed purchase portion. No wallet entries or accrual.
+create or replace view public.reward_active_reference as
+with tranches as (
+ select a.owner,a.id,a.nano,r.days,p.gram_unit,p.fee_bps,
+  (select count(distinct m.day) from public.reward_matches m
+   where m.owner=a.owner and m.eligible and m.started>=a.created_at) active_days
+ from public.av_consumption a cross join public.reward_treasury r cross join public.finance_policy p
+)
+select owner,sum(nano) as consumed_nano,
+ sum(nano::numeric*least(days,active_days))/nullif(sum(nano),0) as weighted_active_days,
+ days as reference_days,
+ round(sum(nano)::numeric/nullif(days::numeric*gram_unit,0)*10000/nullif(10000-fee_bps,0)) as daily_reference_ep
+from tranches group by owner,days,gram_unit,fee_bps;
+revoke all on public.reward_active_reference from public,anon,authenticated;
+grant select on public.reward_active_reference to service_role;
 create index if not exists score_board on public.reward_matches(day,owner);
 create index if not exists score_requests on public.reward_matches(owner,started desc);
 alter table public.reward_treasury enable row level security;

@@ -158,6 +158,7 @@
 
 /* Isolate the supplied game's fixed canvas and styles from the application shell. */
 .game-shell {
+  max-height: 100dvh;
   box-sizing: border-box;
   overflow: hidden;
   position: fixed;

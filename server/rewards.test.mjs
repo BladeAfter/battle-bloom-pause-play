@@ -131,6 +131,8 @@ export async function checkRewards(db, uid) {
   await db.exec("rollback");
   const rewards = (op, data) => api("reward_action", uid, op, data);
   const state = await rewards("state");
+  const activeDays = () => one("(select weighted_active_days::int from reward_active_reference where owner=$1)",uid);
+  assert.equal(await activeDays(),0);
   assert.equal(state.boss.pool, 1500);
   const ticket = { matchId: crypto.randomUUID(), roster: { stage: 0 }, raid: -1 };
   await rewards("begin", ticket);
@@ -155,6 +157,7 @@ export async function checkRewards(db, uid) {
   await rewards("guard", raid);
   await rewards("finish", { ...input, ...raid, fingerprint: "b", boss: 1000, contribution: 6000 });
   assert.equal((await rewards("state")).boss.rank, 1);
+  assert.equal(await activeDays(),1);
   await db.query("insert into user_roles(user_id,role) values ($1,'admin')", [uid]);
   assert.equal((await rewards("state")).boss.rank, 0);
   await db.query("delete from user_roles where user_id=$1 and role='admin'", [uid]);
@@ -179,7 +182,7 @@ export async function checkRewards(db, uid) {
     const settled = await run("settle",proof);
     assert.equal(+settled.av,+pending.av+amount);
     assert.equal((await run("settle",proof)).av,settled.av);
-    assert.deepEqual((await collection()).flowers,[null,[5],[5,10,15,20,25]][i]);
+    assert.deepEqual((await collection()).flowers,[[2],[2,3,5],[2,3,5,7,10]][i]);
   }
   assert.equal((await one("christmas_collection($1)",ids[0])).flowers,null);
   console.log("Alliance, Ambassador and Reward Treasury OK");

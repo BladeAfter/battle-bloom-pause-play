@@ -97,7 +97,8 @@
   min-height: 168px;
   font: bold 17px Georgia;
 }
-.xMap button:first-child {
+.xMap button:first-child,
+.xMap button:last-child {
   grid-column: 1/-1;
 }
 .xMap i,
@@ -193,4 +194,604 @@
 }
 .explore button:active:enabled {
   transform: translateY(2px);
+}
+
+.explore {
+  background:
+    linear-gradient(#031922aa, #02191dea 60%, #020f16fa),
+    url(/bloom/territory-1.webp) center/cover;
+  padding: var(--launch-top, 0px) 10px max(40px, var(--launch-bottom, 0px));
+  scroll-padding-top: 58px;
+}
+.explore header {
+  z-index: 30;
+  background: linear-gradient(#0b3940, #041620);
+  border-bottom: 1px solid #ecc773;
+  box-shadow: 0 4px 16px #00101888;
+  font: bold 17px Georgia;
+  color: #fff1bc;
+  padding: 4px;
+  margin-bottom: 6px;
+}
+.explore header button {
+  width: 42px;
+  height: 42px;
+  background: radial-gradient(at top, #75542c, #211605 70%);
+  border: 2px solid #ebb95d;
+  padding: 0;
+}
+.explore main {
+  overflow-wrap: anywhere;
+}
+.explore h3 {
+  font-size: 17px;
+  margin: 9px auto;
+}
+.explore p {
+  margin: 0;
+  padding: 6px;
+  font-size: 13px;
+}
+.explore .xAction {
+  border-radius: 26px;
+  min-height: 45px;
+  background: linear-gradient(#ffeb91, #e79124 47%, #b15109 53%, #dd8512);
+  font-weight: 900;
+  color: #fff9dc;
+  text-shadow:
+    0 1px 3px #562103,
+    0 1px 1px #311000;
+  box-shadow:
+    0 3px #572803,
+    0 5px 13px #0008,
+    inset 0 2px 3px #fff7aa;
+  width: min(96%, 370px);
+  margin: 8px auto 12px;
+}
+.explore .mbDock {
+  position: relative;
+  padding: 2px;
+  background: linear-gradient(transparent, #001417 68%);
+}
+.mbStage,
+.explore .xPlot {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px 8px;
+  border: 1px solid #e8c77b;
+  box-shadow:
+    inset 0 0 26px #0008,
+    0 7px 14px #0006;
+  container-type: inline-size;
+}
+.mbStage {
+  height: clamp(212px, 35dvh, 360px);
+  background: url(/bloom/explore.webp) 0 0/400% 400%;
+  padding-top: 9px;
+}
+.mbStage:before,
+.xPlot:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#021219bb, transparent 40%, #02121933 70%, #001019eb);
+  z-index: -1;
+}
+.mbStage > small,
+.mbStage > b,
+.mbStage h2 {
+  color: #fff2bb;
+  font: bold clamp(14px, 4.6cqw, 21px) Georgia;
+  text-shadow:
+    0 2px 4px #000,
+    0 0 8px black;
+  position: relative;
+  z-index: 11;
+}
+.mbStage > b {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  width: 100%;
+  font-size: 15px;
+}
+.mbStage.palace {
+  background: url(/bloom/colony.webp) center/cover;
+  height: clamp(226px, 41dvh, 410px);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+}
+.mbStage.palace:before {
+  background: linear-gradient(transparent 37%, #06211d33, #021412);
+}
+.mbStage.palace img {
+  width: min(30%, 120px);
+  filter: drop-shadow(0 1px 9px #ffdf7a);
+  animation: mbHover 3s ease-in-out infinite;
+}
+.mbStage.palace h2 {
+  margin: 5px 8px 14px;
+  font-size: clamp(21px, 6cqw, 30px);
+}
+.mbGlow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.mbGlow i {
+  position: absolute;
+  bottom: -8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fffea6;
+  box-shadow: 0 0 7px 2px #ffb620;
+  animation: mbFly 5s infinite linear;
+}
+.mbGlow i:nth-child(odd) {
+  background: #abfff1;
+  box-shadow: 0 0 8px #39ffa9;
+  animation-duration: 3.8s;
+}
+.mbSquad {
+  position: absolute;
+  bottom: 14%;
+  left: 4%;
+  width: 46%;
+  height: 47%;
+  filter: drop-shadow(0 5px 4px #00181d);
+  z-index: 2;
+}
+.mbSquad > div {
+  position: absolute;
+  width: 53%;
+  max-width: 118px;
+  animation: mbHover 2.7s ease-in-out infinite;
+}
+.mbSquad > div:nth-child(even) {
+  animation-delay: -1s;
+}
+.explore .mbSquad .plant-portrait {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.mbEnemy {
+  clip-path: inset(1.8% 0);
+  position: absolute;
+  bottom: 15%;
+  right: 4%;
+  width: 42%;
+  max-width: min(190px, 21dvh);
+  aspect-ratio: 1;
+  background: url(/bloom/sentinels.webp) 0 0/200% 200%;
+  filter: drop-shadow(0 7px 5px #001);
+  animation: mbHover 2.6s ease-in-out infinite;
+}
+.mbEnemy.titan {
+  clip-path: inset(0 2%);
+  background-image: url(/bloom/titans.webp);
+  background-size: 300% 100%;
+  width: 52%;
+  right: 1%;
+  max-width: min(220px, 21dvh);
+}
+.mbRival {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(-1);
+}
+.mbHp,
+.mbBossHp {
+  display: flex;
+  gap: 16px;
+  margin: 6px auto;
+  width: 91%;
+  position: relative;
+  z-index: 12;
+  font: bold 12px system-ui;
+  text-shadow: 0 1px 4px black;
+  color: white;
+}
+.mbHp span {
+  width: 50%;
+}
+.mbBossHp {
+  display: block;
+}
+.explore progress {
+  display: block;
+  height: 12px;
+  width: 100%;
+  appearance: none;
+  background: #100c16;
+  border-radius: 16px;
+  border: 1px solid #f3cb72;
+  overflow: hidden;
+  margin: 3px auto;
+}
+.explore progress::-webkit-progress-bar {
+  background: #26101f;
+}
+.explore progress::-webkit-progress-value {
+  background: linear-gradient(#dbff8a, #38bf66, #087240);
+  transition: width 0.45s;
+}
+.mbHp span:last-child progress::-webkit-progress-value,
+.mbBossHp progress::-webkit-progress-value {
+  background: linear-gradient(#ffb1a5, #ed2448, #a60026);
+}
+.mbRound {
+  --spark: #3edfff;
+}
+.move1 {
+  --spark: #ff7400;
+}
+.move2 {
+  --spark: #bf7bff;
+}
+.move3 {
+  --spark: #57ff70;
+}
+.mbRound .mbSquad {
+  animation: mbLunge 0.4s ease-out;
+}
+.mbRound .mbEnemy {
+  animation:
+    mbHit 0.45s 0.36s,
+    mbHover 2.6s 1s infinite;
+}
+.mbBolt {
+  position: absolute;
+  left: 20%;
+  bottom: 31%;
+  width: 8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow:
+    0 0 10px 6px var(--spark),
+    0 0 22px 10px var(--spark),
+    -24px 0 10px var(--spark);
+  z-index: 9;
+  animation: mbFire 0.62s both;
+}
+.mbBolt.back {
+  animation-direction: reverse;
+  animation-delay: 0.52s;
+  --spark: #ff3456;
+  opacity: 0;
+  animation-fill-mode: forwards;
+}
+.mbRound strong {
+  position: absolute;
+  right: 14%;
+  top: 40%;
+  font: 900 28px Georgia;
+  color: #fff69e;
+  text-shadow:
+    0 2px 4px #38080a,
+    1px 0 #711;
+  animation: mbFloat 0.9s 0.32s both;
+  z-index: 12;
+}
+.mbRound strong.back {
+  left: 12%;
+  right: auto;
+  color: #ffc0af;
+  animation-delay: 0.88s;
+}
+.explore .xTeam,
+.mbPowers,
+.mbTabs,
+.mbRoute {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+  padding: 0;
+  overflow: visible;
+}
+.explore .xTeam button,
+.mbPowers button,
+.mbRoute button {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+  padding: 5px;
+  line-height: 1.2;
+}
+.explore .mbRoster,
+.mbFound .xTeam {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-height: 192px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3px;
+}
+.explore .mbRoster button {
+  font-size: 11px;
+  padding: 3px;
+  border-radius: 24px 24px 10px 10px;
+}
+.explore .mbRoster button:disabled {
+  opacity: 0.7;
+}
+.explore .mbRoster .plant-portrait {
+  width: min(100%, 48px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.mbPowers button {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  min-height: 48px;
+  text-align: left;
+}
+.mbPowers i,
+.mbRoute i {
+  display: block;
+  width: 31px;
+  aspect-ratio: 1;
+  background: url(/bloom/spells.webp) 0 0/400% 400%;
+  grid-row: 1/3;
+  filter: drop-shadow(0 1px 4px #001);
+}
+.mbRoute {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.mbRoute i {
+  width: 100%;
+  border-radius: 50%;
+  margin-bottom: 5px;
+  background-image: url(/bloom/explore.webp);
+}
+.mbTravel .mbSquad {
+  animation: mbTravel 8s linear infinite;
+}
+.mbVoyage,
+.mbFound,
+.mbClan {
+  background: linear-gradient(100deg, #0d3630, #041526);
+  border: 1px solid #9f874e;
+  border-radius: 20px;
+  margin: 10px auto;
+  padding: 10px;
+}
+.explore .mbVoyage button:not(.xAction) {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 32px;
+}
+.explore .mbFound img {
+  margin: auto;
+  max-width: 100%;
+}
+.explore .xPlot {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  aspect-ratio: auto;
+  min-height: clamp(230px, 40dvh, 390px);
+  background-size: 400% 400%;
+  padding: 14% 6% 6%;
+  align-content: end;
+}
+.explore .xPlot button {
+  position: relative;
+  width: min(100%, 78px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #ffdc7d;
+  background: radial-gradient(#89ffbb77, #043626e0);
+  box-shadow:
+    inset 0 -6px 12px #005439,
+    0 5px 0 #745721,
+    0 0 15px #9bf77877;
+  font-size: 26px;
+}
+.explore .xPlot .plant-portrait {
+  width: 94%;
+  height: auto;
+  aspect-ratio: 1;
+  animation:
+    mbBloom 0.65s,
+    mbHover 3s 0.65s infinite;
+}
+.mbCrop {
+  position: absolute;
+  top: 12%;
+  left: 0;
+  width: 100%;
+  color: #ffe691;
+  font: bold 25px Georgia;
+  animation: mbFloat 2s both;
+}
+@keyframes mbHover {
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes mbBloom {
+  from {
+    transform: scale(0.1);
+    filter: brightness(3);
+  }
+}
+@keyframes mbFly {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(12px, -380px);
+    opacity: 0;
+  }
+}
+@keyframes mbFire {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  30% {
+    opacity: 1;
+  }
+  72% {
+    transform: translateX(600%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(600%) scale(3);
+    opacity: 0;
+  }
+}
+@keyframes mbLunge {
+  48% {
+    transform: translateX(19%);
+  }
+}
+@keyframes mbHit {
+  35% {
+    transform: translateX(7%);
+    filter: brightness(2);
+  }
+}
+@keyframes mbFloat {
+  0% {
+    opacity: 0;
+  }
+  28%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+@keyframes mbTravel {
+  0% {
+    left: 2%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 69%;
+    opacity: 0;
+  }
+}
+@media (min-width: 520px) {
+  .explore .mbRoster {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mbPowers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-height: 510px) {
+  .mbStage {
+    height: 215px;
+  }
+  .mbStage .mbEnemy {
+    max-width: 128px;
+  }
+  .mbSquad > div {
+    max-width: 74px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mbGlow,
+  .mbBolt,
+  .mbRound strong {
+    display: none;
+  }
+}
+.explore .mbRoster {
+  display: flex;
+  justify-content: center;
+  max-height: none;
+  overflow: visible;
+}
+.explore .mbRoster button {
+  width: calc(25% - 5px);
+  max-width: 98px;
+}
+.mbPager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.explore .mbPager h3 {
+  margin: 6px 0;
+}
+.explore .mbPager button {
+  font: bold 24px Georgia;
+  min-width: 42px;
+  padding: 0;
+}
+.mbPager small {
+  font: 12px system-ui;
+}
+.xMap .mbEnemy {
+  position: absolute;
+  inset: auto 0 35%;
+  margin: auto;
+  z-index: 0;
+  width: 94px;
+  max-width: 64%;
+  aspect-ratio: 1;
+}
+.xMap b,
+.xMap small {
+  position: relative;
+  z-index: 1;
+}
+.mbPowers i {
+  align-self: center;
+}
+.mbPowers button {
+  grid-template-rows: 1fr;
+}
+.mbPowers button:has(small) {
+  grid-template-rows: 1fr 1fr;
+}
+.mbPowers button:not(:has(small)) i {
+  grid-row: auto;
+}
+.explore .xPlot:has(button:nth-of-type(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8% 17%;
+}
+.explore .mbStage.arena {
+  height: clamp(176px, 30dvh, 330px);
+}
+@media (max-height: 620px) {
+  .mbStage.raid,
+  .mbStage.tower {
+    height: 190px;
+  }
+  .explore .mbRoster .plant-portrait {
+    width: 36px;
+  }
+  .explore .mbPowers button {
+    min-height: 42px;
+    padding: 3px;
+  }
 }

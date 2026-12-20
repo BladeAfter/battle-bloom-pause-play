@@ -43,11 +43,36 @@ await db.exec("update bloom_runs set due=now()");
 await run("collect", { id });
 await assert.rejects(run("collect", { id }));
 await assert.rejects(run("tower", { n: 9, team }));
-for (let n = 1; n <= 5; n++) assert.equal((await run("tower", { n, team })).peak, n);
+async function battle(n) {
+  const key = crypto.randomUUID();
+  let d = await run("tower", { n, team }, key);
+  assert.equal((await run("tower", { n, team }, key)).duel.id, key);
+  if (n === 1) {
+    await assert.rejects(run("send", { team }));
+    await assert.rejects(run("strike", { id: key, n: 2 }));
+    await assert.rejects(run("tower", { n, team }));
+  }
+  while (d.duel.state === "active") {
+    const v = { id: key, n: d.duel.turn, stance: d.duel.threat };
+    const ticket = crypto.randomUUID();
+    d = await run("strike", v, ticket);
+    if (n === 1 && v.n === 0) {
+      assert.equal((await run("strike", v, ticket)).duel.turn, 1);
+      await assert.rejects(run("strike", v));
+    }
+  }
+  assert.equal(d.duel.state, "won");
+  await run("retreat", { id: key });
+  return d;
+}
+for (let n = 1; n <= 5; n++) assert.equal((await battle(n)).peak, n);
 await assert.rejects(run("tower", { n: 6, team }));
 await run("mutate");
-const sixth = await run("tower", { n: 6, team });
-assert.equal(sixth.xp, (await run("tower", { n: 6, team })).xp);
+const sixth = await battle(6);
+assert.equal(sixth.xp, (await battle(6)).xp);
+await db.exec(
+  "update bloom_log set moment=now()-interval '2 minutes' where action in ('strike','tower_start','retreat')",
+);
 console.log("Expedições e Torre OK");
 await run("plant", { team: [team[0]] });
 await db.exec("update bloom_explorers set harvested=now()-interval '48 hours'");
@@ -76,6 +101,40 @@ await assert.rejects(run("hunt", { team }));
 console.log("Arena e colônias OK");
 await db.query("select bloom_pulse($1),bloom_pulse($1)", [uid]);
 assert.equal((await db.query("select * from bloom_sessions")).rows.length, 1);
+await assert.rejects(run("patrol", { n: 100 }));
+await db.query("update profiles set highest_stage=10 where user_id=$1", [uid]);
+await assert.rejects(run("patrol"));
+await db.query(
+  "insert into verified_matches(match_id,user_id,stage,action_count,boss,reward) values(gen_random_uuid(),$1,9,8,true,250)",
+  [uid],
+);
+const initial = await run("patrol", { n: 99 });
+assert.equal(initial.patrol.stage, 10);
+await assert.rejects(run("patrol"));
+await assert.rejects(run("return_afk", { cycles: 100 }));
+const shift = (hours) =>
+  db.query(
+    "update bloom_explorers set patrol_start=patrol_start-make_interval(hours=>$2) where player=$1",
+    [uid, hours],
+  );
+await shift(7);
+const request = crypto.randomUUID();
+const claim = () => run("return_afk", {}, request);
+await Promise.all([claim(), claim()]);
+const returned = await run("read");
+assert.equal(returned.xp, initial.xp + 3);
+assert.equal(returned.patrol.nextMinutes, 300);
+await assert.rejects(run("return_afk"));
+await shift(500);
+assert.equal((await run("read")).patrol.cycles, 28);
+assert.equal((await run("return_afk")).xp, initial.xp + 87);
+assert.equal(
+  (await db.query("select sum(amount)::int as energy from economy_ledger where operation='patrol'"))
+    .rows[0].energy,
+  87,
+);
+assert.equal((await run("read", {}, crypto.randomUUID(), other)).patrol.started, null);
+console.log("Patrulha AFK OK");
 await db.exec("set role authenticated");
 await assert.rejects(run("read"));
 await assert.rejects(db.exec("select * from bloom_retention"));

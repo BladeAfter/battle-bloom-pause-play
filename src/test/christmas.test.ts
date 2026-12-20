@@ -8,17 +8,17 @@ describe("Natal em Flor", () => {
     expect(christmasCollection("0", CHRISTMAS_CLOSES - 1).phase).toBe("live");
     expect(christmasCollection("0", CHRISTMAS_CLOSES).phase).toBe("closed");
   });
-  it("unlocks exactly the reached 5, 10, 15, 20 and 25 TON goals", () => {
-    for (const goal of [5, 10, 15, 20, 25]) {
+  it("unlocks exactly the reached 2, 3, 5, 7 and 10 TON goals", () => {
+    for (const goal of [2, 3, 5, 7, 10]) {
       const threshold = BigInt(goal) * 1000000000n;
       expect(christmasCollection(String(threshold - 1n), CHRISTMAS_OPENS).flowers).not.toContain(goal);
       expect(christmasCollection(String(threshold), CHRISTMAS_OPENS).flowers).toContain(goal);
     }
-    expect(christmasCollection("25000000000", CHRISTMAS_OPENS).flowers).toEqual([5,10,15,20,25]);
+    expect(christmasCollection("10000000000", CHRISTMAS_OPENS).flowers).toEqual([2,3,5,7,10]);
   });
   it("keeps earned flowers after the event without resetting the total", () => {
-    expect(christmasCollection("15000000000", CHRISTMAS_CLOSES)).toEqual({
-      nano: "15000000000", phase: "closed", flowers: [5,10,15],
+    expect(christmasCollection("5000000000", CHRISTMAS_CLOSES)).toEqual({
+      nano: "5000000000", phase: "closed", flowers: [2,3,5],
     });
   });
   it("shows genuine zero as an empty collection and rejects invalid totals", () => {

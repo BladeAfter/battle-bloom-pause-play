@@ -14,6 +14,34 @@ export type Plant = {
   form: number | null;
 };
 export type World = {
+  patrol: {
+    stage: number;
+    started: string | null;
+    cycles: number;
+    limit: number;
+    hours: number;
+    energy: number;
+    xp: number;
+    nextMinutes: number;
+  };
+  duel?: {
+    id: string;
+    floor: number;
+    team: string[];
+    power: number;
+    enemy: number;
+    hp: number;
+    foe: number;
+    turn: number;
+    move: number;
+    dealt: number;
+    taken: number;
+    heal: number;
+    charge: number;
+    threat: number;
+    state: "active" | "won" | "lost";
+    xp: number;
+  } | null;
   noOpponent?: boolean;
   now: string;
   xp: number;
@@ -39,7 +67,14 @@ export type World = {
     moment: string;
     value: number;
     gain: number;
-    detail: { power?: number; enemy?: number; floor?: number };
+    detail: {
+      opponents?: number[];
+      attackers?: number[];
+      energy?: number;
+      power?: number;
+      enemy?: number;
+      floor?: number;
+    };
   }[];
   garden: Record<string, number>;
   level: number;

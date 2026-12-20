@@ -76,7 +76,7 @@ A suíte node server/ascensao.test.mjs reinstala o script, compara uma conta exi
 
 ## Natal em Flor · TESTNET
 
-Aplique server/christmas-test.sql após wallet-test.sql. A coleção consulta os recibos confirmados da moeda nativa entre 1º de dezembro de 2026 e 1º de janeiro de 2027, UTC, com fim exclusivo. Cada meta de 5, 10, 15, 20 e 25 unidades libera uma flor na galeria de Eventos. Preserve o histórico após o encerramento. Os itens são cosméticos e não alteram a formação ou a economia.
+Aplique server/christmas-test.sql após wallet-test.sql. A coleção consulta os recibos confirmados da moeda nativa entre 1º de dezembro de 2026 e 1º de janeiro de 2027, UTC, com fim exclusivo. Cada meta de 2, 3, 5, 7 e 10 unidades libera uma flor na galeria de Eventos. Preserve o histórico após o encerramento. Os itens são cosméticos e não alteram a formação ou a economia.
 
 
 ## Atualização de instalações existentes

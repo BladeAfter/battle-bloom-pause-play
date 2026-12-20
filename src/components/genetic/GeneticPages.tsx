@@ -16,7 +16,7 @@ import { rarityNames, stageNames } from "@/lib/genetic";
 import { claimCultivationFn, equipBioimplantFn, metamorphoseGeneticFn, updateDeckFn, updateIdentityFn } from "@/lib/genetic.functions";
 import { GeneticShell } from "./GeneticShell";
 import { PlantPortrait } from "./PlantPortrait";
-import { SpeciesInspector } from "./SpeciesInspector";
+import type { CollectedPlant } from "@/lib/genetic";
 
 function useGeneticPage() {
   const query = useSuspenseQuery(geneticStateQuery());
@@ -31,40 +31,76 @@ function MutationMessage({ error }: { error: Error | null }) {
 
 export function CollectionPage() {
   const { state, refresh } = useGeneticPage();
-  const [deck, setDeck] = useState(state.profile.selectedDeck);
-  const [inspected, setInspected] = useState<string | null>(null);
+  return <Herbarium key={state.profile.userId} state={state} refresh={refresh}/>;
+}
+
+function Herbarium({state,refresh}: ReturnType<typeof useGeneticPage>) {
+  const groups = new Map<number, CollectedPlant[]>();
+  for (const plant of state.plants) {
+    if (!seeds[plant.species]) continue;
+    const copies = groups.get(plant.species) ?? [];
+    if (plant.representative) copies.unshift(plant);
+    else copies.push(plant);
+    groups.set(plant.species, copies);
+  }
+  const [draft, setDraft] = useState<number[]>();
+  const deck = [...new Set(draft ?? state.profile.selectedDeck)].filter(i => groups.get(i)?.[0]?.representative);
+  const [chosen, choose] = useState<Record<number,string>>({});
+  const [focused,setFocus] = useState<CollectedPlant>();
   const updateDeck = useServerFn(updateDeckFn);
   const equip = useServerFn(equipBioimplantFn);
   const mutation = useMutation({ mutationFn: updateDeck, onSuccess: refresh });
   const implantMutation = useMutation({ mutationFn: equip, onSuccess: refresh });
-  const [focusPlant,setFocus]=useState<(typeof state.plants)[number]>();
-  const [filter,setFilter]=useState(-1);
-  const inspectedPlant = state.plants.find((plant) => plant.id === inspected);
-  function toggle(species: number) {
-    setDeck((current) => current.includes(species) ? current.filter((id) => id !== species) : current.length < 6 ? [...current, species] : current);
-  }
   return (
     <GeneticShell state={state} active="Coleção">
-      <section className="section-heading"><small>HERBÁRIO VIVO</small><h1>Coleção de plantas</h1><p>{new Set(state.plants.map(p=>p.species)).size}/24 espécies · {state.plants.length} exemplares. <span>Escolha de duas a seis espécies.</span></p></section>
-      {deck.length<6&&<div className="starterRoster">{Array.from({length:6},(_,j)=>deck[j]!==undefined?<PlantPortrait key={j} species={deck[j]!}/>:<Link key={j} to="/loja" aria-label="Loja">+</Link>)}</div>}
-      <Originals user={state.profile.userId} deck={state.profile.selectedDeck}/>
-      <div className="collection-toolbar"><span>Equipe: <b>{deck.length}/6</b></span><button className="primary-action" disabled={deck.length < 2 || mutation.isPending} onClick={() => mutation.mutate({ data: { deck } })}>Salvar equipe</button></div>
-      <MutationMessage error={mutation.error ?? implantMutation.error} />
-      {inspectedPlant && <SpeciesInspector species={inspectedPlant.species} rarity={inspectedPlant.rarity} stage={inspectedPlant.geneticStage} onClose={() => setInspected(null)} />}
-      {focusPlant&&<Ascension state={state} plant={focusPlant} refresh={refresh} close={()=>setFocus(undefined)}/>}
-      <label className="asc-filter">Filtrar espécie <select value={filter} onChange={e=>setFilter(Number(e.target.value))}><option value={-1}>Todas</option>{seeds.map((seed,i)=><option key={i} value={i}>{seed[1]}</option>)}</select></label>
-      <div className="plant-collection-grid">{state.plants.filter(p=>filter<0||filter===p.species).map((plant) => {
-        const seed = seeds[plant.species]!;
-        const selected = plant.representative&&deck.includes(plant.species);
-        return <article className={`collection-plant rarity-${plant.rarity} ${selected ? "selected" : ""}`} key={plant.id}>
-          <button className="plant-select" onClick={()=>setFocus(plant)}>{plant.starter&&<small>Guardiões iniciais</small>}<PlantPortrait form={plant.hybridForm} species={plant.species} rarity={plant.rarity} stage={plant.geneticStage} /><small>{rarityNames[plant.rarity]}</small><h2>{["Presa de Carvão","Presa Dupla","Quimera Instável","Vapor","Dragão de Vapor","Espinho de Plasma"][plant.hybridForm??-1]??seed[1]}</h2><p>Nível {plant.geneticStage+1} · {seed[2]} energia</p><span>{plant.locked?"Bloqueada · ":""}{plant.representative?"Titular":"Reserva"} · Ver ascensão</span></button>
-          {plant.representative&&<button className="model-open" onClick={()=>toggle(plant.species)} aria-pressed={selected}>{selected?"Remover da equipe":"Adicionar à equipe"}</button>}
-          {plant.species<22&&<button className="model-open" onClick={() => setInspected(plant.id)}>Ver {seed[1]} em 3D</button>}
-          <p className="plant-ability">{skill(plant.species,plant.rarity,seed[8])}</p>
-          <button className="implant-button" disabled={plant.bioimplant >= 3 || state.profile.bioimplants < 1 || implantMutation.isPending} onClick={() => implantMutation.mutate({ data: { collectionId: plant.id } })}>Bioimplantes {plant.bioimplant}/3 · instalar</button>
-          <Link to="/metamorfose">Fortalecer espécie</Link>
-        </article>;
-      })}</div>
+      <section className="herbarium">
+        <header className="grove">
+          <h1>Coleção de plantas</h1>
+          <div className="starterRoster">{Array.from({length:6},(_,j)=>{
+            const plant = groups.get(deck[j]!)?.[0];
+            return plant ? <PlantPortrait key={j} species={plant.species} form={plant.hybridForm} rarity={plant.rarity} stage={plant.geneticStage}/> : <Link key={j} to="/loja" aria-label="Loja">+</Link>;
+          })}</div>
+          <div className="groveTeam"><span>Equipe: <b>{deck.length}/6</b></span>
+            <button disabled={deck.length<2 || mutation.isPending} onClick={()=>mutation.mutate({data:{deck}})}>Salvar equipe</button>
+          </div>
+        </header>
+        <Originals user={state.profile.userId} deck={state.profile.selectedDeck}/>
+        <MutationMessage error={mutation.error ?? implantMutation.error} />
+        {focused && <Ascension state={state} plant={focused} refresh={refresh} close={()=>setFocus(undefined)}/>}
+        <div className="guardianGallery">
+          {[...groups].map(([species,copies])=>{
+            const index=Math.max(0,copies.findIndex(p=>p.id===chosen[species]));
+            const plant=copies[index]!;
+            const seed=seeds[species]!;
+            const selected=deck.includes(species);
+            const cycle=(delta:number)=>choose({...chosen,[species]:copies[(index+delta+copies.length)%copies.length]!.id});
+            return <article key={species} className={`guardian rarity-${plant.rarity}`}>
+              <button className="guardianArt" onClick={()=>setFocus(plant)}>
+                <small>{rarityNames[plant.rarity]}</small>
+                <PlantPortrait form={plant.hybridForm} species={species} rarity={plant.rarity} stage={plant.geneticStage}/>
+                <h2>{["Presa de Carvão","Presa Dupla","Quimera Instável","Vapor","Dragão de Vapor","Espinho de Plasma"][plant.hybridForm??-1]??seed[1]}</h2>
+                <span>Nível {plant.geneticStage+1} · {seed[2]} energia</span>
+              </button>
+              {copies.length>1&&<div className="copyWheel">
+                <button aria-label="Anterior" onClick={()=>cycle(-1)}>‹</button>
+                <span>{plant.representative?"Titular":"Reserva"}<br/>{index+1}/{copies.length}</span>
+                <button aria-label="Próxima" onClick={()=>cycle(1)}>›</button>
+              </div>}
+              <button className="joinTeam" aria-pressed={selected} disabled={!plant.representative||mutation.isPending||(!selected&&deck.length>=6)}
+                onClick={()=>setDraft(selected?deck.filter(i=>i!==species):[...deck,species])}>
+                {!plant.representative?"Reserva":selected?"Remover da equipe":"Adicionar à equipe"}
+              </button>
+              <details>
+                <summary>{plant.locked?"Bloqueada · ":""}{plant.starter?"Guardiões iniciais": "Detalhes"}</summary>
+                <p>{skill(species,plant.rarity,seed[8])}</p>
+                <button onClick={()=>setFocus(plant)}>Ascensão Elemental</button>
+                <button disabled={plant.bioimplant>=3||state.profile.bioimplants<1||implantMutation.isPending} onClick={()=>implantMutation.mutate({data:{collectionId:plant.id}})}>Bioimplantes {plant.bioimplant}/3 · instalar</button>
+                <Link to="/metamorfose">Fortalecer espécie</Link>
+              </details>
+            </article>
+          })}
+        </div>
+      </section>
     </GeneticShell>
   );
 }

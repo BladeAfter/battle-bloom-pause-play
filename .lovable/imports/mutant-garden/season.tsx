@@ -1,3 +1,4 @@
+import { christmasGoals } from "../../../src/lib/christmas";
 import React from "react";
 import { flowerArt } from "./botanical";
 import { locale } from "./language";
@@ -103,8 +104,8 @@ export function Christmas({
           <Flower i={selected} />
         </div>
         <strong className="flowerName">
-          {gifts[selected]} · {5 * (selected + 1)} TON{" "}
-          {data?.flowers?.includes(5 * (selected + 1)) ? "✓" : ""}
+          {gifts[selected]} · {christmasGoals[selected]!} TON{" "}
+          {data?.flowers?.includes(christmasGoals[selected]!) ? "✓" : ""}
         </strong>
       </div>
       <div className="meadowBase">
@@ -114,8 +115,8 @@ export function Christmas({
             <button key={name} aria-pressed={i === selected} onClick={() => select(i)}>
               <Flower i={i} />
               <b>{name}</b>
-              <span>{(i + 1) * 5} TON</span>
-              {data?.flowers?.includes(5 * (i + 1)) && <em aria-label="Conquistada">✓</em>}
+              <span>{christmasGoals[i]!} TON</span>
+              {data?.flowers?.includes(christmasGoals[i]!) && <em aria-label="Conquistada">✓</em>}
             </button>
           ))}
         </div>

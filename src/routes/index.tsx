@@ -91,7 +91,11 @@ function Index() {
     if (!shell) return;
     const app = miniApp();
     const sync = () => {
-      shell.style.height = app?.viewportStableHeight ? app.viewportStableHeight + "px" : "100dvh";
+      // Telegram can still report the expanded height after Android shrinks the WebView.
+      const visible = window.visualViewport?.height || window.innerHeight;
+      const telegram = app?.viewportHeight || app?.viewportStableHeight || visible;
+      const height = Math.floor(Math.min(visible, window.innerHeight, telegram));
+      if (height > 0) shell.style.height = height + "px";
       for (const side of ["top", "left", "right", "bottom"] as const) {
         const inset = (app?.safeAreaInset?.[side] ?? 0) + (app?.contentSafeAreaInset?.[side] ?? 0);
         shell.style.setProperty("--launch-" + side, "max(env(safe-area-inset-" + side + ",0px), " + inset + "px)");
@@ -110,9 +114,15 @@ function Index() {
     sync();
     for (const event of events) app?.onEvent?.(event, sync);
     window.addEventListener("resize", sync);
+    window.visualViewport?.addEventListener("resize", sync);
+    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       for (const event of events) app?.offEvent?.(event, sync);
       window.removeEventListener("resize", sync);
+      window.visualViewport?.removeEventListener("resize", sync);
+      window.removeEventListener("pageshow", sync);
+      document.removeEventListener("visibilitychange", sync);
     };
   }, []);
   function connectGame() {

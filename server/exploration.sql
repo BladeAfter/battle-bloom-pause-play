@@ -31,6 +31,12 @@ create table if not exists bloom_members(
 create index if not exists clan_players on bloom_members(clan);
 create table if not exists bloom_seasons(player uuid references bloom_explorers,season int,division int,primary key(player,season));
 
+ -- One ongoing campaign patrol per player. Preserve the start time across sessions.
+alter table bloom_explorers add column if not exists patrol_start timestamptz;
+alter table bloom_explorers add column if not exists patrol_stage int;
+update bloom_rules set settings='{"patrolHours":6,"patrolLimit":28,"patrolXP":2,"patrolEnergy":3,"patrolStep":10,"patrolMaxBonus":5}'::jsonb || settings;
+create index if not exists patrol_progress on verified_matches(user_id,stage desc);
+ alter table bloom_explorers add column if not exists duel jsonb;
  -- tables
 do $$ declare rel text; begin
  foreach rel in array array['bloom_explorers','bloom_runs','bloom_log','bloom_rules','bloom_members','bloom_clans','bloom_seasons'] loop
@@ -57,6 +63,8 @@ declare
 
   member bloom_members; guild bloom_clans; rival bloom_explorers; season_no int; division_no int; opponent uuid;
 
+ cleared int; cycles int; cycle_seconds int; cycle_limit int; patrol_bonus int; energy int;
+ fight jsonb; turn_no int; move_no int; dealt int; taken int; ally int; foe int; healing int;
  -- variables
 begin
  select highest_stage into strict stage from profiles where user_id=u for update;
@@ -65,7 +73,7 @@ begin
  select * into strict me from bloom_explorers where player=u for update;
  slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
  select array(select x::uuid from jsonb_array_elements_text(v->'team') x) into party;
- if exists(select from bloom_log where ticket=req and player=u and action=op) then op:='read';end if;
+ if exists(select from bloom_log where ticket=req and player=u and action=case when op='tower' then 'tower_start' else op end) then op:='read';end if;
  if op not in ('read','visit') and (select count(*) from bloom_log where player=u and moment>now()-interval '1 minute')>=60 then raise exception 'Rate';end if;
  if op in ('send','tower','raid','defend','attack','hunt','plant') then
   perform 1 from plant_collection where user_id=u and id=any(party) for update;
@@ -89,7 +97,29 @@ begin
   update bloom_explorers set season=season_no,rating=1000 where player=u returning * into me;
  end if;
  select * into member from bloom_members where player=u;
- if op='send' then
+ select coalesce(max(vm.stage)+1,0) into cleared from verified_matches vm where vm.user_id=u and vm.stage>=0 and vm.stage<(select highest_stage from profiles where user_id=u);
+ cycle_seconds:=(cfg->>'patrolHours')::int*3600;
+ cycle_limit:=(cfg->>'patrolLimit')::int;
+ if cycle_seconds<=0 or cycle_limit<=0 then raise exception 'Patrol config';end if;
+ cycles:=case when me.patrol_start is null then 0 else
+  least(cycle_limit,greatest(0,floor(extract(epoch from now()-me.patrol_start)/cycle_seconds)))::int end;
+ patrol_bonus:=least((cfg->>'patrolMaxBonus')::int,coalesce(me.patrol_stage,cleared)/(cfg->>'patrolStep')::int);
+ if op='send' and me.duel->>'state'='active' and (me.duel->'team') ?| party::text[] then raise exception 'Fighting';end if;
+ if op='patrol' then
+  if me.patrol_start is not null or cleared<1 then raise exception 'Patrol unavailable';end if;
+  update bloom_explorers set patrol_start=now(),patrol_stage=cleared where player=u;
+ elsif op='return_afk' then
+  if cycles<1 then raise exception 'Not ready';end if;
+  reward:=cycles*((cfg->>'patrolXP')::int+patrol_bonus);
+  energy:=cycles*(cfg->>'patrolEnergy')::int;
+  outcome:=cycles;
+  result:=jsonb_build_object('stage',me.patrol_stage,'energy',energy);
+  update profiles set bioenergia=bioenergia+energy where user_id=u;
+  insert into economy_ledger(user_id,operation,resource,amount,reference) values(u,'patrol','bioenergy',energy,req::text);
+  update bloom_explorers set patrol_start=least(now(),case when cycles=cycle_limit then now()
+   else patrol_start+make_interval(secs=>cycles*cycle_seconds) end),patrol_stage=greatest(patrol_stage,cleared) where player=u;
+  cycles:=0;
+ elsif op='send' then
   if target not between 0 and 4 or stage<(cfg->'stages'->>target)::int or strength<(cfg->'power'->>target)::int
    or (select count(*) from bloom_runs where player=u and not collected)>=slots then raise exception 'Locked';end if;
   select count(*) into affinity from unnest(species_list) x where cfg->'bonus'->target @> to_jsonb(array[x]);
@@ -105,18 +135,48 @@ begin
   update bloom_explorers set buffs=array_append(buffs,target) where player=u;
  elsif op='tower' then
   if target not between 1 and least(me.peak+1,(cfg->>'floors')::int) or cardinality(me.buffs)<(target-1)/5 then raise exception 'Floor';end if;
-  -- The chosen formation counters one of four enemy patterns.
+  if me.duel is not null then raise exception 'Finish previous encounter';end if;
   enemy:=110+target*5+case when target=100 then 100 when target%25=0 then 75 when target%10=0 then 45 else 0 end;
-  points:=strength+least(100,me.xp/10)+case when (v->>'stance')::int=target%4 then 55 else 0 end
-    +(select coalesce(sum(case when x=target%4 then 17 else 6 end),0) from unnest(me.buffs)x);
-  result:=jsonb_build_object('power',points,'enemy',enemy,'floor',target);
-  if points>=enemy then
-   outcome:=target;
-   if target>me.peak then
-    reward:=(cfg->>'floorXP')::int;
-    update bloom_explorers set peak=target where player=u;
-   end if;
+  points:=strength+least(100,me.xp/10)+(select coalesce(sum(case when x=target%4 then 17 else 6 end),0) from unnest(me.buffs)x);
+  fight:=jsonb_build_object('id',req,'floor',target,'team',party,'power',points,'enemy',enemy,'hp',points,'foe',enemy,
+    'turn',0,'threat',target%4,'state','active','charge',0);
+  update bloom_explorers set duel=fight where player=u;
+ elsif op='retreat' then
+  if me.duel is null or (me.duel->>'id') is distinct from v->>'id' then raise exception 'Encounter';end if;
+  update bloom_explorers set duel=null where player=u;
+ elsif op='strike' then
+  fight:=me.duel;
+  turn_no:=(fight->>'turn')::int;
+  move_no:=(v->>'stance')::int;
+  if fight is null or fight->>'state'<>'active' or (fight->>'id') is distinct from v->>'id' or target<>turn_no or move_no is null or move_no not between 0 and 3 then raise exception 'Stale turn';end if;
+  points:=(fight->>'power')::int;enemy:=(fight->>'enemy')::int;
+  ally:=(fight->>'hp')::int;foe:=(fight->>'foe')::int;
+  dealt:=greatest(1,points/(case move_no when 1 then 4 when 2 then 5 else 7 end));
+  taken:=greatest(1,enemy/5);
+  if move_no=0 then taken:=taken/2;end if;
+  if move_no=(fight->>'threat')::int then dealt:=dealt+points/12;taken:=taken/2;end if;
+  if (fight->>'charge')::int=3 then dealt:=dealt+points/4;end if;
+  healing:=case when move_no=3 then least(points-ally,points/10) else 0 end;
+  dealt:=least(foe,dealt);foe:=foe-dealt;
+  taken:=case when foe=0 then 0 else least(ally+healing,taken) end;
+  ally:=ally+healing-taken;
+  fight:=fight||jsonb_build_object('hp',ally,'foe',foe,'turn',turn_no+1,'move',move_no,
+    'dealt',dealt,'taken',taken,'heal',healing,'charge',(turn_no+1)%4,'threat',floor(random()*4)::int);
+  if foe=0 or ally=0 or turn_no>=11 then
+    target:=(fight->>'floor')::int;
+    if foe=0 then
+     outcome:=target;
+     if target>me.peak then
+      reward:=(cfg->>'floorXP')::int;
+      update bloom_explorers set peak=target where player=u;
+     end if;
+    end if;
+    fight:=fight||jsonb_build_object('state',case when foe=0 then 'won' else 'lost' end,'xp',reward);
+    insert into bloom_log(ticket,player,action,value,gain,detail) values(gen_random_uuid(),u,'tower',outcome,reward,
+       jsonb_build_object('floor',target,'power',points,'enemy',enemy));
+    reward:=0;outcome:=0;
   end if;
+  update bloom_explorers set duel=fight where player=u;
   elsif op='plant' then
   if target>=4+me.incubator or target<0 or cardinality(party)<>1 then raise exception 'Slot';end if;
   update bloom_explorers set garden=coalesce((select jsonb_object_agg(key,value) from jsonb_each(garden) where value<>to_jsonb(species_list[1])),'{}')||jsonb_build_object(target,species_list[1]),harvested=now() where player=u;
@@ -167,7 +227,7 @@ begin
   points:=strength+case when (v->>'stance')::int=rival.defense[1]%4 then 30 else 0 end;
   outcome:=case when points>=enemy then 15 else -10 end;
   update bloom_explorers set rating=greatest(900,rating+outcome) where player=u;
-  result:=jsonb_build_object('enemy',enemy,'power',points,'rival',rival.tag,'season',season_no);
+  result:=jsonb_build_object('enemy',enemy,'power',points,'rival',rival.tag,'opponents',rival.defense,'attackers',species_list,'season',season_no);
   insert into bloom_log(ticket,player,action,value,detail) values(gen_random_uuid(),rival.player,'defense',-outcome,result-'rival');
  elsif op='create' and member.player is null and length(trim(v->>'name')) between 3 and 24 then
   insert into bloom_clans(clan,title,description,emblem) values(req,v->>'name',v->>'description',target%4);
@@ -198,7 +258,7 @@ begin
  elsif op<>'read' then raise exception 'Unknown action';
  end if;
  if op<>'read' then
-  insert into bloom_log(ticket,player,action,value,gain,detail) values(req,u,op,outcome,reward,result);
+  insert into bloom_log(ticket,player,action,value,gain,detail) values(req,u,case when op='tower' then 'tower_start' else op end,outcome,reward,result);
  end if;
  update bloom_explorers set xp=xp+reward,seen=now() where player=u returning * into me;
  slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
@@ -225,11 +285,16 @@ begin
  'finds',coalesce((select jsonb_agg(jsonb_build_object('s',species,'r',rarity,'at',created_at)) from discovery_history where user_id=u),'[]'),
  'recipes',coalesce((select jsonb_agg(jsonb_build_object('a',a,'b',b,'kind',kind)) from hybrid_experiments where user_id=u),'[]'));
 
+ extra:=extra||jsonb_build_object('patrol',jsonb_build_object(
+ 'stage',coalesce(me.patrol_stage,cleared),'started',me.patrol_start,'cycles',cycles,'limit',cycle_limit,
+ 'hours',cycle_seconds/3600,'energy',(cfg->>'patrolEnergy')::int,
+ 'xp',(cfg->>'patrolXP')::int+least((cfg->>'patrolMaxBonus')::int,coalesce(me.patrol_stage,cleared)/(cfg->>'patrolStep')::int),
+ 'nextMinutes',greatest(0,ceil(extract(epoch from me.patrol_start+make_interval(secs=>(cycles+1)*cycle_seconds)-now())/60))));
  -- summaries
- return extra||jsonb_build_object('now',now(),'xp',me.xp,'peak',me.peak,'stage',stage,'slots',slots,'rules',cfg,'buffs',me.buffs,
+ return extra||jsonb_build_object('duel',me.duel,'now',now(),'xp',me.xp,'peak',me.peak,'stage',stage,'slots',slots,'rules',cfg,'buffs',me.buffs,
  'plants',coalesce((select jsonb_agg(jsonb_build_object('id',id,'s',species,'r',rarity,'g',genetic_stage,'power',80+rarity*12+genetic_stage*10+bioimplant*4,'origin',origin,'form',hybrid_form,'at',acquired_at) order by species,rarity desc,acquired_at) from plant_collection where user_id=u),'[]'),
  'runs',coalesce((select jsonb_agg(jsonb_build_object('id',ticket,'team',squad,'zone',zone,'due',due,'chance',bloom_runs.chance)) from bloom_runs where player=u and not collected),'[]'),
- 'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u order by moment desc limit 20)h),'[]'),
+ 'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u and action not in ('strike','retreat','tower_start') order by moment desc limit 20)h),'[]'),
  'tower',coalesce((select jsonb_agg(h) from (select nickname,max(value) score from bloom_log join profiles on player=user_id where moment>=week_start and action='tower' and value>0 and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)h),'[]'));
 end $$;
 revoke all on function bloom_explore(uuid,text,uuid,jsonb) from public,anon,authenticated;
