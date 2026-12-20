@@ -30,8 +30,7 @@ export async function readVip(userId: string) {
 
 // Settle elapsed time through the same locked RPC as manual collection.
 // No extra cycles or rewards, even with simultaneous logins.
-export async function syncVipPatrol(u: string) {
-  const vip = await readVip(u);
+export async function syncVipPatrol(u: string, vip: Awaited<ReturnType<typeof readVip>>) {
   if (!vip.level) return;
   const run = (op: string) =>
     gardenRpc<World>("bloom_explore", { u, op, req: crypto.randomUUID(), v: {} });

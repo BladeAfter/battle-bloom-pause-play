@@ -36,6 +36,7 @@ import { garden, colors } from "./garden.ts";
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
+  vip?: import("../../../src/lib/vip").Vip | null;
   preferences:{quality:number;sound:boolean;stage:number;language:string};
   friends:{name:string;ids:number[]}[];
   profile: { starterJourney?:boolean;welcomePending?:boolean;nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
@@ -616,6 +617,7 @@ function UI({prepared}: {prepared:boolean}) {
         "store", "missions", "events", "invites",
       ].includes(mode) && (
         <Lobby
+          vip={account?.vip ?? null}
           player={player()}
           income={income}
           dna={saved.dna}

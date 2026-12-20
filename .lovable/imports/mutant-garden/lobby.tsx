@@ -1,3 +1,4 @@
+import {VipBadge} from "./vip-badge";
 import {locale} from "./language";
 import {Badge,type Player} from "./player.tsx"
 import React from "react";
@@ -67,7 +68,7 @@ export function Art({ id }: { id: number }) {
     </span>
   );
 }
-export function Lobby({player,
+export function Lobby({player, vip,
   go,
   dna,
   income,
@@ -77,6 +78,7 @@ export function Lobby({player,
   account,
   amber,
 }: {
+  vip:import("../../../src/lib/vip").Vip|null;
   player:Player;go: (v: string) => void;
   dna: number;
   income: number;
@@ -173,6 +175,7 @@ export function Lobby({player,
           <Icon id="gear" />
         </button>
       </div>
+      <VipBadge vip={vip} wallet={()=>go("wallet")}/>
       <img className="haven-title" src="./bloom/mutabloom.webp" alt="MUTA BLOOM" />
       <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
         {greeting && <><span>O jardim conta com você!</span>{[0,1,2,3,4,5].map(n=><i key={n} aria-hidden="true" style={{left:(n%2?92:1)+"%",top:(18+Math.floor(n/2)*28)+"%",animationDelay:n*.07+"s"}}/>)}</>}
