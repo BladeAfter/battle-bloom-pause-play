@@ -31,12 +31,12 @@ export const Route = createFileRoute("/")({
       { title: "Muta Bloom" },
       {
         name: "description",
-        content: "Defenda seu jardim, plante sua equipe e enfrente os infectados em Muta Bloom.",
+        content: "Defend your garden, plant your team and face the infected in Muta Bloom.",
       },
       { property: "og:title", content: "Muta Bloom" },
       {
         property: "og:description",
-        content: "EVOLUA. SOFRA MUTAÇÕES. CONQUISTE.",
+        content: "EVOLVE. MUTATE. CONQUER.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

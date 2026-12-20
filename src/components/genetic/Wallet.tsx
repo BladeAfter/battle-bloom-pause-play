@@ -493,7 +493,7 @@ export function Wallet({
               <>
                 {s.manualRequests?.map(o=><details className="vault-event withdraw" key={o.id}>
                   <summary><Upload/>{t("Saque manual")} · {formatTon(BigInt(o.net_nano))}</summary>
-                  <p>{o.ep} EP · {o.status}</p><p>{o.address}</p>
+                  <p>{o.ep} EP · {t(({pending:"Pendente",paid:"Pago",rejected:"Recusado",cancelled:"Cancelado",canceled:"Cancelado"} as Record<string,string>)[o.status] ?? o.status)}</p><p>{o.address}</p>
                   <p>{t("Taxa")} 10% · {formatTon(BigInt(o.fee_nano))}</p>
                   <p>{t("Aviso ao administrador")} · {t(o.notification_status==="sent"?"Enviado":"Pendente")}</p><small>ID {o.id}</small>
                 </details>)}

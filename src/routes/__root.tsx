@@ -8,21 +8,14 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import geneticCss from "../genetic.css?url";
 import authCss from "../auth.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
-import { readLanguage, translate } from "@/lib/mutabloom-language";
-
-// English on the server and first paint; the saved language applies after hydration.
-function useT() {
-  const [language, setLanguage] = useState(0);
-  useEffect(() => setLanguage(readLanguage()), []);
-  return (text: string) => translate(text, language);
-}
+import { useT } from "@/hooks/use-language";
 
 function NotFoundComponent() {
   const t = useT();
@@ -95,9 +88,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Muta Bloom" },
-      { name: "description", content: "Defenda seu jardim e enfrente os infectados em Muta Bloom." },
+      { name: "description", content: "Defend your garden and face the infected in Muta Bloom." },
       { property: "og:title", content: "Muta Bloom" },
-      { property: "og:description", content: "Defenda seu jardim e enfrente os infectados em Muta Bloom." },
+      { property: "og:description", content: "Defend your garden and face the infected in Muta Bloom." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:site_name", content: "Muta Bloom" },

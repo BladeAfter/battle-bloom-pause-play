@@ -5,7 +5,7 @@ import { GeneticError, GeneticNotFound } from "@/components/genetic/RouteStates"
 
 export const Route = createFileRoute("/_authenticated/missoes")({
   loader: ({ context }) => context.queryClient.ensureQueryData(geneticStateQuery()),
-  head: () => ({ meta: [{ title: "Missões genéticas • Muta Bloom" }, { name: "description", content: "Acompanhe objetivos reais de coleção, evolução e campanha." }, { property: "og:title", content: "Missões genéticas • Muta Bloom" }, { property: "og:description", content: "Seu diário de progresso genético." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Genetic Missions • Muta Bloom" }, { name: "description", content: "Track real collection, evolution and campaign goals." }, { property: "og:title", content: "Genetic Missions • Muta Bloom" }, { property: "og:description", content: "Your genetic progress journal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   errorComponent: GeneticError,
   notFoundComponent: GeneticNotFound,
   component: MissionsPage,

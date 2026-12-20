@@ -69,7 +69,7 @@ function archive(){return account?records:saved}
 let account: CloudAccount | null = null,
   matchId = crypto.randomUUID(),
   recordedActions: { tick: number; seq: number; i: number; x: number; y: number }[] = [],
-  victoryState = "",
+  victoryState: string | string[] = "",
   defeatUntil = 0;
 const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
 function battleGenetics(): GeneticSnapshot {
@@ -895,11 +895,11 @@ function frame(t: number) {
         void cloud()!.recordVictory({ matchId,mutantId:g.mutant?.id, stage: g.stage, deck: saved.deck, actions: recordedActions }).then(async (result) => {
           if(ref!==matchId)return;
           if(!result.duplicate)receipt=result;
-          victoryState = result.raid?"Chefão mundial":result.duplicate ? "Vitória já registrada." : `Vitória confirmada: +${result.reward} Biomoedas, +${result.bioenergy} Bioenergia e +1 Semente.`;
+          victoryState = result.raid?"Chefão mundial":result.duplicate ? "Vitória já registrada." : ["Vitória confirmada: +", String(result.reward), " ", "Biomoedas, +", String(result.bioenergy), " ", "Bioenergia e +1 Semente."];
           await syncCloud();
           if(ref===matchId)xpEarned=Math.max(0,player().progress.total-before);
         }).catch((error: Error) => {
-          victoryState = `Vitória não creditada: ${error.message}`;
+          victoryState = ["Vitória não creditada:", " ", error.message];
         });
       } else if (!account) {
         victoryState="Partida de demonstração. Entre na conta para salvar progresso e recompensas.";
