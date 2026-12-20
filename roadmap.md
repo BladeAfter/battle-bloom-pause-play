@@ -10,8 +10,8 @@
 - [x] Depósitos reais em TON liberados na carteira: pedido com comentário único, crédito automático após confirmação na rede, pedido não pago expira em 30 minutos.
 - [ ] Primeiro depósito real pelo Telegram ainda não foi feito; saques continuam desativados na tela até o processamento manual ser montado.
 - [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
-- [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
-- [ ] Progresso antigo do aparelho: aguarda decisão sobre revisão/importação segura.
+- [x] Auditoria do navegador: nenhum saldo ou progresso fica no aparelho; só o idioma. Ganhos e gastos são calculados no servidor.
+- [x] Progresso antigo do aparelho é apagado ao abrir o jogo, sem importar saldos.
 - [x] Restringir as configurações visíveis aos jogadores e confirmar a correção com nova verificação de segurança.
 - [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
 - [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.

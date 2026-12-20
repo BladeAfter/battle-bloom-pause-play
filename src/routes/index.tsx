@@ -48,6 +48,8 @@ export const Route = createFileRoute("/")({
 const Exploration=lazy(()=>import("@/components/Exploration"));
 function Index() {
   const [exploring,explore]=useState(false);
+  // Old device-only progress is erased; the account on the server is the only source.
+  useEffect(() => { try { localStorage.removeItem("mg1"); } catch { /* storage blocked */ } }, []);
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | null>(null);
