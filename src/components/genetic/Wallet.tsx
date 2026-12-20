@@ -1,6 +1,7 @@
 import {nativePayload} from "@/lib/native-gram";
 import {manifestUrl} from "@/lib/ton-manifest";
 import {TON_CHAIN,MAX_TON_DEPOSIT} from "@/lib/ton-payments";
+import {withdrawalQuote,withdrawalAddress,WITHDRAWAL_FEE_BPS} from "@/lib/ton-withdrawals";
 import {
   ArrowLeft,
   Download,
@@ -15,8 +16,8 @@ import { languages, readLanguage, translate } from "@/lib/mutabloom-language";
 import "./wallet.css";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { depositFn,challengeFn, reserveFn, financeFn } from "@/lib/finance.functions";
-import { quote, ton, type Statement, type Policy } from "@/lib/finance";
+import { depositFn,manualWithdrawalFn, financeFn } from "@/lib/finance.functions";
+import { ton, type Statement, type Policy } from "@/lib/finance";
 import type { TonConnectUI } from "@tonconnect/ui";
 function Currency({kind}:{kind:"av"|"ep"|"gram"}) {
   return <i aria-hidden="true" className={"currency-art "+kind}/>;
@@ -115,8 +116,8 @@ export function Wallet({
 }) {
   const requestDeposit=useServerFn(depositFn);
   const run = useServerFn(financeFn);
-  const challenge = useServerFn(challengeFn),
-    reserve = useServerFn(reserveFn);
+  const withdraw = useServerFn(manualWithdrawalFn);
+  const withdrawalId = useRef<string | null>(null);
   const [pending, mark] = useState(false);
   async function deposit(){
     const wallet=connector,account=wallet?.account;
@@ -133,57 +134,19 @@ export function Wallet({
     }catch{note(created?"Aguardando pagamento":"Operação recusada. Confira os limites e a reserva.")}
     finally{mark(false);if(created)void load()}
   }
-  async function requestTest() {
-    if (!s || pending || !connector) return;
-    mark(true);
-    let stop: (() => void) | undefined, timer: number | undefined;
-    function clear() {
-      cleanup.current = undefined;
-      stop?.();
-      window.clearTimeout(timer);
-      mark(false);
-      connector?.setConnectRequestParameters(null);
-    }
+  async function requestWithdrawal() {
+    const account=connector?.account;
+    if(!s?.withdraw||pending||!account||account.chain!==TON_CHAIN)return;
+    const destination=withdrawalAddress(account.address);
+    if(!window.confirm(`${t("Confirmar saque")}\n${destination}\n${formatTon(withdrawalQuote(BigInt(input||0)).net)}`))return;
+    mark(true);note("");
+    withdrawalId.current??=crypto.randomUUID();
     try {
-      const order = { id: crypto.randomUUID(), fee: s.fee,gramUnit:s.gramUnit, amount: Number(input) };
-      const tonProof = await challenge({ data: order });
-      if (connector.connected) await connector.disconnect();
-      connector.setConnectRequestParameters({ state: "ready", value: { tonProof } });
-      stop = connector.onStatusChange(async (w) => {
-        if (!w) return;
-        clear();
-        const item = w.connectItems?.tonProof;
-        if (!item || !("proof" in item) || w.account.chain !== "-3" || !w.account.publicKey)
-          return note("Use uma carteira de teste v4 ou v5 com TON Proof.");
-        try {
-          update(
-            await reserve({
-              data: {
-                ...order,
-                account: {
-                  chain: "-3",
-                  address: w.account.address,
-                  publicKey: w.account.publicKey,
-                },
-                proof: item.proof,
-              },
-            }),
-          );
-          note("EP de teste reservada. Sem envio real. Expira em 15 minutos se não processada.");
-        } catch {
-          note("Prova inválida ou reserva recusada. Atualize o histórico.");
-        }
-      });
-      cleanup.current = clear;
-      timer = window.setTimeout(() => {
-        clear();
-        note("Conexão expirada");
-      }, 120000);
-      await connector.openModal();
-    } catch {
-      clear();
-      note("Não foi possível iniciar o teste.");
-    }
+      const order=await withdraw({data:{id:withdrawalId.current,amount:Number(input),chain:TON_CHAIN,address:account.address}});
+      await load();
+      note(order.notification_status==="sent"?"Manual withdrawal requested. The administrator received your net TON amount.":"Withdrawal reserved. Administrator notification is not confirmed. Do not create another request.");
+    } catch { note("Request not confirmed. The administrator must open @mutabloombot and tap Start. Retry with the same amount."); }
+    finally { mark(false); }
   }
   const [s, update] = useState<Statement>(),
     [msg, note] = useState(""),
@@ -334,10 +297,10 @@ export function Wallet({
   const online = link === "on",
     busy = link === "busy";
   const n = BigInt(input || 0);
-  const fee = s?.fee ?? 1000,
+  const fee = WITHDRAWAL_FEE_BPS,
     rate = s?.rate ?? 10000;
-  const q = quote(n, fee,s?.gramUnit||100000);
-  const gram = (v: bigint) => {
+  const q = withdrawalQuote(n > 1000000000n ? 1000000000n : n);
+  const formatTon = (v: bigint) => {
     const fraction = (v % 1000000000n)
       .toString()
       .padStart(9, "0")
@@ -345,7 +308,7 @@ export function Wallet({
     const sep =
       new Intl.NumberFormat(lang).formatToParts(1.1).find((part) => part.type === "decimal")
         ?.value ?? ".";
-    return fmt(v / 1000000000n) + sep + fraction + " GRAM";
+    return fmt(v / 1000000000n) + sep + fraction + " TON";
   };
   const art = busy ? "tube" : online ? "shield" : "lock";
   return (
@@ -439,6 +402,7 @@ export function Wallet({
                   onClick={() => {
                     show(i);
                     enter("");
+                    withdrawalId.current=null;
                     if (i === 2 && !guest) void load();
                   }}
                 >
@@ -459,12 +423,12 @@ export function Wallet({
                   placeholder={t(tab ? "Quantidade de EP" : "Quantidade de TON")}
                   value={input}
                   disabled={pending}
-                  onChange={(e) => enter(e.target.value.replace(/\D/g, "").slice(0, 15))}
+                  onChange={(e) => {enter(e.target.value.replace(/\D/g, "").slice(0, 10));withdrawalId.current=null;}}
                 />
                 {tab === 1 && s ? (
                   <button
                     disabled={pending}
-                    onClick={() => enter(String(BigInt(s.ep) > BigInt(s.max) ? s.max : s.ep))}
+                    onClick={() => {enter(String(BigInt(s.ep) > BigInt(s.max) ? s.max : s.ep));withdrawalId.current=null;}}
                   >
                     MAX
                   </button>
@@ -493,13 +457,13 @@ export function Wallet({
             ) : tab === 1 ? (
               <>
                 <p>
-                  {t("Prévia em GRAM")} · {fmt(10000)} EP = {gram(10000n*BigInt(s?.gramUnit||100000))}
+                  {fmt(10000)} EP = {formatTon(1000000000n)}
                 </p>
                 <dl>
                   {[
-                    [t("Bruto"), gram(q.gross)],
-                    [t("Taxa") + " " + (fee / 100).toLocaleString(lang) + "%", gram(q.fee)],
-                    [t("Líquido"), gram(q.net)],
+                    [t("Bruto"), formatTon(q.gross)],
+                    [t("Taxa") + " " + (fee / 100).toLocaleString(lang) + "%", formatTon(q.fee)],
+                    [t("Líquido"), formatTon(q.net)],
                   ].map(([name, value]) => (
                     <div key={name}>
                       <dt>{name}</dt>
@@ -511,16 +475,23 @@ export function Wallet({
                   {t("Mínimo")} {fmt(s?.min ?? 10000)} EP · {t("Antes das taxas de rede")}
                 </small>
                 {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
-                {s?.withdraw&&s.native&&<p>TESTNET · {t("Reserva de teste em GRAM")}</p>}
+                {online&&connector?.account&&<code style={{overflowWrap:"anywhere"}}>{withdrawalAddress(connector.account.address)}</code>}
+                <p>Manual payment · 10% fee</p>
                 <button className="vault-action" disabled={!s?.withdraw||!online||wrongNetwork||pending||n<BigInt(s.min)||n>BigInt(s.max)||n>BigInt(s.ep)}
-                   onClick={()=>{if(window.confirm(t("A carteira será reconectada para validar a prova de teste. Continuar?")))void requestTest()}}>
+                   onClick={()=>void requestWithdrawal()}>
                  <Currency kind="ep"/>
-                 {t(pending?"Processando":s?.withdraw?s.native?"Reservar em GRAM de teste":"Reservar em TON de teste":"Confirmar saque")}
+                 {t(pending?"Processando":"Confirmar saque")}
                 </button>
                 {s&&<p>{t("Reservado")} · {fmt(BigInt(s.held))} EP</p>}
               </>
             ) : s ? (
               <>
+                {s.manualRequests?.map(o=><details className="vault-event withdraw" key={o.id}>
+                  <summary><Upload/>Manual withdrawal · {formatTon(BigInt(o.net_nano))}</summary>
+                  <p>{o.ep} EP · {o.status}</p><p>{o.address}</p>
+                  <p>Fee 10% · {formatTon(BigInt(o.fee_nano))}</p>
+                  <p>Administrator notice · {o.notification_status}</p><small>ID {o.id}</small>
+                </details>)}
                 {s.events.map((e) => {
                   const Icon =
                     e.kind === "deposit" ? Download : e.kind === "withdraw" ? Upload : FileClock;
@@ -552,7 +523,7 @@ export function Wallet({
                     </details>
                   );
                 })}
-                {!s.events.length && <p>{t("Sem movimentos")}</p>}
+                {!s.events.length && !s.manualRequests?.length && <p>{t("Sem movimentos")}</p>}
                 {offset > 0 && (
                   <button onClick={() => load("state", undefined, offset - 50)}>
                     {t("Anterior")}

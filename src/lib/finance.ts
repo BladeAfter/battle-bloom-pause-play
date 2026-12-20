@@ -7,6 +7,7 @@ export type Policy = {
   deposit: boolean;
 };
 export type Statement = Policy & {
+  manualRequests?: import("./ton-withdrawals").ManualWithdrawal[];
   native:boolean;
   openDeposit:string|null;
   gramUnit:number;

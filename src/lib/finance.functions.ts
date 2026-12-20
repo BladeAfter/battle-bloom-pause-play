@@ -32,7 +32,11 @@ export const financeFn = createServerFn({ method: "POST" })
         u: context.userId, op: "state", req: data.id, v: { offset: data.offset },
       }).catch(() => null);
       if (!state) throw Error("Saldos não carregados. Tente novamente.");
-      return { ...state, deposit: depositsOpen(), withdraw: false, admin: null };
+      const { manualWithdrawalsOpen } = await import("./ton-withdrawals.server");
+      const requests=await context.supabase.from("ton_withdrawal_requests").select("id,ep,gross_nano,fee_nano,net_nano,address,status,notification_status,created_at").eq("user_id",context.userId).order("created_at",{ascending:false}).order("id").range(data.offset,data.offset+49);
+      if(requests.error)throw Error("Histórico indisponível");
+      return { ...state, deposit: depositsOpen(), withdraw: manualWithdrawalsOpen(), fee:1000, gramUnit:0, admin: null,
+        manualRequests:requests.data.map(o=>({...o,ep:String(o.ep),gross_nano:String(o.gross_nano),fee_nano:String(o.fee_nano),net_nano:String(o.net_nano)})) };
     }
     const active = process.env["MUTANT_FINANCE_ENV"] === "isolated-testnet";
     if (!active)
@@ -142,6 +146,14 @@ export const depositFn = createServerFn({ method: "POST" })
     });
     if (result.openDeposit !== id) throw Error("Order mismatch");
     return { id, destination: TON_TREASURY, nano: quote.nano, validUntil: Math.floor(Date.now() / 1000) + 300 };
+  });
+
+export const manualWithdrawalFn = createServerFn({method:"POST"})
+  .inputValidator(z.object({id:z.string().uuid(),amount:positive,chain:z.literal("-239"),address:z.string().regex(/^0:[0-9a-f]{64}$/)}))
+  .middleware([requireSupabaseAuth])
+  .handler(async({context,data})=>{
+    if(!context.claims.app_metadata?.["telegram_id"])throw Error("Abra pelo Telegram");
+    return (await import("./ton-withdrawals.server")).requestManualWithdrawal(context.userId,data.id,data.amount,data.address);
   });
 
 export const christmasFn = createServerFn({ method: "POST" })
