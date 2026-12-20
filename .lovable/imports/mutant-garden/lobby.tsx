@@ -206,6 +206,7 @@ export function Lobby({player,
             <small>◆ Setor {Math.floor(stage / 10) + 1} ◆</small>
             Meu jardim
           </h2>
+          {account && <button onClick={()=>navigate("explore")}>Exploração</button>}
           <div className="gardenShortcuts">{[1, 2, 3, 6, 7].map(shortcut)}</div>
           {account && <button onClick={() => navigate("account")}>Laboratório genético</button>}
           <p>

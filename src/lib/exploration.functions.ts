@@ -1,0 +1,108 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export type Rank = { nickname: string; score: number };
+export type Plant = {
+  id: string;
+  s: number;
+  r: number;
+  g: number;
+  power: number;
+  origin: string | null;
+  at: string;
+  form: number | null;
+};
+export type World = {
+  noOpponent?: boolean;
+  now: string;
+  xp: number;
+  peak: number;
+  stage: number;
+  slots: number;
+  buffs: number[];
+  plants: Plant[];
+  rules: {
+    minutes: number[];
+    power: number[];
+    stages: number[];
+    xp: number[];
+    bonus: number[][];
+    floors: number;
+    attempts: number;
+    cap: number;
+    members: number;
+  };
+  runs: { id: string; team: string[]; zone: number; due: string; chance: number }[];
+  history: {
+    action: string;
+    moment: string;
+    value: number;
+    gain: number;
+    detail: { power?: number; enemy?: number; floor?: number };
+  }[];
+  garden: Record<string, number>;
+  level: number;
+  biome: number;
+  production: number;
+  neighbors: { tag: string; nickname: string }[];
+  visit?: { garden: Record<string, number>; level: number; biome: number };
+  daily: boolean;
+  weekly: boolean;
+  dayCount: number;
+  weekCount: number;
+  raid: {
+    index: number;
+    hp: number;
+    max: number;
+    damage: number;
+    hits: number;
+    minutes: number;
+    claimed: boolean;
+    participants: number;
+    board: Rank[];
+  };
+  rating: number;
+  defense: number[];
+  division: number;
+  season: number;
+  titles: number[];
+  arena: (Rank & { division: number })[];
+  role: number | null;
+  clan: string | null;
+  clans: { clan: string; title: string; description: string; emblem: number; research: number }[];
+  members: { tag: string; nickname: string; role: number; points: number }[];
+  hunted: boolean;
+  raidSum: number;
+  mutants: import("../../.lovable/imports/mutant-garden/mutant").Genome[];
+  finds: { s: number; r: number; at: string }[];
+  recipes: { a: number; b: number; kind: number }[];
+  tower: Rank[];
+};
+export const exploreFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      req: z.string().uuid(),
+      op: z.string().max(16),
+      team: z.array(z.string().uuid()).max(6),
+      n: z.number().int().min(0).max(10000),
+      stance: z.number().int().min(0).max(3),
+      id: z.string().uuid().optional(),
+      name: z.string().trim().max(24).optional(),
+      description: z.string().trim().max(120).optional(),
+    }),
+  )
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ data, context }) => {
+    if (!context.claims.app_metadata?.["telegram_id"]) throw Error("Telegram");
+    const { gardenRpc } = await import("./garden-rpc.server");
+    const { req, op, ...v } = data;
+    return gardenRpc<World>("bloom_explore", { u: context.userId, req, op, v });
+  });
+export const pulseFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!context.claims.app_metadata?.["telegram_id"]) return false;
+    const { gardenRpc } = await import("./garden-rpc.server");
+    return gardenRpc<boolean>("bloom_pulse", { u: context.userId });
+  });

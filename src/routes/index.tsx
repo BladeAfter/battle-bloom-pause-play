@@ -4,10 +4,11 @@ import {rewardFn} from "@/lib/economy.functions";
 import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
 import { ambassadorFn } from "@/lib/ambassador.functions";
 import { Wallet } from "@/components/genetic/Wallet";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { pulseFn } from "@/lib/exploration.functions";
 import { connected, miniApp } from "@/lib/telegram";
 import {
   updateDeckFn,
@@ -43,7 +44,9 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const Exploration=lazy(()=>import("@/components/Exploration"));
 function Index() {
+  const [exploring,explore]=useState(false);
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | null>(null);
@@ -60,6 +63,15 @@ function Index() {
   const welcome=useServerFn(welcomeGuardiansFn);
   const saveGame = useServerFn(saveGameFn);
   const getState = useServerFn(getGardenFn);
+  const pulse = useServerFn(pulseFn);
+  const [online, setOnline] = useState(false);
+  useEffect(() => {
+    if (!online) return;
+    const tick = () => { if (!document.hidden) void pulse().catch(() => undefined); };
+    tick();
+    const timer = window.setInterval(tick, 60000);
+    return () => clearInterval(timer);
+  }, [online, pulse]);
   const recordVictory = useServerFn(recordVictoryFn);
   const identity = useServerFn(identityFn);
   const mutants = useServerFn(mutantFn);
@@ -117,6 +129,7 @@ function Index() {
     Object.assign(target, {
       mutantCloud: {
         launch: report,
+        explore:()=>explore(true),
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
           const result=await saveGame({data});
           await queryClient.invalidateQueries({queryKey:["genetic-state"]});
@@ -182,7 +195,9 @@ function Index() {
           if (!(await connected())) return null;
           report("sync", 25);
           try {
-            return await getState();
+            const state = await getState();
+            setOnline(true);
+            return state;
           } catch {
             throw Error("garden-load");
           }
@@ -216,7 +231,7 @@ function Index() {
     <main className="game-shell">
       <iframe
         key={attempt}
-        inert={phase !== null}
+        inert={phase !== null || exploring}
         ref={frame}
         title="Muta Bloom"
         src={"/mutant-garden.html"+(typeof window!=="undefined"&&window.location.hash==="#missions"?"#missions":"")}
@@ -230,6 +245,7 @@ function Index() {
         setProgress(1);
         setAttempt(n => n + 1);
       }} />}
+      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration close={()=>explore(false)}/></Suspense>}
       {walletMode && <Wallet guest={walletMode==="guest"} close={() => {
         show(null);
         frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));

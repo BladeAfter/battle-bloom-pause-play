@@ -1,0 +1,269 @@
+-- Apply after starters.sql and mutants.sql. All times are UTC.
+begin;
+create table if not exists bloom_explorers(
+ player uuid primary key references profiles(user_id) on delete cascade,
+ tag uuid unique default gen_random_uuid(), xp int not null default 0, peak int not null default 0,
+ buffs int[] not null default '{}', garden jsonb not null default '{}', harvested timestamptz default now(),
+ habitat int not null default 0, incubator int not null default 0,
+ defense int[] default '{}', rating int default 1000, season int default -1,
+ joined date default current_date, seen timestamptz default now(), notify boolean default false
+);
+create table if not exists bloom_runs(
+ ticket uuid primary key, player uuid references bloom_explorers on delete cascade,
+ zone int, squad uuid[], chance int, success boolean, due timestamptz, collected boolean default false
+);
+create index if not exists expedition_owner on bloom_runs(player) where not collected;
+create table if not exists bloom_log(
+ ticket uuid primary key, player uuid references bloom_explorers on delete cascade,
+ action text, moment timestamptz default now(), value int default 0, gain int default 0, detail jsonb default '{}'
+);
+create index if not exists exploration_activity on bloom_log(player, moment desc);
+create index if not exists exploration_mode on bloom_log(action,moment desc);
+create table if not exists bloom_rules(id boolean primary key check(id), settings jsonb not null);
+insert into bloom_rules values(true,'{"minutes":[30,120,240,480,720],"stages":[0,3,7,12,20],"power":[75,140,230,320,430],"bonus":[[0,9,11],[1,20],[2,12],[5,17],[7,19]],"xp":[3,7,12,20,28],"floors":100,"attempts":3,"hp":50000,"members":30,"days":30,"cap":24,"slots":[10,30],"floorXP":3,"daily":4,"weekly":16}') on conflict do nothing;
+create table if not exists bloom_titans(day date primary key,hp int,maximum int);
+alter table bloom_titans enable row level security;
+revoke all on bloom_titans from public,anon,authenticated,service_role;
+ create table if not exists bloom_clans(
+ clan uuid primary key, title text unique, description text, emblem int, research int default 0);
+create table if not exists bloom_members(
+ player uuid primary key references bloom_explorers on delete cascade, clan uuid references bloom_clans, role int, points int default 0);
+create index if not exists clan_players on bloom_members(clan);
+create table if not exists bloom_seasons(player uuid references bloom_explorers,season int,division int,primary key(player,season));
+
+ -- tables
+do $$ declare rel text; begin
+ foreach rel in array array['bloom_explorers','bloom_runs','bloom_log','bloom_rules','bloom_members','bloom_clans','bloom_seasons'] loop
+ execute format('alter table %I enable row level security',rel);
+ execute format('revoke all on %I from public,anon,authenticated,service_role',rel);
+ end loop;
+end $$;
+create or replace function bloom_protect() returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if exists(select from bloom_runs where player=old.user_id and not collected and old.id=any(squad)) then raise exception 'Away';end if;
+ if tg_op='DELETE' then return old;end if;
+ return new;
+end $$;
+drop trigger if exists bloom_away on plant_collection;
+create trigger bloom_away before delete or update of user_id,species on plant_collection for each row execute function bloom_protect();
+create or replace function bloom_explore(u uuid,op text,req uuid,v jsonb)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp set timezone='UTC' as $$
+declare
+ me bloom_explorers; cfg jsonb; stage int; party uuid[]; species_list int[]; strength int; affinity int;
+ target int:=coalesce((v->>'n')::int,0); enemy int; chance int; reward int:=0; outcome int:=0;
+ trip bloom_runs; result jsonb:='{}'; extra jsonb:='{}'; slots int; week_start date:=date_trunc('week',now())::date;
+ today int:=current_date-date '2026-01-01'; points int; day_count int; week_count int;
+  titan bloom_titans; hits int; mine int; daily boolean; weekly boolean; production int; visitor bloom_explorers;
+
+  member bloom_members; guild bloom_clans; rival bloom_explorers; season_no int; division_no int; opponent uuid;
+
+ -- variables
+begin
+ select highest_stage into strict stage from profiles where user_id=u for update;
+ select settings into strict cfg from bloom_rules;
+ insert into bloom_explorers(player) values(u) on conflict do nothing;
+ select * into strict me from bloom_explorers where player=u for update;
+ slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
+ select array(select x::uuid from jsonb_array_elements_text(v->'team') x) into party;
+ if exists(select from bloom_log where ticket=req and player=u and action=op) then op:='read';end if;
+ if op not in ('read','visit') and (select count(*) from bloom_log where player=u and moment>now()-interval '1 minute')>=60 then raise exception 'Rate';end if;
+ if op in ('send','tower','raid','defend','attack','hunt','plant') then
+  perform 1 from plant_collection where user_id=u and id=any(party) for update;
+  select array_agg(species order by array_position(party,id)),sum(80+rarity*12+genetic_stage*10+bioimplant*4)
+  into species_list,strength from plant_collection where user_id=u and id=any(party);
+  if cardinality(party) not between 1 and 6 or cardinality(party) is distinct from cardinality(species_list)
+   or cardinality(party)<>(select count(distinct x) from unnest(species_list)x)
+   or exists(select from bloom_runs where player=u and not collected and party && squad) then raise exception 'Team';end if;
+ end if;
+ insert into bloom_titans values(current_date,(cfg->>'hp')::int,(cfg->>'hp')::int) on conflict do nothing;
+ select * into titan from bloom_titans where day=current_date;
+ select count(*),coalesce(sum(value),0) into hits,mine from bloom_log where player=u and action='raid' and moment>=current_date;
+ select count(*) filter(where moment>=current_date and action not in ('daily','weekly')),count(*) filter(where action not in ('daily','weekly')),coalesce(bool_or(action='daily' and moment>=current_date),false),coalesce(bool_or(action='weekly'),false)
+ into day_count,week_count,daily,weekly from bloom_log where player=u and moment>=week_start and action in ('collect','tower','raid','harvest','daily','weekly','hunt','attack');
+ production:=floor(least((cfg->>'cap')::numeric,extract(epoch from (now()-me.harvested))/3600)*(1+me.incubator)*least(3,(select count(*) from jsonb_each(me.garden))));
+ season_no:=today/(cfg->>'days')::int;
+ if me.season<>season_no then
+  if me.season>=0 and exists(select from bloom_log where action='attack' and player=u and detail->>'season'=me.season::text) then
+   insert into bloom_seasons values(u,me.season,least(5,greatest(0,(me.rating-1000)/100))) on conflict do nothing;
+  end if;
+  update bloom_explorers set season=season_no,rating=1000 where player=u returning * into me;
+ end if;
+ select * into member from bloom_members where player=u;
+ if op='send' then
+  if target not between 0 and 4 or stage<(cfg->'stages'->>target)::int or strength<(cfg->'power'->>target)::int
+   or (select count(*) from bloom_runs where player=u and not collected)>=slots then raise exception 'Locked';end if;
+  select count(*) into affinity from unnest(species_list) x where cfg->'bonus'->target @> to_jsonb(array[x]);
+  chance:=least(100,65+(strength-(cfg->'power'->>target)::int)/4+affinity*10);
+  insert into bloom_runs values(req,u,target,party,chance,random()*100<chance,now()+make_interval(mins=>(cfg->'minutes'->>target)::int),false);
+ elsif op='collect' then
+  update bloom_runs set collected=true where ticket=(v->>'id')::uuid and player=u and not collected and due<=now() returning * into trip;
+  if not found then raise exception 'Not ready';end if;
+  outcome:=trip.success::int;
+  reward:=case when trip.success then (cfg->'xp'->>trip.zone)::int else 1 end;
+ elsif op='mutate' then
+  if me.peak/5<=cardinality(me.buffs) or target not between 0 and 3 then raise exception 'Mutation';end if;
+  update bloom_explorers set buffs=array_append(buffs,target) where player=u;
+ elsif op='tower' then
+  if target not between 1 and least(me.peak+1,(cfg->>'floors')::int) or cardinality(me.buffs)<(target-1)/5 then raise exception 'Floor';end if;
+  -- The chosen formation counters one of four enemy patterns.
+  enemy:=110+target*5+case when target=100 then 100 when target%25=0 then 75 when target%10=0 then 45 else 0 end;
+  points:=strength+least(100,me.xp/10)+case when (v->>'stance')::int=target%4 then 55 else 0 end
+    +(select coalesce(sum(case when x=target%4 then 17 else 6 end),0) from unnest(me.buffs)x);
+  result:=jsonb_build_object('power',points,'enemy',enemy,'floor',target);
+  if points>=enemy then
+   outcome:=target;
+   if target>me.peak then
+    reward:=(cfg->>'floorXP')::int;
+    update bloom_explorers set peak=target where player=u;
+   end if;
+  end if;
+  elsif op='plant' then
+  if target>=4+me.incubator or target<0 or cardinality(party)<>1 then raise exception 'Slot';end if;
+  update bloom_explorers set garden=coalesce((select jsonb_object_agg(key,value) from jsonb_each(garden) where value<>to_jsonb(species_list[1])),'{}')||jsonb_build_object(target,species_list[1]),harvested=now() where player=u;
+  reward:=production;
+ elsif op='harvest' then
+  if production<1 then raise exception 'Growing';end if;
+  reward:=production;
+  update bloom_explorers set harvested=now() where player=u;
+ elsif op='build' then
+  if target<>me.incubator+1 or target>5 or me.xp<target*20 then raise exception 'Level';end if;
+  update bloom_explorers set incubator=target,harvested=now() where player=u;reward:=production;
+ elsif op='biome' then
+  if target>least(4,me.incubator) then raise exception 'Biome';end if;
+  update bloom_explorers set habitat=target where player=u;
+ elsif op='visit' then
+  select * into strict visitor from bloom_explorers where tag=(v->>'id')::uuid;
+  extra:=jsonb_build_object('visit',jsonb_build_object('garden',visitor.garden,'biome',visitor.habitat,'level',visitor.incubator));
+  op:='read';
+ elsif op='raid' then
+  select * into titan from bloom_titans where day=current_date for update;
+  if hits>=(cfg->>'attempts')::int or titan.hp<=0 or target<>today%3 then raise exception 'Raid';end if;
+  points:=strength+case when species_list && (array[1,0,2])[target+1:target+1] then 70 else 0 end
+    -case when (array[0,4,3])[target+1]=any(species_list) then 30 else 0 end;
+  outcome:=least(titan.hp,case when (v->>'stance')::int=(target+least(2,(titan.maximum-titan.hp)*3/titan.maximum))%4 then points else points*2/3 end);
+  update bloom_titans set hp=hp-outcome where day=current_date returning * into titan;
+  hits:=hits+1;mine:=mine+outcome;
+  reward:=2+least(3,outcome/150);
+ elsif op='shared' then
+  if mine=0 or titan.hp>0 or exists(select from bloom_log where player=u and moment>=current_date and action='shared') then raise exception 'Goal';end if;
+  reward:=10;
+ elsif op='daily' and not daily and day_count>=2 then reward:=(cfg->>'daily')::int;daily:=true;
+ elsif op='weekly' and not weekly and week_count>=10 then reward:=(cfg->>'weekly')::int;weekly:=true;
+
+  elsif op='defend' then
+  update bloom_explorers set defense=species_list where player=u;
+ elsif op='attack' then
+  if cardinality(me.defense)=0 or exists(select from bloom_log where player=u and action='attack' and moment>now()-interval '30 seconds') then raise exception 'Cooldown';end if;
+  select x.* into rival from bloom_explorers x join profiles p on x.player=p.user_id
+   where x.player<>u and x.season=season_no and cardinality(x.defense)=cardinality(party)
+    and abs(x.rating-me.rating)<=200 and not has_role(x.player,'admin') and lower(trim(p.nickname))<>'henrynftnews'
+    and not exists(select from bloom_log l where l.player=u and l.action='attack' and l.detail->>'rival'=x.tag::text and l.moment>=current_date)
+    and not exists(select from bloom_members m where m.player=x.player and m.clan=member.clan)
+    and not exists(select from bloom_runs r where r.player=x.player and not r.collected and r.squad && array(select id from plant_collection where user_id=x.player and species=any(x.defense)))
+    and (select count(*)=cardinality(x.defense) and abs(sum(80+rarity*12+genetic_stage*10+bioimplant*4)-strength)<=strength*.25 from plant_collection where user_id=x.player and representative and species=any(x.defense))
+   order by abs(x.rating-me.rating),random() limit 1 for update of x skip locked;
+  if not found then return bloom_explore(u,'read',req,v)||jsonb_build_object('noOpponent',true);end if;
+  select sum(80+rarity*12+genetic_stage*10+bioimplant*4) into enemy from plant_collection where user_id=rival.player and representative and species=any(rival.defense);
+  points:=strength+case when (v->>'stance')::int=rival.defense[1]%4 then 30 else 0 end;
+  outcome:=case when points>=enemy then 15 else -10 end;
+  update bloom_explorers set rating=greatest(900,rating+outcome) where player=u;
+  result:=jsonb_build_object('enemy',enemy,'power',points,'rival',rival.tag,'season',season_no);
+  insert into bloom_log(ticket,player,action,value,detail) values(gen_random_uuid(),rival.player,'defense',-outcome,result-'rival');
+ elsif op='create' and member.player is null and length(trim(v->>'name')) between 3 and 24 then
+  insert into bloom_clans(clan,title,description,emblem) values(req,v->>'name',v->>'description',target%4);
+  insert into bloom_members(player,clan,role) values(u,req,3);
+ elsif op='apply' and member.player is null then
+  insert into bloom_members(player,clan,role) values(u,(v->>'id')::uuid,0);
+ elsif op='leave' and member.role<3 then
+  delete from bloom_members where player=u;
+ elsif op in ('approve','promote') and member.role>=2 then
+  select * into strict guild from bloom_clans where clan=member.clan for update;
+  select player into strict opponent from bloom_explorers where tag=(v->>'id')::uuid;
+  if op='approve' and (select count(*) from bloom_members where clan=guild.clan and role>0)<(cfg->>'members')::int then
+   update bloom_members set role=1 where player=opponent and clan=guild.clan and role=0;
+  elsif op='promote' and member.role=3 then
+   update bloom_members set role=2 where player=opponent and clan=guild.clan and role=1;
+  else raise exception 'Full';end if;
+  if not found then raise exception 'Request';end if;
+ elsif op='hunt' and member.role>0 then
+  select * into strict guild from bloom_clans where clan=member.clan for update;
+  if exists(select from bloom_log where player=u and action='hunt' and moment>=current_date) then raise exception 'Daily';end if;
+  outcome:=strength+guild.research/1000;
+  result:=jsonb_build_object('clan',member.clan);
+  update bloom_members set points=bloom_members.points+outcome where player=u;
+  update bloom_clans set research=research+outcome where clan=member.clan;
+  reward:=3;
+
+ -- actions
+ elsif op<>'read' then raise exception 'Unknown action';
+ end if;
+ if op<>'read' then
+  insert into bloom_log(ticket,player,action,value,gain,detail) values(req,u,op,outcome,reward,result);
+ end if;
+ update bloom_explorers set xp=xp+reward,seen=now() where player=u returning * into me;
+ slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
+  extra:=extra||jsonb_build_object('garden',me.garden,'level',me.incubator,'biome',me.habitat,
+ 'production',case when op in ('plant','harvest','build') then 0 else production end,
+ 'neighbors',coalesce((select jsonb_agg(a) from (select tag,nickname from bloom_explorers join profiles on user_id=player where player<>u and garden<>'{}' order by seen desc limit 10)a),'[]'),
+ 'raid',jsonb_build_object('index',today%3,'hp',titan.hp,'max',titan.maximum,'damage',mine,'hits',hits,'minutes',ceil(extract(epoch from (current_date+1)::timestamptz-now())/60),
+ 'claimed',exists(select from bloom_log where player=u and moment>=current_date and action='shared'),
+ 'participants',(select count(distinct player) from bloom_log where action='raid' and moment>=current_date),
+ 'board',coalesce((select jsonb_agg(a) from (select nickname,sum(value) score from bloom_log join profiles on player=user_id where action='raid' and moment>=current_date and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)a),'[]')),
+ 'daily',daily,'weekly',weekly,'dayCount',day_count,'weekCount',week_count);
+
+  select * into member from bloom_members where player=u;
+ division_no:=least(5,greatest(0,(me.rating-1000)/100));
+ extra:=extra||jsonb_build_object('rating',me.rating,'defense',me.defense,'season',season_no,'division',division_no,
+ 'titles',coalesce((select jsonb_agg(division) from bloom_seasons where player=u),'[]'),
+ 'arena',coalesce((select jsonb_agg(a) from (select nickname,rating score,least(5,greatest(0,(rating-1000)/100)) division from bloom_explorers join profiles on user_id=player where season=season_no and cardinality(defense)>0 and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' order by rating desc limit 100)a),'[]'),
+ 'role',member.role,'clan',member.clan,
+ 'clans',coalesce((select jsonb_agg(a) from (select clan,title,description,emblem,research from bloom_clans order by (clan=member.clan) desc,research desc limit 50)a),'[]'),
+ 'members',coalesce((select jsonb_agg(jsonb_build_object('tag',tag,'nickname',nickname,'role',role,'points',bloom_members.points)) from bloom_members join bloom_explorers using(player) join profiles on player=user_id where clan=member.clan and (role>0 or member.role>=2)),'[]'),
+ 'hunted',exists(select from bloom_log where player=u and action='hunt' and moment>=current_date),
+ 'raidSum',coalesce((select sum(value) from bloom_log where action='hunt' and detail->>'clan'=member.clan::text and moment>=week_start),0),
+ 'mutants',coalesce((select jsonb_agg(genome) from mutant_creations where owner=u),'[]'),
+ 'finds',coalesce((select jsonb_agg(jsonb_build_object('s',species,'r',rarity,'at',created_at)) from discovery_history where user_id=u),'[]'),
+ 'recipes',coalesce((select jsonb_agg(jsonb_build_object('a',a,'b',b,'kind',kind)) from hybrid_experiments where user_id=u),'[]'));
+
+ -- summaries
+ return extra||jsonb_build_object('now',now(),'xp',me.xp,'peak',me.peak,'stage',stage,'slots',slots,'rules',cfg,'buffs',me.buffs,
+ 'plants',coalesce((select jsonb_agg(jsonb_build_object('id',id,'s',species,'r',rarity,'g',genetic_stage,'power',80+rarity*12+genetic_stage*10+bioimplant*4,'origin',origin,'form',hybrid_form,'at',acquired_at) order by species,rarity desc,acquired_at) from plant_collection where user_id=u),'[]'),
+ 'runs',coalesce((select jsonb_agg(jsonb_build_object('id',ticket,'team',squad,'zone',zone,'due',due,'chance',bloom_runs.chance)) from bloom_runs where player=u and not collected),'[]'),
+ 'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u order by moment desc limit 20)h),'[]'),
+ 'tower',coalesce((select jsonb_agg(h) from (select nickname,max(value) score from bloom_log join profiles on player=user_id where moment>=week_start and action='tower' and value>0 and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)h),'[]'));
+end $$;
+revoke all on function bloom_explore(uuid,text,uuid,jsonb) from public,anon,authenticated;
+grant execute on function bloom_explore(uuid,text,uuid,jsonb) to service_role;
+-- Visible game sessions, split after five minutes without a heartbeat or at UTC midnight.
+create table if not exists bloom_sessions(
+ player uuid references profiles(user_id) on delete cascade,
+ started timestamptz not null default now(), touched timestamptz not null default now(),primary key(player,started));
+alter table bloom_sessions enable row level security;
+revoke all on bloom_sessions from public,anon,authenticated,service_role;
+create or replace function bloom_pulse(u uuid) returns boolean language plpgsql security definer
+set search_path=public,pg_temp set timezone='UTC' as $$
+declare last_session bloom_sessions;
+begin
+ perform 1 from profiles where user_id=u for update;
+ select * into last_session from bloom_sessions where player=u order by started desc limit 1;
+ if not found or last_session.touched<now()-interval '5 min' or last_session.started::date<current_date then
+  insert into bloom_sessions(player) values(u);
+ elsif last_session.touched<=now()-interval '45 seconds' then
+  update bloom_sessions set touched=now() where player=u and started=last_session.started;
+ end if;
+ return true;
+end $$;
+revoke all on function bloom_pulse(uuid) from public,anon,authenticated;
+grant execute on function bloom_pulse(uuid) to service_role;
+-- Cohorts start with first observed session. Casual = first day under 15 minutes.
+create or replace view bloom_retention as
+with days as (select player,(started at time zone 'UTC')::date d,sum(extract(epoch from touched-started)) duration from bloom_sessions group by 1,2),
+cohorts as (select distinct on(player) player,d,duration<900 casual from days order by player,d)
+select c.d,casual,n,count(*) players,count(a.player) returning_players,avg((a.player is not null)::int) retention
+from cohorts c cross join unnest(array[1,7,30]) n left join days a on a.player=c.player and a.d=c.d+n
+where c.d+n<(now() at time zone 'UTC')::date group by 1,2,3;
+create or replace view bloom_duration as select (started at time zone 'UTC')::date as activity_date,avg(extract(epoch from touched-started)) seconds from bloom_sessions group by 1;
+create or replace view bloom_participation as select (moment at time zone 'UTC')::date as activity_date,action,count(distinct player) players,sum(gain) xp from bloom_log group by 1,2;
+revoke all on bloom_retention,bloom_duration,bloom_participation from public,anon,authenticated;
+grant select on bloom_retention,bloom_duration,bloom_participation to service_role;
+commit;

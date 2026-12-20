@@ -1,0 +1,196 @@
+.explore {
+  position: absolute;
+  inset: 0;
+  z-index: 110;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(#01131988, #01171af5),
+    url(/bloom/territory-1.webp) center/cover;
+  color: #fff1ce;
+  text-shadow: 0 2px 3px #000;
+  text-align: center;
+  padding: var(--launch-top, 12px) 12px max(32px, var(--launch-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+.explore header,
+.explore main {
+  max-width: 650px;
+  margin: auto;
+}
+.explore header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: #011b1df5;
+  z-index: 4;
+  padding: 6px;
+  gap: 6px;
+}
+.explore button,
+.explore input {
+  cursor: pointer;
+  border: 1px solid #bb9354;
+  border-radius: 14px;
+  background: linear-gradient(#185044, #031d1d);
+  padding: 9px;
+  min-height: 42px;
+  color: inherit;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.explore header button {
+  font: 700 26px/1 Georgia;
+  width: 46px;
+  border-radius: 50%;
+  flex: none;
+}
+.explore h2,
+.explore h3 {
+  font: bold 21px Georgia;
+  color: #ffe29b;
+  margin: 14px auto;
+}
+.explore p,
+.explore li {
+  font-size: 14px;
+  padding: 7px;
+  color: #d9fdef;
+}
+.explore small {
+  display: block;
+  color: #beff96;
+}
+.explore button:disabled {
+  opacity: 0.55;
+}
+.explore button[aria-pressed="true"],
+.explore .xAction {
+  background: linear-gradient(#9c681e, #612606 53%, #a45606);
+  border-color: #ffda66;
+  box-shadow:
+    inset 0 2px #ffeba988,
+    0 3px 7px #0007;
+}
+.explore .xAction {
+  display: block;
+  margin: 10px auto;
+  min-width: 68%;
+}
+.xMap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.xMap button,
+.xScene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid #e9be63;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-height: 168px;
+  font: bold 17px Georgia;
+}
+.xMap button:first-child {
+  grid-column: 1/-1;
+}
+.xMap i,
+.xScene {
+  background-image: url(/bloom/explore.webp);
+  background-size: 400% 400%;
+}
+.xMap i,
+.xScene:after,
+.xMap button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.xScene:after,
+.xMap button:after {
+  background: linear-gradient(transparent 31%, #001211ef 95%);
+}
+.xScene {
+  width: min(100%, 340px);
+  aspect-ratio: 1.36;
+  margin: 10px auto;
+  animation: xArrive 0.4s ease-out;
+}
+.xTeam {
+  display: flex;
+  overflow-x: auto;
+  gap: 7px;
+  padding: 8px 3px;
+}
+.xTeam button {
+  flex: none;
+  font-size: 13px;
+}
+.xTeam .plant-portrait,
+.explore .plant-portrait {
+  width: 60px;
+  height: 60px;
+  display: block;
+  margin: auto;
+}
+@keyframes xArrive {
+  from {
+    transform: translateY(10px);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xScene {
+    animation: none;
+  }
+}
+.xPlot {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: url(/bloom/explore.webp) 0 0/400% 400%;
+  aspect-ratio: 1;
+  border-radius: 25px;
+  align-content: center;
+  justify-items: center;
+  padding: 7%;
+}
+.xPlot button {
+  background: #031c1755;
+  border-radius: 50%;
+  box-shadow: 0 6px 10px #011b17;
+  color: white;
+}
+.xPlot button:disabled {
+  opacity: 1;
+}
+.explore details {
+  border-bottom: 1px solid #a7884655;
+  padding: 10px;
+}
+.explore summary {
+  cursor: pointer;
+  color: #ffdf92;
+  font: bold 17px Georgia;
+}
+.explore input {
+  width: 96%;
+  cursor: text;
+  margin: 4px auto;
+}
+.explore progress {
+  accent-color: #b4ea63;
+  width: 85%;
+}
+.explore ol {
+  list-style: decimal inside;
+}
+.explore button:active:enabled {
+  transform: translateY(2px);
+}
