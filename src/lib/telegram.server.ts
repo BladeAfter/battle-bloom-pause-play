@@ -57,6 +57,8 @@ export async function verifyLaunch(
   return z
     .object({
       id: z.number().int().positive().safe(),
+      // Telegram omits this optional flag for regular Mini App users.
+      is_bot: z.literal(false).optional(),
       username: z.string().max(64).optional(),
       first_name: z.string(),
     })
@@ -65,6 +67,16 @@ export async function verifyLaunch(
 // Read only after verifying the whole signed launch. Never use the browser URL.
 export function invitationFromLaunch(raw: string) {
   return /^ref_([A-Z0-9]{8})$/.exec(new URLSearchParams(raw).get("start_param") ?? "")?.[1] ?? null;
+}
+// The first verified login after the reset is the cutoff for every leaderboard.
+// Keep it across future logins, including Telegram username changes.
+export function rankingStamp(previous: unknown, now: number) {
+  return typeof previous === "number" &&
+    Number.isSafeInteger(previous) &&
+    previous >= 1e12 &&
+    previous <= now
+    ? previous
+    : now;
 }
 export async function telegramLogin(raw: string) {
   const bot =
@@ -76,7 +88,13 @@ export async function telegramLogin(raw: string) {
   const admin = supabaseAdmin.auth.admin;
   const email = "tg-" + tg.id + "@players.invalid";
   const name = (tg.username || tg.first_name).trim().slice(0, 24);
-  const meta = { telegram_id: String(tg.id), telegram_username: tg.username ?? null };
+  const verifiedAt = Date.now();
+  const meta = {
+    telegram_id: String(tg.id),
+    telegram_username: tg.username ?? null,
+    telegram_is_bot: false,
+    bloom_rank_since_ms: verifiedAt,
+  };
   const creation = await admin.createUser({
     email,
     email_confirm: true,
@@ -91,7 +109,11 @@ export async function telegramLogin(raw: string) {
   const { data, error } = await admin.generateLink({ type: "magiclink", email });
   if (error || String(data.user.app_metadata["telegram_id"]) !== meta.telegram_id)
     throw Error("Identidade indisponível.");
-  if (data.user.app_metadata["telegram_username"] !== meta.telegram_username) {
+  const previous = data.user.app_metadata;
+  if (previous["telegram_is_bot"] === true || previous["is_bot"] === true)
+    throw Error("Identidade indisponível.");
+  meta.bloom_rank_since_ms = rankingStamp(previous["bloom_rank_since_ms"], verifiedAt);
+  if (Object.entries(meta).some(([key, value]) => previous[key] !== value)) {
     const update = await admin.updateUserById(data.user.id, {
       app_metadata: { ...data.user.app_metadata, ...meta },
     });

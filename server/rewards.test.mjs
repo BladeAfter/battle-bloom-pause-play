@@ -2,6 +2,10 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 export async function checkRewards(db, uid) {
+  await db.exec("alter table auth.users add column if not exists raw_app_meta_data jsonb");
+  await db.query("update auth.users set raw_app_meta_data=$2 where id=$1",[uid,JSON.stringify({
+    telegram_id:"4",telegram_is_bot:false,bloom_rank_since_ms:Date.now()-10000
+  })]);
   for (const file of ["rankings", "ambassador", "alliance", "alliance-test", "rewards"])
     await db.exec(fs.readFileSync("server/" + file + ".sql", "utf8"));
   const update = execFileSync(process.execPath, ["server/shop-rankings-update.mjs"], { encoding: "utf8" });

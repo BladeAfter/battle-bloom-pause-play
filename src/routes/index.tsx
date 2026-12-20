@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { pulseFn } from "@/lib/exploration.functions";
 import { connected, miniApp } from "@/lib/telegram";
+import { frameRequest } from "@/lib/game-frame";
 import {
   updateDeckFn,
   saveGameFn,
@@ -145,13 +146,13 @@ function Index() {
         launch: report,
         explore:(checkin=false)=>{setDaily(checkin);explore(true)},
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
-          const result=await saveGame({data});
+          const result=await saveGame(frameRequest(data));
           await queryClient.invalidateQueries({queryKey:["genetic-state"]});
           return result;
         },
         welcome:async()=>{await welcome();void queryClient.invalidateQueries({queryKey:["genetic-state"]})},
         rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inativo");return state},
-        begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards({data}),
+        begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards(frameRequest(data)),
         alliance:async (tier:number,offset:number)=>alliance({data:{tier,offset}}),
         ambassador:async (op:"verify"|"claim")=>{
           await connected();
@@ -177,18 +178,18 @@ function Index() {
           if(app?.openTelegramLink)app.openTelegramLink(url);
           else window.open(url,"_blank","noopener,noreferrer");
         },
-        saveTeam: async (deck:number[]) => { await connected(); await saveTeam({ data:{deck} }); void queryClient.invalidateQueries({queryKey:["genetic-state"]}); },
+        saveTeam: async (deck:number[]) => { await connected(); await saveTeam(frameRequest({deck})); void queryClient.invalidateQueries({queryKey:["genetic-state"]}); },
         christmas: async () => { await connected(); return christmas(); },
         previewWallet: () => show("guest"),
         eventWallet: () => show("event"),
         telegram: miniApp()?.initDataUnsafe?.user,
         identity: async (data: Parameters<typeof identity>[0]["data"]) => {
-          const result = await identity({ data });
+          const result = await identity(frameRequest(data));
           if (data) void queryClient.invalidateQueries({ queryKey: ["genetic-state"] });
           return result;
         },
         mutants: async (data: Parameters<typeof mutants>[0]["data"]) => {
-          const result = await mutants({ data });
+          const result = await mutants(frameRequest(data));
           if (data.action === "create")
             void queryClient.invalidateQueries({ queryKey: ["genetic-state"] });
           return result;
@@ -223,7 +224,7 @@ function Index() {
           }
         },
         recordVictory: async (input: z.infer<typeof victoryInputSchema>) => {
-          const result = await recordVictory({ data: input });
+          const result = await recordVictory(frameRequest(input));
           await queryClient.invalidateQueries({ queryKey: ["genetic-state"] });
           await queryClient.invalidateQueries({ queryKey: ["genetic-leaderboard"] });
           return result;

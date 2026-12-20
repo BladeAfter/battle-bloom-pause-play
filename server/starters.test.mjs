@@ -9,7 +9,7 @@ export async function checkStarters(db, uid) {
       )
     ).rows;
   const before = await snapshot();
-  await db.exec("alter table auth.users add column raw_app_meta_data jsonb");
+  await db.exec("alter table auth.users add column if not exists raw_app_meta_data jsonb");
   const sql = fs.readFileSync("server/starters.sql", "utf8");
   await db.exec(sql);
   const id = crypto.randomUUID();

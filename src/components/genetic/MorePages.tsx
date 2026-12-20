@@ -30,7 +30,10 @@ export function RankingPage() {
   const { data: state } = useSuspenseQuery(geneticStateQuery());
   const { data: ranking } = useSuspenseQuery(leaderboardQuery());
   const avatars = { brasa: 0, geada: 1, raio: 2, nova: 7 };
-  return <GeneticShell state={state} active="Ranking"><section className="section-heading"><small>GUARDIÕES DA ÚLTIMA COLHEITA</small><h1>Ranking de campanha</h1><p>Classificação pelo Alfa mais avançado e depois pela fase desbloqueada.</p></section><div className="ranking-list">{ranking.map((entry, index) => <article key={`${entry.nickname}-${index}`}><b className="ranking-position">{index + 1}</b><PlantPortrait species={avatars[entry.avatar as keyof typeof avatars] ?? 0} /><div><h2>{entry.nickname}</h2><p>Fase {entry.highestStage + 1}</p></div><span>{entry.lastBoss ? `Alfa ${entry.lastBoss}` : "Sem Alfa"}</span></article>)}</div></GeneticShell>;
+  return <GeneticShell state={state} active="Ranking"><section className="section-heading"><small>GUARDIÕES DA ÚLTIMA COLHEITA</small><h1>Ranking de campanha</h1><p>Classificação pelo Alfa mais avançado e depois pela fase desbloqueada.</p></section><div className="ranking-list">
+    {ranking === null && <p role="status">Dados indisponíveis</p>}
+    {ranking?.length === 0 && <p role="status">Vença uma fase pelo Telegram para entrar no ranking.</p>}
+    {ranking?.map((entry, index) => <article key={`${entry.nickname}-${index}`}><b className="ranking-position">{index + 1}</b><PlantPortrait species={avatars[entry.avatar as keyof typeof avatars] ?? 0} /><div><h2>{entry.nickname}</h2><p>Fase {entry.highestStage + 1}</p></div><span>{entry.lastBoss ? `Alfa ${entry.lastBoss}` : "Sem Alfa"}</span></article>)}</div></GeneticShell>;
 }
 
 export function AdminPage() {

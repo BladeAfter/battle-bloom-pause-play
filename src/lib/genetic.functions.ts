@@ -143,9 +143,8 @@ export const upgradeBaseFn = createServerFn({ method: "POST" })
 export const getLeaderboardFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.rpc("get_genetic_leaderboard");
-    if (error) throw new Error(error.message);
-    return (data ?? []).filter(row => row.nickname.trim().toLowerCase() !== "henrynftnews").map((row) => ({ nickname: row.nickname, avatar: row.avatar, lastBoss: row.last_boss, highestStage: row.highest_stage }));
+    const { campaignRanking } = await import("./rankings.server");
+    return campaignRanking(context.userId);
   });
 
 export const hybridLabFn=createServerFn({method:"POST"})
@@ -195,7 +194,7 @@ export const saveGameFn = createServerFn({method:"POST"})
   .handler(async ({context,data}) => {
     const {data:profile,error:readError}=await context.supabase.from("profiles").select("highest_stage").eq("user_id",context.userId).single();
     if(readError||!profile)throw Error("Conta indisponível");
-    const preferences={...data.preferences,stage:Math.min(data.preferences.stage,profile.highest_stage)};
+    const preferences={...data.preferences,stage:Math.min(data.preferences.stage,profile.highest_stage),selectedAtLevel:profile.highest_stage};
     const {error}=await context.supabase.rpc("save_game_preferences",{p_preferences:preferences,p_friends:data.friends});
     if(error)throw Error("Não foi possível salvar as preferências");
     return {ok:true};

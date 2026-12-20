@@ -8,7 +8,7 @@ export const geneticStateQuery = () => queryOptions({
 });
 
 export const leaderboardQuery = () => queryOptions({
-  queryKey: ["genetic-leaderboard"],
+  queryKey: ["genetic-leaderboard", "verified-v1"],
   queryFn: () => getLeaderboardFn(),
-  staleTime: 30_000,
+  staleTime: 0,
 });

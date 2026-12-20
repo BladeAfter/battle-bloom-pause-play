@@ -83,6 +83,18 @@ Aplique server/christmas-test.sql após wallet-test.sql. A coleção consulta os
 
 Com Ascensão Elemental já instalada, execute `node server/shop-alliance-update.mjs` na raiz e aplique o SQL resultante no Lovable Cloud. Ele conserva as regras de formação e as probabilidades atuais, desativa a antiga RPC da incubadora e restringe elemental_action a selecionar, bloquear, desbloquear e fundir exemplares. Também instala ou atualiza a Bloom Alliance, inclusive a leitura do código sem estatísticas. A invocação da loja continua em genesis.sql. Sem a atualização da base remota, clientes antigos ainda podem acessar funções anteriores.
 
+### Reinício dos rankings
+
+No Lovable Cloud, aplique `server/rankings.sql` em uma transação antes da nova versão de `server/exploration.sql` e da publicação do jogo. Para atualizar apenas a classificação de um projeto que já tem Exploração, basta aplicar `server/rankings.sql` e publicar o novo código. O servidor consegue consultar as novas classificações separadamente. Se a consulta falhar, as telas indicam indisponibilidade e descartam os dados antigos. A versão atual de `server/exploration.sql` também aplica a elegibilidade à busca de adversário.
+
+A primeira abertura assinada pelo Telegram após a publicação grava uma data de corte por jogador nos metadados administrativos. Só contam resultados registrados a partir dessa data. Contas sem verificação, bots identificados e administradores ficam de fora. Execute `node server/rankings.test.mjs` para conferir o reinício, os limites de acesso e a preservação das contas. Reaplicar o SQL não reinicia a disputa outra vez.
+
+A campanha usa vitórias confirmadas. A Torre usa o melhor andar da semana e as Incursões usam o dano do dia. A Arena recalcula a classificação pelas lutas da temporada após o corte, preservando a pontuação interna para pareamento. A pesquisa das Colônias conta contribuições novas e mantém o diretório para ingresso. A posição no chefe mundial de teste usa apenas partidas concluídas depois do corte. Preserve os registros de partidas, recompensas, inventários, saldos e progresso.
+
+### Missão da comunidade
+
+No Telegram, confira se @mutabloombot é administrador de @mutabloomchat. No Lovable, confira a conexão do Telegram com esse bot. Falta de configuração, recusa da API e ausência de permissão administrativa têm diagnósticos separados no servidor. O jogo não credita a missão enquanto a participação do jogador não for confirmada.
+
 ### Chances da loja e rankings
 
 Em instalações com Gênese já instalada, gere o SQL com `node server/shop-rankings-update.mjs` e aplique no Lovable Cloud antes de publicar a interface. O script atualiza as funções de invocação e ranking em uma transação. Atualiza o ranking do chefe mundial apenas se o módulo já estiver instalado. A loja lê os pesos do servidor em centésimos de ponto percentual e mantém as chances anteriores para servidores antigos.

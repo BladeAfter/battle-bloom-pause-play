@@ -103,3 +103,34 @@ it("valida lançamentos com hash sem assinatura e recusa alterações de identid
     vi.unstubAllEnvs();
   }
 });
+
+import { rankingStamp } from "../lib/telegram.server";
+it("não aceita um bot nem quando a abertura tem assinatura válida", async () => {
+  const pair = (await crypto.subtle.generateKey("Ed25519", true, [
+    "sign",
+    "verify",
+  ])) as CryptoKeyPair;
+  const key = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  for (const is_bot of [true, false]) {
+    const params = new URLSearchParams({
+      auth_date: String(Math.floor(Date.now() / 1000)),
+      user: JSON.stringify({ id: 4321, first_name: "Jardim", is_bot }),
+    });
+    const message = "100:WebAppData\n" + Array.from(params, ([k, v]) => k + "=" + v).join("\n");
+    const sig = await crypto.subtle.sign(
+      "Ed25519",
+      pair.privateKey,
+      new TextEncoder().encode(message),
+    );
+    params.set("signature", Buffer.from(sig).toString("base64url"));
+    const verified = verifyLaunch(params.toString(), "100", key);
+    if (is_bot) await expect(verified).rejects.toThrow();
+    else expect((await verified).id).toBe(4321);
+  }
+});
+it("reinicia a classificação apenas na primeira abertura verificada", () => {
+  const now = Date.now();
+  expect(rankingStamp(undefined, now)).toBe(now);
+  expect(rankingStamp(0, now)).toBe(now);
+  expect(rankingStamp(now, now + 20000)).toBe(now);
+});

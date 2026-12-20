@@ -70,6 +70,8 @@ let account: CloudAccount | null = null,
   matchId = crypto.randomUUID(),
   recordedActions: { tick: number; seq: number; i: number; x: number; y: number }[] = [],
   victoryState: string | string[] = "",
+  victoryPending = false,
+  nextStage: number | null = null,
   defeatUntil = 0;
 const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
 function battleGenetics(): GeneticSnapshot {
@@ -291,6 +293,8 @@ function home() {
   sel = g.deck[0];
 }
 function play(raid=-1) {
+  if (victoryPending) return note("Verificando vitória no servidor…");
+  nextStage = null;
   home();
   acc = 0;
   matchId = crypto.randomUUID();
@@ -841,8 +845,21 @@ function UI({prepared}: {prepared:boolean}) {
                 )}
                 {g.end === "Base destruída" && <button onClick={() => go("lab")}>Melhorar plantas</button>}
                 {g.end === "Base destruída" && account && <button onClick={() => go("base")}>Melhorar base</button>}
+                {g.end && !duoMatch && nextStage !== null && (
+                  <button className="go" onClick={() => {
+                    if (nextStage === null || nextStage > saved.level) return;
+                    stage = nextStage;
+                    persist();
+                    play();
+                  }}>
+                    Próxima fase · {nextStage + 1}
+                  </button>
+                )}
                 {g.end && !duoMatch && (
-                  <button className="go" onClick={()=>play()}>
+                  <button disabled={victoryPending} className={nextStage === null ? "go" : ""} onClick={()=>{
+                    stage = g.stage;
+                    play(g.raid);
+                  }}>
                     {g.end === "Base destruída" ? "Tentar novamente" : "Rejogar"}
                   </button>
                 )}
@@ -891,16 +908,25 @@ function frame(t: number) {
       saved.stage = -1;
       if (account && cloud() && !victoryState) {
         victoryState = "Verificando vitória no servidor…";
-        const before=player().progress.total,ref=matchId;
+        victoryPending = true;
+        const before=player().progress.total,ref=matchId,finished=g;
         void cloud()!.recordVictory({ matchId,mutantId:g.mutant?.id, stage: g.stage, deck: saved.deck, actions: recordedActions }).then(async (result) => {
           if(ref!==matchId)return;
           if(!result.duplicate)receipt=result;
           victoryState = result.raid?"Chefão mundial":result.duplicate ? "Vitória já registrada." : ["Vitória confirmada: +", String(result.reward), " ", "Biomoedas, +", String(result.bioenergy), " ", "Bioenergia e +1 Semente."];
           await syncCloud();
-          if(ref===matchId)xpEarned=Math.max(0,player().progress.total-before);
+          if(ref!==matchId)return;
+          xpEarned=Math.max(0,player().progress.total-before);
+          // Only select a campaign stage the refreshed account actually unlocked.
+          if (!syncFailure && finished.raid < 0 && !result.raid && saved.level > finished.stage) {
+            nextStage = finished.stage + 1;
+            stage = saved.stage = nextStage;
+            if (mode === "home") g = newBattle();
+            persist();
+          }
         }).catch((error: Error) => {
-          victoryState = ["Vitória não creditada:", " ", error.message];
-        });
+          if(ref===matchId) victoryState = ["Vitória não creditada:", " ", error.message];
+        }).finally(() => { victoryPending = false; });
       } else if (!account) {
         victoryState="Partida de demonstração. Entre na conta para salvar progresso e recompensas.";
       }

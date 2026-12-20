@@ -9,7 +9,9 @@ create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;`);
 for (const f of fs
   .readdirSync("drizzle/migrations")
-  .filter((f) => f.endsWith(".sql"))
+  // Use the same game schema as exploration.test. Production-only TON
+  // migrations require the live wallet, this suite installs wallet-test.sql.
+  .filter((f) => f.endsWith(".sql") && parseInt(f) < 6)
   .sort())
   await db.exec(fs.readFileSync("drizzle/migrations/" + f, "utf8"));
 await db.exec(`insert into auth.users values('${uid}','{}')`);

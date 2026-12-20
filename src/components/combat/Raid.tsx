@@ -271,7 +271,7 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
           <div className="raidBottom">
             <div className="raidFacts">
               <button onClick={() => show(true)}>
-                ♛ {raid.rank ? "#" + raid.rank : "—"} · {raid.participants} <small>Ranking</small>
+                ♛ {raid.rank ? "#" + raid.rank : "—"} · {w.rankingUnavailable ? "—" : raid.participants} <small>Ranking</small>
               </button>
               <span>
                 {raid.damage}
@@ -461,10 +461,11 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
               ×
             </button>
             <h2>Ranking da incursão</h2>
-            <p>{raid.participants} participantes</p>
+            {w.rankingUnavailable ? <p>Dados indisponíveis</p> : <p>{raid.participants} participantes</p>}
+            {!w.rankingUnavailable && !raid.board.length && <p>Ainda não há pontuações.</p>}
             {raid.board.map((row, i) => (
               <p key={i}>
-                {i + 1} · {row.nickname} · {row.score}
+                {raid.board.findIndex((entry) => entry.score === row.score) + 1} · {row.nickname} · {row.score}
               </p>
             ))}
           </section>

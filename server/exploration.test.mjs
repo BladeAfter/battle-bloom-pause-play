@@ -5,7 +5,7 @@ const db = new PGlite();
 const uid = crypto.randomUUID();
 const sql = (path) => db.exec(fs.readFileSync(path, "utf8"));
 await db.exec(
-  `create role authenticated;create role anon;create role service_role;create schema auth;create table auth.users(id uuid primary key,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;`,
+  `create role authenticated;create role anon;create role service_role;create schema auth;create table auth.users(id uuid primary key,raw_user_meta_data jsonb,raw_app_meta_data jsonb);create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;`,
 );
 for (const file of fs
   .readdirSync("drizzle/migrations")
@@ -17,11 +17,15 @@ for (const name of [
   "hybrid-lab",
   "mutants",
   "starters",
+  "rankings",
   "exploration",
   "exploration",
 ])
   await sql("server/" + name + ".sql");
-const add = (id) => db.query("insert into auth.users values($1,'{}')", [id]);
+let telegramId = 1000;
+const add = (id) => db.query("insert into auth.users values($1,'{}',$2)", [id,JSON.stringify({
+  telegram_id:String(++telegramId),telegram_is_bot:false,bloom_rank_since_ms:Date.now()-10000
+})]);
 await add(uid);
 const run = async (op, v = {}, req = crypto.randomUUID(), user = uid) =>
   (

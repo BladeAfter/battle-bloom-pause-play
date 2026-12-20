@@ -107,6 +107,9 @@ export type World = {
   season: number;
   titles: number[];
   arena: (Rank & { division: number })[];
+  arenaDivision?: Rank[];
+  clanBoard?: Rank[];
+  rankingUnavailable?: boolean;
   role: number | null;
   clan: string | null;
   clans: { clan: string; title: string; description: string; emblem: number; research: number }[];
@@ -140,9 +143,11 @@ export const exploreFn = createServerFn({ method: "POST" })
     const { gardenRpc } = await import("./garden-rpc.server");
     if (data.op === "raid") throw Error("Atualize a incursão");
     const { towerCommand } = await import("./tower.server");
-    return towerCommand(data, ({ req, op, ...v }) =>
+    const { verifiedWorld } = await import("./rankings.server");
+    const world = await towerCommand(data, ({ req, op, ...v }) =>
       gardenRpc<World>("bloom_explore", { u: context.userId, req, op, v }),
     );
+    return verifiedWorld(context.userId, world);
   });
 export const pulseFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

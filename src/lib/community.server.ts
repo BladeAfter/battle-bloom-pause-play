@@ -12,7 +12,10 @@ const ledger = z.object({
 async function bot(method: string, body: object): Promise<unknown> {
   const gateway = process.env["LOVABLE_API_KEY"],
     key = process.env["TELEGRAM_API_KEY"];
-  if (!gateway || !key) return null;
+  if (!gateway || !key) {
+    console.warn("Community mission: Telegram connector not configured");
+    return null;
+  }
   try {
     const response = await fetch("https://connector-gateway.lovable.dev/telegram/" + method, {
       method: "POST",
@@ -25,15 +28,16 @@ async function bot(method: string, body: object): Promise<unknown> {
       },
       body: JSON.stringify(body),
     });
-    const text = await response.text();
     if (!response.ok) {
-      console.error("Community check failed [" + response.status + "]: " + text);
+      // Do not log the gateway body, which can include account details.
+      console.warn("Community mission: connector request failed", method, response.status);
       return null;
     }
-    const parsed = JSON.parse(text) as { ok?: boolean; result?: unknown };
+    const parsed = (await response.json()) as { ok?: boolean; result?: unknown };
+    if (parsed.ok !== true) console.warn("Community mission: Telegram rejected request", method);
     return parsed.ok === true ? parsed.result : null;
-  } catch (error) {
-    console.error("Community check failed", error instanceof Error ? error.message : "");
+  } catch {
+    console.warn("Community mission: no valid Telegram response", method);
     return null;
   }
 }
@@ -46,9 +50,10 @@ async function verify(tg: string): Promise<Membership> {
   // "Absent" is only trustworthy when the bot administers the chat.
   const me = (await bot("getMe", {})) as { id?: number } | null;
   if (typeof me?.id !== "number") return "unavailable";
-  return botCanVerify(await bot("getChatMember", { chat_id: COMMUNITY_CHAT, user_id: me.id }))
-    ? "absent"
-    : "unavailable";
+  const botMember = await bot("getChatMember", { chat_id: COMMUNITY_CHAT, user_id: me.id });
+  if (botCanVerify(botMember)) return "absent";
+  if (botMember) console.warn("Community mission: bot admin access not confirmed", COMMUNITY_CHAT);
+  return "unavailable";
 }
 export async function communityMission(
   u: string,

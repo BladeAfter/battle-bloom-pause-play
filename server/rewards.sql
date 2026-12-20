@@ -1,4 +1,4 @@
--- Isolated TESTNET only. Apply after alliance.sql. Integer budgets in nanoGRAM, rewards in EP.
+-- Isolated TESTNET only. Apply after alliance.sql and rankings.sql. Integer budgets in nanoGRAM, rewards in EP.
 begin;
 create table if not exists public.reward_treasury(
  id boolean primary key default true check(id),paused boolean not null default true,
@@ -140,12 +140,6 @@ begin
  if op='state' then
   with totals as (select owner,sum(world) score,sum(damage) dmg,
     sum(world)/sum(sum(world)) over() share from reward_matches where day=current_date and world>0 group by owner),
-  standings as (
-    select owner, rank() over(order by score desc) pos from totals
-    join public.profiles player on player.user_id=owner
-    where not public.has_role(owner,'admin') and lower(trim(player.nickname)) <> 'henrynftnews'
-  ),
-  board as (select * from totals left join standings using(owner)),
   mine as (select * from reward_matches where owner=u and day=current_date)
   select jsonb_build_object('gp',coalesce((select gp from mine where receipt is not null order by started desc limit 1),0),
    'weights',d.weights,'today',(select coalesce(sum(ep),0) from money_events where owner=u and kind='reward' and created_at>=current_date),
@@ -153,9 +147,9 @@ begin
    'limit',d.runs,'cap',d.cap,'paused',r.paused or d.budgets='{0,0,0,0}'::bigint[],'seconds',ceil(extract(epoch from (current_date+1)::timestamptz-now())),
    'history',coalesce((select jsonb_agg(jsonb_build_object('amount',ep,'day',details->>'day','pool',(array['Batalhas','Chefões','Chefão mundial','Eventos'])[(details->>'category')::int]))
      from (select * from money_events where owner=u and kind='reward' and details?'day' order by created_at desc limit 20) e),'[]'),
-   'boss',jsonb_build_object('index',d.boss,'hp',d.hp,'max',d.max_hp,'damage',coalesce(dmg,0),'rank',coalesce(pos,0),
+   'boss',jsonb_build_object('index',d.boss,'hp',d.hp,'max',d.max_hp,'damage',coalesce(dmg,0),'rank',public.bloom_verified_ranks(u,'boss'),'verifiedRanking',true,
     'pool',d.budgets[3],'share',round(coalesce(share,0)*100,2),'estimate',least(d.cap,floor(d.budgets[3]*coalesce(share,0)))))
-    into out_data from (select 1) a left join board on owner=u;
+    into out_data from (select 1) a left join totals on owner=u;
   return out_data;
  end if;
  if op='begin' then

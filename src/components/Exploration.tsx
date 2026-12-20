@@ -41,7 +41,9 @@ const threats = ["Emboscada", "Enxame", "Veneno", "Cerco"];
 const picture = (i: number): CSSProperties => ({
   backgroundPosition: ((i % 4) * 100) / 3 + "% " + (Math.floor(i / 4) * 100) / 3 + "%",
 });
-function Board({ rows }: { rows: Rank[] }) {
+function Board({ rows, unavailable }: { rows: Rank[]; unavailable?: boolean | undefined }) {
+  if (unavailable) return <p role="status">Dados indisponíveis</p>;
+  if (!rows.length) return <p role="status">Ainda não há pontuações.</p>;
   return (
     <ol>
       {rows.map((r, i) => (
@@ -652,7 +654,7 @@ export default function Exploration({
             <button onClick={() => filter(!local)}>
               Ranking · {local ? "Minha divisão" : "Global"}
             </button>
-            <Board rows={d.arena.filter((r) => !local || r.division === d.division)} />
+            <Board rows={local ? d.arenaDivision ?? [] : d.arena} unavailable={d.rankingUnavailable} />
           </details>
         </>
       )}
@@ -873,11 +875,13 @@ export default function Exploration({
             </>
           )}
           {clan && <hr />}
-          <h3>◆ Colônias · Pesquisa ◆</h3>
+          <h3>Ranking · Pesquisa</h3>
+          <Board rows={d.clanBoard ?? []} unavailable={d.rankingUnavailable} />
+          <h3>Colônias</h3>
           {!d.clans.length && <p>Nenhuma colônia fundada ainda.</p>}
           {d.clans
             .slice()
-            .sort((a, b) => b.research - a.research)
+            .sort((a, b) => a.title.localeCompare(b.title))
             .map((c) => (
               <div className="mbClan" key={c.clan}>
                 <img
@@ -886,7 +890,7 @@ export default function Exploration({
                   src={"/bloom/alliance-" + c.emblem + ".webp"}
                   alt=""
                 />
-                {c.title} · {c.research}
+                {c.title}
                 <p>{c.description}</p>
                 {!clan && action("Solicitar entrada", "apply", 0, false, c.clan)}
               </div>
@@ -1052,7 +1056,7 @@ export default function Exploration({
           {!duel && entering === null && (
             <details>
               <summary>Ranking semanal</summary>
-              <Board rows={d.tower} />
+              <Board rows={d.tower} unavailable={d.rankingUnavailable} />
             </details>
           )}
         </>

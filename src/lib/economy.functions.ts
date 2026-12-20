@@ -12,8 +12,11 @@ export const rewardFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { gardenRpc, scoring } = await import("./garden-rpc.server");
     if (!scoring() || !context.claims.app_metadata?.["telegram_id"]) return null;
-    if (!data)
-      return gardenRpc<Rewards>("reward_action", { u: context.userId, op: "state", v: {} });
+    if (!data) {
+      const { verifiedBoss } = await import("./rankings.server");
+      const state = await gardenRpc<Rewards>("reward_action", { u: context.userId, op: "state", v: {} });
+      return verifiedBoss(context.userId, state);
+    }
     const { matchId, raid, ...roster } = data;
     await gardenRpc("reward_action", {
       u: context.userId,
