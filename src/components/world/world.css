@@ -1,0 +1,222 @@
+.worldMap,
+.pond,
+.raidUI {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  z-index: 110;
+  color: #fff6d6;
+  background: #031e23;
+  text-align: center;
+  font: 600 14px/1.25 system-ui;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+:is(.worldMap, .pond, .raidUI) button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 42px;
+  text-shadow: 0 2px 3px #011;
+}
+:is(.worldMap, .pond, .raidUI) button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.worldView,
+.terrain,
+.worldFringe,
+.worldScrim,
+.pondShade {
+  position: absolute;
+  inset: 0;
+}
+.worldView {
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+  background: linear-gradient(#27465b, #b5d7df 20%, #103842 63%, #03171d);
+  top: var(--launch-top, 0px);
+  bottom: var(--launch-bottom, 0px);
+}
+.worldView:before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  background: url(/bloom/atlas-small.webp) center/100% 100%;
+  opacity: 0.44;
+  filter: blur(12px);
+  pointer-events: none;
+}
+.terrain {
+  background:
+    url(/bloom/atlas.webp) center/cover,
+    url(/bloom/atlas-small.webp) center/cover;
+  will-change: transform;
+}
+.terrain canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.worldFringe {
+  pointer-events: none;
+  inset: -15px;
+  background: linear-gradient(#071625a3, transparent 14%, transparent 80%, #03151dda);
+  box-shadow: inset 0 0 40px #05202380;
+}
+.worldMap .worldPlace {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: end;
+  transform: translate(-50%, calc(-100% + 33px));
+  width: clamp(113px, 33vw, 153px);
+  font: 700 clamp(12px, 3.25vw, 15px)/1.1 Georgia;
+  filter: drop-shadow(0 2px 2px #061917a1);
+}
+.worldPlace span {
+  position: relative;
+  padding: 5px 9px;
+  background: linear-gradient(90deg, #0c221f90, #081f22f5 18% 82%, #0c221f90);
+  border-bottom: 1px solid #f9d588c2;
+  clip-path: polygon(4% 50%, 0 0, 100% 0, 96% 50%, 100% 100%, 0 100%);
+  overflow-wrap: anywhere;
+}
+.worldPlace small {
+  background: #021715c9;
+  padding: 1px 6px 2px;
+  font: 700 11px system-ui;
+  color: #edffac;
+  border-radius: 0 0 8px 8px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.worldPlace.arriving span,
+.worldPlace:focus-visible span {
+  background: #905024;
+  color: white;
+}
+.worldMap button i {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff3a2;
+  box-shadow: 0 0 7px 3px #ffa03f;
+}
+.atlasBar,
+.atlasTools,
+.pondNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  left: max(9px, var(--launch-left, 0px));
+  right: max(9px, var(--launch-right, 0px));
+  top: calc(var(--launch-top, 0px) + 4px);
+  pointer-events: none;
+}
+.atlasBar b,
+.pondNav > div {
+  text-shadow: 0 1px 3px black;
+  font: 700 18px/1.1 Georgia;
+}
+.atlasBar small,
+.pondNav small {
+  display: block;
+  color: #fffbbf;
+  font: 700 11px system-ui;
+}
+.atlasTools {
+  top: auto;
+  bottom: calc(var(--launch-bottom, 0px) + 6px);
+  justify-content: center;
+  gap: 5px;
+}
+.atlasTools button:nth-child(2) {
+  margin-right: auto;
+}
+:is(.atlasTools, .atlasBar, .pondNav) button,
+.worldSheet button,
+.pondTitle button {
+  pointer-events: auto;
+  position: relative;
+  background: #051d20e0;
+  border: 1px solid #ede9b651;
+  border-radius: 11px;
+  min-width: 42px;
+  font: bold 23px Georgia;
+  display: grid;
+  place-items: center;
+}
+.worldScrim,
+.pondShade {
+  background: #0008;
+  z-index: 9;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: var(--launch-top, 0px) 0 var(--launch-bottom, 0px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.worldSheet,
+.pondSheet {
+  width: min(100%, 500px);
+  overflow: auto;
+  max-height: 96%;
+  background: linear-gradient(#153e39f9, #061b28);
+  box-shadow: 0 -6px 36px #001e;
+  border-top: 2px solid #ddc176;
+  padding: 12px;
+  border-radius: 25px 25px 0 0;
+}
+.worldSheet button {
+  display: inline-grid;
+  font: 600 14px system-ui;
+  padding: 6px 13px;
+}
+.worldSheet .quickWay,
+.worldSheet .xAction {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #ecdc8f36;
+  border-radius: 0;
+}
+.sheetExit {
+  float: right;
+}
+.worldMap:not(.still) .canopy {
+  animation: swayFern 7s ease-in-out infinite alternate;
+}
+@keyframes swayFern {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+.worldMap .worldPlace {
+  z-index: 1;
+}
+.worldFringe svg {
+  opacity: 0.88;
+  filter: drop-shadow(0 3px 4px #03190f90);
+}
+.atlasTools,
+.atlasBar {
+  z-index: 2;
+}

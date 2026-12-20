@@ -26,6 +26,7 @@ export type World = {
     nextMinutes: number;
   };
   duel?: {
+    moves?: number[];
     id: string;
     floor: number;
     team: string[];
@@ -88,6 +89,8 @@ export type World = {
   dayCount: number;
   weekCount: number;
   raid: {
+    battle?: import("./combat").Battle | null;
+    rank?: number | null;
     index: number;
     hp: number;
     max: number;
@@ -118,11 +121,14 @@ export type World = {
 export const exploreFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
+      moves: z.array(z.number().int().min(0).max(3)).max(12).optional(),
+      floor: z.number().int().min(1).max(10000).optional(),
       req: z.string().uuid(),
       op: z.string().max(16),
       team: z.array(z.string().uuid()).max(6),
       n: z.number().int().min(0).max(10000),
       stance: z.number().int().min(0).max(3),
+      slot: z.number().int().min(0).max(6).optional(),
       id: z.string().uuid().optional(),
       name: z.string().trim().max(24).optional(),
       description: z.string().trim().max(120).optional(),
@@ -132,8 +138,11 @@ export const exploreFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (!context.claims.app_metadata?.["telegram_id"]) throw Error("Telegram");
     const { gardenRpc } = await import("./garden-rpc.server");
-    const { req, op, ...v } = data;
-    return gardenRpc<World>("bloom_explore", { u: context.userId, req, op, v });
+    if (data.op === "raid") throw Error("Atualize a incursão");
+    const { towerCommand } = await import("./tower.server");
+    return towerCommand(data, ({ req, op, ...v }) =>
+      gardenRpc<World>("bloom_explore", { u: context.userId, req, op, v }),
+    );
   });
 export const pulseFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

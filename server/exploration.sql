@@ -52,6 +52,91 @@ begin
 end $$;
 drop trigger if exists bloom_away on plant_collection;
 create trigger bloom_away before delete or update of user_id,species on plant_collection for each row execute function bloom_protect();
+-- A round consumes an immutable server snapshot and one skill slot, never client damage.
+create or replace function bloom_combat_round(b jsonb, choice int, remaining int, capacity int)
+returns jsonb language plpgsql set search_path=public,pg_temp as $$
+declare
+ fighters jsonb:=b->'fighters'; f jsonb; round_no int:=(b->>'round')::int;
+ epoch int:=least(2,(capacity-remaining)*3/capacity);
+ attack int:=(round_no+epoch)%3;
+ living int:=0; total_power int:=0; spent int:=0; share int; hits int:=0;
+ i int; s int; hp int; maximum int; hurt int; healed int; cool int; dmg int; toxin int;
+ cap int:=(b->>'budget')::int; quota int; direct int; tick int; ticks int:=0;
+ burn_source int:=(b->>'burnSource')::int; poison_source int:=(b->>'poisonSource')::int;
+ burn int:=0; poison int:=0; crit boolean; special boolean;
+ blocked boolean:=false; clean boolean:=false; regen boolean:=false;
+ frost int:=greatest(0,(b->>'frost')::int-1);
+ flame int:=greatest(0,(b->>'flame')::int-1);
+ venom int:=greatest(0,(b->>'venom')::int-1);
+begin
+ if b->>'state'<>'active' or round_no>=6 or remaining<=0 or choice not between 0 and jsonb_array_length(fighters) then raise exception 'Raid round';end if;
+ for i in 0..jsonb_array_length(fighters)-1 loop
+  f:=fighters->i;
+  if i+1=choice and ((f->>'hp')::int<=0 or (f->>'cool')::int>0) then raise exception 'Unavailable';end if;
+  if (f->>'hp')::int>0 then total_power:=total_power+(f->>'power')::int;end if;
+ end loop;
+ if choice>0 then
+  s:=(fighters->(choice-1)->>'s')::int;
+  blocked:=s in (3,10,16);
+  clean:=s in (5,13,14,17,22);
+  regen:=s in (5,14,17);
+  if s in (1,8,19,20,23) then frost:=2;end if;
+  if s in (0,9,11) then flame:=3;end if;
+  if s in (4,15,18,21) then venom:=3;end if;
+ end if;
+ -- Preserve the original global damage ceiling and the 2/3 unassisted baseline.
+ quota:=cap*(round_no+1)/6-cap*round_no/6;
+ if choice=0 and flame=0 and venom=0 then quota:=quota*2/3;end if;
+ quota:=least(remaining,quota);
+ -- Existing effects take their damage out of the same ceiling, including on a lethal tick.
+ if (b->>'flame')::int>1 and burn_source is not null then burn:=quota/6;end if;
+ if (b->>'venom')::int>1 and poison_source is not null then poison:=quota/6;end if;
+ direct:=quota-burn-poison;
+ for i in 0..jsonb_array_length(fighters)-1 loop
+  f:=fighters->i;hp:=(f->>'hp')::int;maximum:=(f->>'max')::int;
+  s:=(f->>'s')::int;special:=i+1=choice;
+  cool:=case when special then 2 else greatest(0,(f->>'cool')::int-1) end;
+  toxin:=case when clean then 0 else (f->>'toxin')::int end;
+  dmg:=0;hurt:=0;healed:=0;crit:=false;
+  if hp>0 then
+   -- A critical special takes a larger share of the team's fixed round budget.
+   crit:=special and (round_no+epoch+i)%3=2;
+   share:=(f->>'power')::int;
+   if special then share:=share+total_power/(case when crit then 2 else 4 end);end if;
+   spent:=spent+share;
+   dmg:=direct*spent/(total_power+case when choice=0 then 0 when (round_no+epoch+choice-1)%3=2 then total_power/2 else total_power/4 end)-hits;
+   hits:=hits+dmg;
+   if remaining>quota then
+    hurt:=case attack when 0 then 23 when 1 then case when i=round_no%jsonb_array_length(fighters) then 31 else 12 end else 10 end+epoch*5;
+    if toxin>0 then hurt:=hurt+6;end if;
+    if frost>0 then hurt:=hurt*3/5;end if;
+    if blocked or s in (3,10,16) then hurt:=hurt/2;end if;
+    toxin:=case when attack=2 and not clean then 2 else greatest(0,toxin-1) end;
+    healed:=least(maximum-hp,case when regen then 22 when s=3 then 10 else 0 end);
+    hurt:=least(hp+healed,hurt);
+   end if;
+   hp:=hp+healed-hurt;
+   if hp>0 then living:=living+1;end if;
+  end if;
+  tick:=case when i=burn_source then burn else 0 end+case when i=poison_source then poison else 0 end;
+  ticks:=ticks+tick;
+  fighters:=jsonb_set(fighters,array[i::text],f||jsonb_build_object(
+   'hp',hp,'cool',cool,'toxin',toxin,'special',special,'critical',crit,
+   'heal',healed,'hurt',hurt,'hit',dmg,'dot',tick,'total',(f->>'total')::int+dmg+tick,
+   'skills',(f->>'skills')::int+special::int,'crits',(f->>'crits')::int+case when crit then dmg else 0 end));
+ end loop;
+ hits:=hits+ticks;
+ if choice>0 then
+  s:=(fighters->(choice-1)->>'s')::int;
+  if s in (0,9,11) then burn_source:=choice-1;end if;
+  if s in (4,15,18,21) then poison_source:=choice-1;end if;
+ end if;
+ return b||jsonb_build_object('burnSource',burn_source,'poisonSource',poison_source,'round',round_no+1,'fighters',fighters,'phase',epoch+1,
+   'attack',attack,'blocked',blocked,'clean',clean,'frost',frost,'flame',flame,'venom',venom,
+   'hit',hits,'damage',(b->>'damage')::int+hits,'kill',remaining=hits,
+   'state',case when remaining=hits or round_no=5 or living=0 then 'done' else 'active' end);
+end $$;
+revoke all on function bloom_combat_round(jsonb,int,int,int) from public,anon,authenticated;
 create or replace function bloom_explore(u uuid,op text,req uuid,v jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp set timezone='UTC' as $$
 declare
@@ -65,6 +150,7 @@ declare
 
  cleared int; cycles int; cycle_seconds int; cycle_limit int; patrol_bonus int; energy int;
  fight jsonb; turn_no int; move_no int; dealt int; taken int; ally int; foe int; healing int;
+ battle jsonb; battle_ticket uuid; squad_data jsonb; raid_rank bigint;
  visits int; last_visit date;
  visit_coins int[]:=array[10,10,10,10,10,20,30];
  visit_dna int[]:=array[0,0,0,0,0,0,1];
@@ -77,7 +163,7 @@ begin
  select array(select x::uuid from jsonb_array_elements_text(v->'team') x) into party;
  if exists(select from bloom_log where ticket=req and player=u and action=case when op='tower' then 'tower_start' else op end) then op:='read';end if;
  if op not in ('read','visit') and (select count(*) from bloom_log where player=u and moment>now()-interval '1 minute')>=60 then raise exception 'Rate';end if;
- if op in ('send','tower','raid','defend','attack','hunt','plant') then
+ if op in ('send','tower','raid_begin','defend','attack','hunt','plant') then
   perform 1 from plant_collection where user_id=u and id=any(party) for update;
   select array_agg(species order by array_position(party,id)),sum(80+rarity*12+genetic_stage*10+bioimplant*4)
   into species_list,strength from plant_collection where user_id=u and id=any(party);
@@ -87,6 +173,8 @@ begin
  end if;
  insert into bloom_titans values(current_date,(cfg->>'hp')::int,(cfg->>'hp')::int) on conflict do nothing;
  select * into titan from bloom_titans where day=current_date;
+ select ticket,detail into battle_ticket,battle from bloom_log where player=u and action='raid_begin' and moment>=current_date order by moment desc limit 1;
+ if op='send' and battle->>'state'='active' and exists(select from jsonb_array_elements(battle->'fighters') f where (f->>'id')::uuid=any(party)) and titan.hp>0 then raise exception 'Fighting';end if;
  select count(*),coalesce(sum(value),0) into hits,mine from bloom_log where player=u and action='raid' and moment>=current_date;
  select count(*) filter(where moment>=current_date and action not in ('daily','weekly')),count(*) filter(where action not in ('daily','weekly')),coalesce(bool_or(action='daily' and moment>=current_date),false),coalesce(bool_or(action='weekly'),false)
  into day_count,week_count,daily,weekly from bloom_log where player=u and moment>=week_start and action in ('collect','tower','raid','harvest','daily','weekly','hunt','attack');
@@ -99,6 +187,10 @@ begin
   update bloom_explorers set season=season_no,rating=1000 where player=u returning * into me;
  end if;
  select * into member from bloom_members where player=u;
+ if member.clan is not null and op in ('leave','approve','promote','reject','kick','succession','dissolve','hunt') then
+  select * into strict guild from bloom_clans where clan=member.clan for update;
+  select * into strict member from bloom_members where player=u and clan=guild.clan;
+ end if;
  select coalesce(max(vm.stage)+1,0) into cleared from verified_matches vm where vm.user_id=u and vm.stage>=0 and vm.stage<(select highest_stage from profiles where user_id=u);
  cycle_seconds:=(cfg->>'patrolHours')::int*3600;
  cycle_limit:=(cfg->>'patrolLimit')::int;
@@ -188,7 +280,7 @@ begin
      outcome:=target;
      if target>me.peak then
       reward:=(cfg->>'floorXP')::int;
-      update bloom_explorers set peak=target where player=u;
+      update bloom_explorers set peak=target,xp=xp+reward where player=u;
      end if;
     end if;
     fight:=fight||jsonb_build_object('state',case when foe=0 then 'won' else 'lost' end,'xp',reward);
@@ -215,15 +307,43 @@ begin
   select * into strict visitor from bloom_explorers where tag=(v->>'id')::uuid;
   extra:=jsonb_build_object('visit',jsonb_build_object('garden',visitor.garden,'biome',visitor.habitat,'level',visitor.incubator));
   op:='read';
- elsif op='raid' then
+ elsif op='raid_begin' then
   select * into titan from bloom_titans where day=current_date for update;
-  if hits>=(cfg->>'attempts')::int or titan.hp<=0 or target<>today%3 then raise exception 'Raid';end if;
-  points:=strength+case when species_list && (array[1,0,2])[target+1:target+1] then 70 else 0 end
+  if hits>=(cfg->>'attempts')::int or titan.hp<=0 or target<>today%3 or battle->>'state'='active' then raise exception 'Raid';end if;
+  points:=strength+case when (array[1,0,2])[target+1]=any(species_list) then 70 else 0 end
     -case when (array[0,4,3])[target+1]=any(species_list) then 30 else 0 end;
-  outcome:=least(titan.hp,case when (v->>'stance')::int=(target+least(2,(titan.maximum-titan.hp)*3/titan.maximum))%4 then points else points*2/3 end);
-  update bloom_titans set hp=hp-outcome where day=current_date returning * into titan;
-  hits:=hits+1;mine:=mine+outcome;
-  reward:=2+least(3,outcome/150);
+  select jsonb_agg(jsonb_build_object('id',id,'s',species,'r',rarity,'form',hybrid_form,'power',p,
+      'hp',round(life),'max',round(life),'cool',0,'toxin',0,'total',0,'skills',0,'crits',0,'hit',0,'heal',0,'hurt',0)
+      order by array_position(party,id)) into squad_data
+  from (select *,80+rarity*12+genetic_stage*10+bioimplant*4 p,
+    (array[105,90,130,500,120,85,180,75,95,140,310,230,90,100,110,110,990,100,110,95,110,125,125,105])[species+1]
+       *(1+genetic_stage*0.18+bioimplant*0.04)*case when species in (3,10,16) then (array[1,1.1,1.2,1.35,1.5,1.75,2])[rarity+1] else 1 end life from plant_collection where user_id=u and id=any(party)) pset;
+  battle:=jsonb_build_object('id',gen_random_uuid(),'fighters',squad_data,'index',target,'round',0,'damage',0,'xp',0,
+    'state','active','budget',points,'flame',0,'venom',0,'frost',0,'phase',1+least(2,(titan.maximum-titan.hp)*3/titan.maximum));
+  result:=battle;
+ elsif op='raid_turn' then
+  if battle is null or battle->>'state'<>'active' or (battle->>'id') is distinct from v->>'id' or target<>(battle->>'round')::int then raise exception 'Stale raid';end if;
+  select * into titan from bloom_titans where day=current_date for update;
+  if titan.hp>0 then
+   if target=0 and hits>=(cfg->>'attempts')::int then raise exception 'Attempts';end if;
+   battle:=bloom_combat_round(battle,coalesce((v->>'slot')::int,0),titan.hp,titan.maximum);
+   dealt:=(battle->>'hit')::int;
+   update bloom_titans set hp=hp-dealt where day=current_date returning * into titan;
+   mine:=mine+dealt;
+   points:=(battle->>'damage')::int;
+   reward:=2+least(3,points/150)-(battle->>'xp')::int;
+   battle:=battle||jsonb_build_object('xp',2+least(3,points/150));
+   if target=0 then
+    hits:=hits+1;
+    insert into bloom_log(ticket,player,action,value,gain) values((battle->>'id')::uuid,u,'raid',points,reward);
+   else
+    update bloom_log set value=points,gain=gain+reward where ticket=(battle->>'id')::uuid and player=u and action='raid';
+    if not found then raise exception 'Missing raid';end if;
+   end if;
+  else
+   battle:=battle||'{"state":"done","kill":false,"hit":0}'::jsonb;
+  end if;
+  update bloom_log set detail=battle where ticket=battle_ticket;
  elsif op='shared' then
   if mine=0 or titan.hp>0 or exists(select from bloom_log where player=u and moment>=current_date and action='shared') then raise exception 'Goal';end if;
   reward:=10;
@@ -256,6 +376,23 @@ begin
   insert into bloom_members(player,clan,role) values(u,(v->>'id')::uuid,0);
  elsif op='leave' and member.role<3 then
   delete from bloom_members where player=u;
+ elsif op='dissolve' and member.role=3 then
+  if exists(select from bloom_members where clan=member.clan and role>0 and player<>u) then raise exception 'Choose successor';end if;
+  delete from bloom_members where clan=member.clan;
+  delete from bloom_clans where clan=member.clan;
+ elsif op in ('kick','reject','succession') and member.role>=2 then
+  select player into strict opponent from bloom_explorers where tag=(v->>'id')::uuid and player<>u;
+  if op='succession' and member.role=3 then
+   update bloom_members set role=3 where player=opponent and clan=member.clan and role in (1,2);
+   if not found then raise exception 'Successor';end if;
+   delete from bloom_members where player=u;
+  elsif op='reject' then
+   delete from bloom_members where player=opponent and clan=member.clan and role=0;
+  elsif op='kick' then
+   delete from bloom_members where player=opponent and clan=member.clan and role between 1 and member.role-1;
+  else raise exception 'Role';end if;
+  if not found then raise exception 'Member';end if;
+  result:=jsonb_build_object('clan',member.clan,'target',v->>'id');
  elsif op in ('approve','promote') and member.role>=2 then
   select * into strict guild from bloom_clans where clan=member.clan for update;
   select player into strict opponent from bloom_explorers where tag=(v->>'id')::uuid;
@@ -278,14 +415,20 @@ begin
  elsif op<>'read' then raise exception 'Unknown action';
  end if;
  if op<>'read' then
-  insert into bloom_log(ticket,player,action,value,gain,detail) values(req,u,case when op='tower' then 'tower_start' else op end,outcome,reward,result);
+  insert into bloom_log(ticket,player,action,value,gain,detail) values(req,u,case when op='tower' then 'tower_start' else op end,outcome,case when op='raid_turn' then 0 else reward end,result);
  end if;
  update bloom_explorers set xp=xp+reward,seen=now() where player=u returning * into me;
  slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
+  if titan.hp=0 and battle->>'state'='active' then battle:=battle||'{"state":"done","kill":false}'::jsonb;end if;
+  if mine>0 and not has_role(u,'admin') and not exists(select from profiles where user_id=u and lower(trim(nickname))='henrynftnews') then
+   select 1+count(*) into raid_rank from (select player from bloom_log join profiles on user_id=player
+   where action='raid' and moment>=current_date and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews'
+   group by player having sum(value)>mine) ranks;
+  end if;
   extra:=extra||jsonb_build_object('checkin',jsonb_build_object('coins',visit_coins,'dna',visit_dna,'total',visits,'claimed',coalesce(last_visit=current_date,false)),'garden',me.garden,'level',me.incubator,'biome',me.habitat,
  'production',case when op in ('plant','harvest','build') then 0 else production end,
  'neighbors',coalesce((select jsonb_agg(a) from (select tag,nickname from bloom_explorers join profiles on user_id=player where player<>u and garden<>'{}' order by seen desc limit 10)a),'[]'),
- 'raid',jsonb_build_object('index',today%3,'hp',titan.hp,'max',titan.maximum,'damage',mine,'hits',hits,'minutes',ceil(extract(epoch from (current_date+1)::timestamptz-now())/60),
+ 'raid',jsonb_build_object('battle',battle,'rank',raid_rank,'index',today%3,'hp',titan.hp,'max',titan.maximum,'damage',mine,'hits',hits,'minutes',ceil(extract(epoch from (current_date+1)::timestamptz-now())/60),
  'claimed',exists(select from bloom_log where player=u and moment>=current_date and action='shared'),
  'participants',(select count(distinct player) from bloom_log where action='raid' and moment>=current_date),
  'board',coalesce((select jsonb_agg(a) from (select nickname,sum(value) score from bloom_log join profiles on player=user_id where action='raid' and moment>=current_date and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)a),'[]')),
@@ -314,7 +457,7 @@ begin
  return extra||jsonb_build_object('duel',me.duel,'now',now(),'xp',me.xp,'peak',me.peak,'stage',stage,'slots',slots,'rules',cfg,'buffs',me.buffs,
  'plants',coalesce((select jsonb_agg(jsonb_build_object('id',id,'s',species,'r',rarity,'g',genetic_stage,'power',80+rarity*12+genetic_stage*10+bioimplant*4,'origin',origin,'form',hybrid_form,'at',acquired_at) order by species,rarity desc,acquired_at) from plant_collection where user_id=u),'[]'),
  'runs',coalesce((select jsonb_agg(jsonb_build_object('id',ticket,'team',squad,'zone',zone,'due',due,'chance',bloom_runs.chance)) from bloom_runs where player=u and not collected),'[]'),
- 'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u and action not in ('strike','retreat','tower_start') order by moment desc limit 20)h),'[]'),
+ 'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u and action not in ('strike','retreat','tower_start','raid_begin','raid_turn') order by moment desc limit 20)h),'[]'),
  'tower',coalesce((select jsonb_agg(h) from (select nickname,max(value) score from bloom_log join profiles on player=user_id where moment>=week_start and action='tower' and value>0 and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)h),'[]'));
 end $$;
 revoke all on function bloom_explore(uuid,text,uuid,jsonb) from public,anon,authenticated;

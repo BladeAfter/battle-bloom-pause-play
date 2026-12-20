@@ -1,0 +1,477 @@
+.raidUI {
+  background: #071421 url(/bloom/raid-duel.webp) center/cover;
+  text-shadow: 0 2px 4px #050c15;
+  --edge: max(12px, var(--launch-left, 0px), var(--launch-right, 0px));
+}
+.raidFrame {
+  position: relative;
+  height: 100%;
+  max-width: 960px;
+  margin: auto;
+  overflow: hidden;
+  container-type: size;
+}
+.raidFrame canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.raidFrame:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#040911ed, transparent 30%, transparent 68%, #021412ed),
+    radial-gradient(ellipse, transparent 52%, #05101882);
+}
+.raidTop,
+.raidBottom,
+.raidIntro,
+.raidResults {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+}
+.raidTop {
+  top: 0;
+  padding: calc(5px + var(--launch-top, 0px)) var(--edge) 14px;
+  background: linear-gradient(#080512eb, transparent);
+}
+.raidName {
+  margin: auto 40px;
+}
+.raidUI h2,
+.raidUI h1 {
+  margin: 3px auto 7px;
+  line-height: 1.1;
+  font-family: Georgia, serif;
+  text-shadow:
+    0 2px 4px #120405,
+    0 0 12px #501e09;
+  color: #fff1c8;
+  font-size: clamp(16px, 4.7cqw, 24px);
+}
+.raidUI small {
+  display: block;
+  font: bold 11px/1.3 system-ui;
+  color: #c8e5e0;
+}
+.raidUI .raidExit,
+.raidUI .raidEffects {
+  position: absolute;
+  width: 40px;
+  left: var(--edge);
+  font: 26px Georgia;
+  background: #03182188;
+  border-radius: 12px;
+}
+.raidUI .raidEffects {
+  left: auto;
+  right: var(--edge);
+  top: calc(5px + var(--launch-top, 0px));
+}
+.raidUI button[aria-pressed="true"] {
+  color: #b9ff85;
+}
+.hpTrack {
+  background: #190a17;
+  position: relative;
+  height: 17px;
+  border: 1px solid #e8ad77;
+  box-shadow:
+    0 2px 4px #000a,
+    inset 0 0 4px black;
+  overflow: hidden;
+  transform: skewX(-12deg);
+  max-width: 530px;
+  margin: auto;
+}
+.hpTrack div {
+  height: 100%;
+  background: linear-gradient(#ff9780, #e32c37 47%, #ab0524 54%, #eb2231);
+  transition: width 0.8s;
+}
+.hpTrack b {
+  position: absolute;
+  inset: 0;
+  line-height: 15px;
+  font-size: 11px;
+  text-shadow: 1px 1px 2px #200;
+  transform: skewX(12deg);
+}
+.affinity,
+.incoming {
+  font-size: 12px;
+  margin: 6px auto 0;
+}
+.affinity span,
+.incoming span {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #011d25ce;
+  color: #caff94;
+  margin: 0 2px;
+}
+.affinity span + span {
+  color: #ffbd90;
+}
+.incoming b {
+  color: #ffe4a9;
+  letter-spacing: 0.4px;
+  text-shadow:
+    0 2px 4px black,
+    0 0 6px black;
+}
+.incoming span {
+  font-size: 10px;
+}
+.raidBottom {
+  bottom: 0;
+  padding: 0 var(--edge) calc(9px + var(--launch-bottom, 0px));
+  background: linear-gradient(transparent, #03191efa 37%, #031317 100%);
+  max-height: 51%;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.raidFacts,
+.raidLine,
+.raidParty,
+.skillRow,
+.raidControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 5px;
+  max-width: 560px;
+  margin: auto;
+}
+.raidFacts {
+  background: linear-gradient(90deg, transparent, #071720e8 10% 90%, transparent);
+  font-size: 13px;
+  color: #ffe5a5;
+}
+.raidLine {
+  font-size: 13px;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+.raidUI .raidLine button {
+  font: 24px Georgia;
+  min-height: 32px;
+  width: 50px;
+}
+.raidLine button:disabled {
+  visibility: hidden;
+}
+.raidParty {
+  justify-content: center;
+  gap: 10px;
+  margin: 3px auto;
+}
+.raidParty button {
+  width: 22%;
+  font-size: 11px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.raidParty button[aria-pressed="true"]:before {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  background: #135434;
+  border: 1px solid #dff998;
+  border-radius: 50%;
+  width: 18px;
+  color: white;
+}
+.raidUI .plant-portrait {
+  width: min(100%, 9cqh);
+  height: auto;
+  margin: auto;
+  filter: drop-shadow(0 3px 3px black);
+}
+.raidParty button[aria-pressed="true"] .plant-portrait {
+  filter: drop-shadow(0 0 6px #dfff63);
+}
+.raidParty button:disabled {
+  filter: grayscale(1);
+}
+.raidUI .raidGo {
+  display: block;
+  position: relative;
+  width: min(100%, 368px);
+  margin: 10px auto 0;
+  min-height: 48px;
+  background: linear-gradient(100deg, #883513, #ffae23 32%, #ffbd38 48%, #ff8b12 65%, #922800);
+  clip-path: polygon(0 50%, 7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%);
+  box-shadow:
+    inset 0 3px #fff5a4,
+    inset 0 -4px #ee9c2f;
+  color: white;
+  font: 900 16px system-ui;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  text-shadow:
+    0 2px 2px #702004,
+    0 0 10px #772604;
+}
+.raidGo:disabled {
+  filter: saturate(0.3);
+}
+.raidUI .previousRaid {
+  font-size: 12px;
+  min-height: 29px;
+}
+.raidIntro {
+  inset: 0;
+  background: linear-gradient(#020709 0 7%, transparent 7% 90%, #020709 90%);
+  animation: arrival 0.55s both;
+}
+.raidIntro button {
+  position: absolute;
+  right: var(--edge);
+  bottom: max(10px, var(--launch-bottom, 0px));
+  padding: 10px;
+}
+.raidIntro h1 {
+  font-size: clamp(25px, 7vw, 46px);
+  margin: 0;
+  position: absolute;
+  top: 54%;
+  left: 0;
+  right: 0;
+  padding: 20px 4%;
+  background: linear-gradient(90deg, transparent, #081614ee, transparent);
+  animation: announce 4s both;
+}
+@keyframes arrival {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes announce {
+  0%,
+  33% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+  50%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.raidControls {
+  font-size: 13px;
+  gap: 6px;
+  justify-content: center;
+}
+.raidControls button {
+  padding: 0 12px;
+  background: #091a1ac4;
+  border-bottom: 1px solid #bda060;
+}
+.skillRow {
+  justify-content: center;
+  margin-top: 6px;
+}
+.skillRow button {
+  width: min(14cqw, 9cqh);
+  padding: 0;
+  min-width: 40px;
+}
+.skillPic {
+  position: relative;
+  border: 2px solid;
+  background: #09151c;
+  border-radius: 50%;
+}
+.skillPic.poisoned {
+  box-shadow: 0 0 12px #b1f012;
+}
+.skillPic b {
+  position: absolute;
+  inset: 0;
+  background: #04121aa6;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 20px;
+  z-index: 5;
+}
+.skillRow meter {
+  width: 100%;
+  display: block;
+  height: 11px;
+  accent-color: #89f64c;
+}
+.raidUI .skillRow button:disabled {
+  opacity: 0.92;
+}
+.raidResults {
+  top: calc(18% + var(--launch-top, 0px));
+  max-height: calc(80% - var(--launch-top, 0px) - var(--launch-bottom, 0px));
+  overflow: auto;
+  margin: auto;
+  width: min(98%, 450px);
+  background: linear-gradient(#072420eb, #03141afc);
+  padding: 14px 8px;
+  animation: arrival 0.45s both;
+  box-shadow: 0 0 30px #001720;
+}
+.raidResults h2 {
+  font-size: 24px;
+}
+.raidResults p {
+  margin: 7px 0;
+  font-size: 13px;
+}
+.raidResults strong {
+  font: 700 36px Georgia;
+  color: #ffd476;
+}
+.raidResults table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.raidResults td,
+.raidResults th {
+  border-bottom: 1px solid #c3f1bc30;
+  padding: 6px 1px;
+  overflow-wrap: anywhere;
+}
+.raidResults th {
+  color: #bcdea7;
+}
+.raidUI .raidRetry {
+  position: absolute;
+  top: 32%;
+  z-index: 4;
+  inset-inline: 10%;
+  background: #6c2417;
+}
+@media (max-height: 610px) {
+  .raidUI .raidGo {
+    min-height: 41px;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .raidParty .plant-portrait {
+    width: 7.4cqh;
+  }
+  .raidUI .raidLine button {
+    min-height: 28px;
+  }
+  .raidUI .previousRaid {
+    min-height: 24px;
+  }
+  .raidBottom {
+    padding-bottom: max(4px, var(--launch-bottom, 0px));
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  .prepare .raidFrame {
+    max-width: none;
+  }
+  .prepare canvas {
+    width: 60%;
+    background: #011d17;
+  }
+  .prepare .raidTop {
+    width: 60%;
+  }
+  .prepare .raidBottom {
+    left: 60%;
+    max-height: 100%;
+    top: 0;
+    align-content: center;
+    background: #05151bf7;
+    padding-top: var(--launch-top, 0px);
+  }
+  .raidUI .raidBottom .plant-portrait {
+    width: min(100%, 13cqh);
+  }
+  .fight .raidBottom {
+    display: flex;
+    justify-content: space-around;
+    align-items: end;
+    background: linear-gradient(transparent, #021920);
+  }
+  .fight .raidControls {
+    flex-direction: column;
+    margin: 0;
+  }
+  .fight .skillRow {
+    margin: 0;
+    flex-wrap: wrap;
+  }
+  .raidResults {
+    top: var(--launch-top, 0px);
+    max-height: calc(100% - var(--launch-top, 0px) - var(--launch-bottom, 0px));
+  }
+}
+.raidResults table,
+.raidResults td {
+  color: #fff8e2;
+  text-align: center;
+}
+.raidResults td:first-child {
+  color: #bcffa9;
+}
+.raidResults td:nth-child(2) {
+  color: #ffdf93;
+  font-weight: bold;
+}
+.raidResults tbody tr:nth-child(even) {
+  background: #acfce810;
+}
+.raidResults tbody td {
+  border-bottom: 1px solid #b3ecde32;
+}
+.raidResults td .plant-portrait {
+  width: 30px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.raidUI .raidResults {
+  backdrop-filter: blur(5px);
+}
+.raidResults .raidGo {
+  margin-top: 20px;
+}
+.raidUI .skillLabel {
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  color: #fbe59b;
+}
+.skillRow:has(.skillLabel) button {
+  width: min(20cqw, 96px);
+  min-width: 0;
+  align-self: flex-start;
+}
+.skillPic {
+  width: min(100%, 9cqh, 14cqw);
+  margin: auto;
+  aspect-ratio: 1;
+}
+.raidUI .skillRow .plant-portrait {
+  width: 100%;
+}
+@media (max-height: 550px) {
+  .raidUI .skillLabel {
+    display: none;
+  }
+  .raidUI .raidControls button {
+    min-height: 34px;
+  }
+}

@@ -1,0 +1,296 @@
+.pond {
+  background:
+    linear-gradient(#042326, #06232ae8),
+    var(--pond) center/cover;
+}
+.pondScene {
+  position: relative;
+  margin: auto;
+  height: 100%;
+  width: min(100%, 78dvh);
+  background:
+    linear-gradient(#06222cb0, transparent 18%, transparent 70%, #031812ee),
+    var(--pond) center/100% 100%;
+  container-type: size;
+}
+.pondNav {
+  z-index: 3;
+  top: calc(var(--launch-top, 0px) + 5px);
+}
+.pondNav > div {
+  text-shadow:
+    0 1px 4px black,
+    0 0 6px black;
+}
+.waterLight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.waterLight i {
+  position: absolute;
+  background: #fffceb;
+  width: 3px;
+  height: 3px;
+  box-shadow: 0 0 6px 2px #ffe875;
+  border-radius: 50%;
+  animation: pollenUp 4s infinite;
+}
+@keyframes pollenUp {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(18px, -48px);
+  }
+}
+.padZone {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: max(24%, var(--launch-top, 0px)) 2% max(21%, calc(105px + var(--launch-bottom, 0px)));
+}
+.padRow {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: end;
+  justify-content: space-evenly;
+}
+.pond .lotusPad {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  width: 42%;
+  height: 100%;
+  max-width: 30cqh;
+}
+.pond .padZone[data-rows="3"] .lotusPad,
+.pond .padRow:has(:nth-child(3)) .lotusPad {
+  width: 31%;
+  max-width: 21cqh;
+}
+.pond .lotusPad:disabled {
+  opacity: 1;
+}
+.lotusPad:before,
+.lotusPad:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 39%;
+  background: url(/bloom/lily.webp) center/100% 100%;
+  filter: drop-shadow(0 8px 4px #00242188);
+}
+.lotusPad:nth-child(even):before {
+  transform: scaleX(-1);
+}
+.lotusPad:after {
+  background: none;
+  border-radius: 50%;
+  border: 1px solid #bcffef85;
+  animation: ripples 3.7s ease-out infinite;
+  z-index: -1;
+}
+.lotusPad b {
+  align-self: end;
+  margin-bottom: 12%;
+  font: bold 28px/38px system-ui;
+  width: 39px;
+  color: white;
+  text-shadow: 0 1px 2px #173405;
+  z-index: 1;
+  border-radius: 50%;
+  background: #194f18a6;
+  box-shadow: 0 0 16px #faffae;
+}
+.lotusPad .sprout {
+  position: absolute;
+  bottom: 14%;
+  height: 83%;
+  width: 90%;
+  display: grid;
+  place-items: end center;
+  animation: germinate 0.55s ease-out;
+  transform-origin: bottom;
+  container-type: size;
+}
+.pond .sprout .plant-portrait {
+  height: min(100cqh, 100cqw);
+  width: auto;
+  animation: leafDance 3s infinite alternate ease-in-out;
+  transform-origin: bottom;
+}
+@keyframes germinate {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+@keyframes padFloat {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes leafDance {
+  0% {
+    rotate: -3deg;
+  }
+  100% {
+    rotate: 3deg;
+  }
+}
+@keyframes ripples {
+  from {
+    scale: 0.9;
+    opacity: 1;
+  }
+  to {
+    scale: 1.32;
+    opacity: 0;
+  }
+}
+.pondDock {
+  position: absolute;
+  bottom: var(--launch-bottom, 0px);
+  width: 100%;
+  padding: 6px 6px 10px;
+  text-shadow: 0 2px 4px #001;
+}
+.pondRate {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.pondTools {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.2fr 1.75fr 1fr;
+  gap: 6px;
+  font-size: clamp(10px, 3.1vw, 14px);
+}
+.pondTools img {
+  height: clamp(34px, 6dvh, 52px);
+  display: block;
+  margin: auto;
+  filter: drop-shadow(0 3px 4px black);
+}
+.pond .pondGold {
+  border-radius: 36px;
+  background: linear-gradient(#ffea82, #ec930c 48%, #ac4608 53%, #ed8614);
+  border: 2px solid #ffe39a;
+  padding: 7px 12px;
+  font-size: 14px;
+  box-shadow: 0 3px #712d01;
+}
+.pondGold strong {
+  display: block;
+}
+.pondGold:disabled {
+  filter: saturate(0.3);
+}
+.pondTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 700 20px Georgia;
+  position: sticky;
+  top: 0;
+  background: #153e39;
+  z-index: 2;
+}
+.pond .plantShelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  font-size: 11px;
+}
+.plantShelf .plant-portrait {
+  width: min(100%, 70px);
+  margin: auto;
+}
+.plantShelf small {
+  display: block;
+  color: #ffe1a4;
+}
+.pond .habitat {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background-color: #021f24;
+  background-size: cover;
+  background-position: center 11%;
+  margin: 5px auto;
+  padding: 16px;
+  border-radius: 12px;
+}
+.pondToast,
+.pond .pondError {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 22px Georgia;
+  z-index: 12;
+  background: #082918ee;
+  padding: 10px 24px;
+  border-radius: 24px;
+}
+.pondToast {
+  animation: pondReward 1.8s both;
+  pointer-events: none;
+}
+@keyframes pondReward {
+  to {
+    translate: 0 -55px;
+    opacity: 0;
+  }
+}
+@media (max-aspect-ratio: 1/2) {
+  .pondScene {
+    background-size: cover;
+  }
+}
+@media (orientation: landscape) {
+  .pondScene {
+    width: 100%;
+    background-size: cover;
+    background-position: center 53%;
+  }
+  .padZone {
+    inset: 14% 23% 5% 5%;
+  }
+  .pondDock {
+    width: 22%;
+    right: 0;
+  }
+  .pondTools {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pond .pondGold {
+    padding: 4px;
+  }
+  .pondNav > div {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pondScene *:not(.pondToast),
+  .pondScene *:after {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lotusPad:before,
+  .lotusPad .sprout .plant-sprite {
+    animation: padFloat 4s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+}

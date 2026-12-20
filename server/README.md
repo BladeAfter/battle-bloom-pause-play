@@ -90,3 +90,11 @@ Em instalações com Gênese já instalada, gere o SQL com `node server/shop-ran
 ### Check-in diário
 
 Aplique a versão atual de `server/exploration.sql` em uma transação no Lovable Cloud antes de publicar o cliente. A função usa o histórico de check-ins em `bloom_log` e a data UTC do servidor. Preserve essas entradas ao arquivar dados. Cada sete resgates dão 8 XP de Exploração, 100 biomoedas, 1 DNA e um selo visual. Os recursos são registrados em economy_ledger na mesma transação do resgate. Faltas não zeram o ciclo. Não há crédito na carteira.
+
+### Incursões por rodadas
+
+Aplique `server/exploration.sql` no Lovable Cloud em uma transação antes de distribuir o novo cliente. Os clientes antigos que usam `raid` precisam recarregar. O novo cliente só habilita a entrada quando a resposta inclui `raid.battle`. Mantenha as permissões de execução restritas ao servidor.
+
+O servidor cria o identificador em `raid_begin` e salva a equipe no histórico. A primeira rodada confirmada cria uma única entrada `raid` para a tentativa. As demais atualizam a contribuição e creditam apenas a diferença de XP. Os registros `raid_turn` deduplicam requisições. O cliente fornece o identificador, a rodada esperada e a posição da habilidade, com zero para o ataque básico. A última luta do dia pode ser retomada ou consultada por `read` até a troca do chefe à meia-noite UTC. Nunca limpe esses registros durante o evento.
+
+Execute `node server/exploration.test.mjs` em ambiente local para verificar a reaplicação do SQL, as tentativas, a recuperação e o último golpe de duas contas.

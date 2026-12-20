@@ -68,7 +68,9 @@ async function battle(n) {
 for (let n = 1; n <= 5; n++) assert.equal((await battle(n)).peak, n);
 await assert.rejects(run("tower", { n: 6, team }));
 await run("mutate");
+const beforeSixth = await run("read");
 const sixth = await battle(6);
+assert.equal(sixth.xp, beforeSixth.xp + sixth.duel.xp);
 assert.equal(sixth.xp, (await battle(6)).xp);
 await db.exec(
   "update bloom_log set moment=now()-interval '2 minutes' where action in ('strike','tower_start','retreat')",
@@ -80,8 +82,44 @@ assert.equal((await run("read")).production, 24);
 await run("harvest");
 await assert.rejects(run("harvest"));
 const boss = (await run("read")).raid;
-for (let k = 0; k < 3; k++) await run("raid", { team, n: boss.index, stance: 1 });
 await assert.rejects(run("raid", { team, n: boss.index }));
+for (let attempt = 0; attempt < 3; attempt++) {
+  const start = crypto.randomUUID();
+  let r = (await run("raid_begin", { team, n: boss.index }, start)).raid;
+  const id = r.battle.id;
+  assert.equal(r.hits, attempt);
+  assert.equal((await run("raid_begin", { team, n: boss.index }, start)).raid.battle.id, id);
+  await assert.rejects(run("raid_begin", { team, n: boss.index }));
+  await assert.rejects(run("raid_turn", { id: crypto.randomUUID(), n: 0 }));
+  await assert.rejects(run("raid_turn", { id, n: 1 }));
+  await assert.rejects(run("raid_turn", { id, n: 0, slot: 5 }));
+  for (let n = 0; n < 6 && r.battle.state === "active"; n++) {
+    const ticket = crypto.randomUUID(),
+      v = { n, id, slot: n % 3 === 0 ? 1 : 0, damage: 999999 };
+    const prev = r.hp;
+    r = (await run("raid_turn", v, ticket)).raid;
+    assert.equal(r.hits, attempt + 1);
+    assert.equal(r.hp, prev - r.battle.hit);
+    assert.equal(
+      r.battle.fighters.reduce((sum, f) => sum + f.hit + f.dot, 0),
+      r.battle.hit,
+    );
+    if (n === 1 && r.battle.fighters[0].s === 0) assert.ok(r.battle.fighters[0].dot > 0);
+    assert.deepEqual((await run("raid_turn", v, ticket)).raid.battle, r.battle);
+    await assert.rejects(run("raid_turn", v));
+    if (n === 0) await assert.rejects(run("raid_turn", { id, n: 1, slot: 1 }));
+  }
+  assert.equal(r.battle.state, "done");
+  assert.equal(
+    r.battle.fighters.reduce((a, f) => a + f.total, 0),
+    r.battle.damage,
+  );
+  assert.ok(r.battle.damage <= r.battle.budget);
+  assert.equal(r.battle.xp, 2 + Math.min(3, Math.floor(r.battle.damage / 150)));
+  assert.deepEqual((await run("read")).raid.battle, r.battle);
+}
+await assert.rejects(run("raid_begin", { team, n: boss.index }));
+await db.exec("update bloom_log set moment=now()-interval '2 minutes' where action='raid_turn'");
 await run("daily");
 await assert.rejects(run("daily"));
 console.log("Jardim, raid e metas OK");
@@ -98,6 +136,27 @@ const applicant = (await run("read")).members.find((x) => !x.role);
 await run("approve", { id: applicant.tag });
 assert.equal((await run("hunt", { team })).raidSum, 160);
 await assert.rejects(run("hunt", { team }));
+const leader = (await run("read")).members.find((m) => m.role === 3);
+const guest = (op, v = {}) => run(op, v, crypto.randomUUID(), other);
+await assert.rejects(guest("kick", { id: leader.tag }));
+await assert.rejects(run("dissolve"));
+await assert.rejects(run("kick", { id: leader.tag }));
+await run("promote", { id: applicant.tag });
+await assert.rejects(guest("kick", { id: leader.tag }));
+await assert.rejects(guest("succession", { id: leader.tag }));
+await run("kick", { id: applicant.tag });
+assert.equal((await guest("read")).clan, null);
+await guest("apply", { id: clan });
+await run("reject", { id: applicant.tag });
+assert.equal((await guest("read")).clan, null);
+await guest("apply", { id: clan });
+await run("approve", { id: applicant.tag });
+assert.equal((await guest("leave")).clan, null);
+await guest("apply", { id: clan });
+await run("approve", { id: applicant.tag });
+assert.equal((await run("succession", { id: applicant.tag })).clan, null);
+assert.equal((await guest("read")).role, 3);
+assert.equal((await guest("dissolve")).clan, null);
 console.log("Arena e colônias OK");
 await db.query("select bloom_pulse($1),bloom_pulse($1)", [uid]);
 assert.equal((await db.query("select * from bloom_sessions")).rows.length, 1);
@@ -174,6 +233,36 @@ for (let day = 2; day <= 8; day++) {
 }
 assert.equal((await run("read", {}, crypto.randomUUID(), other)).checkin.total, 0);
 console.log("Check-in UTC, duplicatas, faltas, isolamento e limite de XP OK");
+// Two players enter while only one point remains. A stale turn cannot grant a second kill.
+const contenders = await Promise.all(
+  [crypto.randomUUID(), crypto.randomUUID()].map(async (player) => {
+    await add(player);
+    const play = (op, args = {}, ticket = crypto.randomUUID()) => run(op, args, ticket, player);
+    const d = await play("read");
+    const started = await play("raid_begin", { n: d.raid.index, team: d.plants.map((p) => p.id) });
+    const turn = { n: 0, id: started.raid.battle.id };
+    return { play, turn };
+  }),
+);
+await db.exec("update bloom_titans set hp=1 where day=current_date");
+const [winner, late] = contenders;
+await assert.rejects(late.play("raid_turn", winner.turn));
+const lastTicket = crypto.randomUUID();
+const kill = await winner.play("raid_turn", winner.turn, lastTicket);
+assert.equal(kill.raid.hp, 0);
+assert.equal(kill.raid.battle.kill, true);
+assert.equal(kill.raid.damage, 1);
+assert.equal(kill.raid.battle.phase, 3);
+assert.equal((await winner.play("raid_turn", winner.turn, lastTicket)).xp, kill.xp);
+assert.equal((await late.play("read")).raid.battle.state, "done");
+const missed = await late.play("raid_turn", late.turn);
+assert.equal(missed.raid.hits, 0);
+assert.equal(missed.raid.battle.kill, false);
+assert.equal(missed.raid.battle.xp, 0);
+await assert.rejects(late.play("shared"));
+assert.equal((await winner.play("shared")).xp, kill.xp + 10);
+await assert.rejects(winner.play("shared"));
+console.log("Último golpe, isolamento e vitória compartilhada OK");
 await db.exec("set role authenticated");
 await assert.rejects(run("read"));
 await assert.rejects(db.exec("select * from bloom_retention"));

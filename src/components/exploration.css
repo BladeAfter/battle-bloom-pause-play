@@ -79,12 +79,6 @@
   margin: 10px auto;
   min-width: 68%;
 }
-.xMap {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.xMap button,
 .xScene {
   position: relative;
   isolation: isolate;
@@ -97,25 +91,17 @@
   min-height: 168px;
   font: bold 17px Georgia;
 }
-.xMap button:first-child,
-.xMap button:last-child {
-  grid-column: 1/-1;
-}
-.xMap .mapBackdrop,
 .xScene {
   background-image: url(/bloom/explore.webp);
   background-size: 400% 400%;
 }
-.xMap .mapBackdrop,
-.xScene:after,
-.xMap button:after {
+.xScene:after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
 }
-.xScene:after,
-.xMap button:after {
+.xScene:after {
   background: linear-gradient(transparent 31%, #001211ef 95%);
 }
 .xScene {
@@ -151,25 +137,6 @@
   .xScene {
     animation: none;
   }
-}
-.xPlot {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: url(/bloom/explore.webp) 0 0/400% 400%;
-  aspect-ratio: 1;
-  border-radius: 25px;
-  align-content: center;
-  justify-items: center;
-  padding: 7%;
-}
-.xPlot button {
-  background: #031c1755;
-  border-radius: 50%;
-  box-shadow: 0 6px 10px #011b17;
-  color: white;
-}
-.xPlot button:disabled {
-  opacity: 1;
 }
 .explore details {
   border-bottom: 1px solid #a7884655;
@@ -253,8 +220,7 @@
   padding: 2px;
   background: linear-gradient(transparent, #001417 68%);
 }
-.mbStage,
-.explore .xPlot {
+.mbStage {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -270,8 +236,7 @@
   background: url(/bloom/explore.webp) 0 0/400% 400%;
   padding-top: 9px;
 }
-.mbStage:before,
-.xPlot:before {
+.mbStage:before {
   content: "";
   position: absolute;
   inset: 0;
@@ -573,38 +538,6 @@
   margin: auto;
   max-width: 100%;
 }
-.explore .xPlot {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  aspect-ratio: auto;
-  min-height: clamp(230px, 40dvh, 390px);
-  background-size: 400% 400%;
-  padding: 14% 6% 6%;
-  align-content: end;
-}
-.explore .xPlot button {
-  position: relative;
-  width: min(100%, 78px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 2px solid #ffdc7d;
-  background: radial-gradient(#89ffbb77, #043626e0);
-  box-shadow:
-    inset 0 -6px 12px #005439,
-    0 5px 0 #745721,
-    0 0 15px #9bf77877;
-  font-size: 26px;
-}
-.explore .xPlot .plant-portrait {
-  width: 94%;
-  height: auto;
-  aspect-ratio: 1;
-  animation:
-    mbBloom 0.65s,
-    mbHover 3s 0.65s infinite;
-}
 .mbCrop {
   position: absolute;
   top: 12%;
@@ -749,20 +682,6 @@
 .mbPager small {
   font: 12px system-ui;
 }
-.xMap .mbEnemy {
-  position: absolute;
-  inset: auto 0 41%;
-  margin: auto;
-  z-index: 0;
-  width: 94px;
-  max-width: 64%;
-  aspect-ratio: 1;
-}
-.xMap b,
-.xMap small {
-  position: relative;
-  z-index: 1;
-}
 .mbPowers i {
   align-self: center;
 }
@@ -774,10 +693,6 @@
 }
 .mbPowers button:not(:has(small)) i {
   grid-row: auto;
-}
-.explore .xPlot:has(button:nth-of-type(4):last-child) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 8% 17%;
 }
 .explore .mbStage.arena {
   height: clamp(176px, 30dvh, 330px);
@@ -982,5 +897,188 @@
   }
   .battleView .mbRound:not(.idle):after {
     display: none;
+  }
+}
+
+.skyFight .towerIntro {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  z-index: 8;
+  font: italic 900 clamp(40px, 13vw, 74px) Georgia;
+  color: #fff6b0;
+  text-shadow:
+    0 4px #962700,
+    0 0 20px #ff9500;
+  animation: towerClash 1.25s both;
+  pointer-events: none;
+}
+@keyframes towerClash {
+  0% {
+    transform: translate(-50%, -50%) scale(3);
+    opacity: 0;
+  }
+  26%,
+  72% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -80%) scale(0.7);
+    opacity: 0;
+  }
+}
+.skyFight .tower[data-boss="true"] .mbEnemy {
+  width: min(55cqw, 60cqh);
+  filter: drop-shadow(0 0 12px #f42);
+}
+.skyFight .tower .mbSquad:has(> div:nth-child(2):last-child) > div {
+  width: 68%;
+}
+.skyFight .tower .mbSquad:has(> div:nth-child(2):last-child) > div:nth-child(2) {
+  translate: 24% -34%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skyFight .mbRound.idle .mbEnemy {
+    animation:
+      towerArrival 0.65s ease-out,
+      mbHover 2.6s 0.65s infinite;
+  }
+  .skyFight .mbRound.idle .mbSquad {
+    animation: towerArrival 0.65s ease-out;
+    --entry: -120%;
+  }
+  .skyFight .mbRound:has(.mbBolt.back) .mbSquad {
+    animation:
+      mbLunge 0.4s ease-out,
+      mbHit 0.32s 0.88s;
+  }
+  @keyframes towerArrival {
+    from {
+      translate: var(--entry, 120%) 0;
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .towerIntro {
+    display: none;
+  }
+}
+
+.explore .palace.occupied {
+  height: clamp(178px, 34dvh, 325px);
+  border-radius: 28px 28px 9px 9px;
+  box-shadow:
+    inset 0 0 19px #001610,
+    0 6px 20px #001920;
+}
+.palace.occupied img {
+  width: min(25%, 104px);
+  margin-bottom: 4px;
+  animation: crestRise 3s ease-in-out infinite;
+}
+.palace.occupied h2 {
+  background: linear-gradient(90deg, transparent, #241338dc 25% 75%, transparent);
+  border-block: 1px solid #ffe8a670;
+  width: 100%;
+  padding: 6px;
+  margin: 0;
+}
+.hallLevel {
+  position: absolute;
+  top: 7px;
+  background: linear-gradient(#1b553d, #001d18);
+  border: 1px solid #ffdc80;
+  padding: 4px 16px;
+  border-radius: 22px;
+  color: #ffeda2;
+  font: bold 13px Georgia;
+}
+.hallGuard {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  bottom: 19%;
+  width: 94%;
+}
+.explore .hallGuard .plant-portrait {
+  width: 22%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  filter: drop-shadow(0 5px 4px black);
+  animation: mbHover 2.4s ease-in-out infinite;
+}
+.hallGuard .plant-portrait:last-child {
+  scale: -1 1;
+  animation-delay: -1.2s;
+}
+@keyframes crestRise {
+  50% {
+    translate: 0 -7px;
+    filter: drop-shadow(0 0 14px gold);
+  }
+}
+.hallMenu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 9px 0;
+}
+.hallMenu button {
+  font-size: 13px;
+  padding: 5px;
+  box-shadow: inset 0 2px 5px #fff6;
+}
+.hallMenu button[aria-pressed="true"] {
+  background: linear-gradient(#f6bd4b, #7e3806 60%, #b05706);
+  border-color: #ffde7b;
+  text-shadow: 0 1px 3px black;
+}
+.hallMember,
+.hallConfirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: linear-gradient(110deg, #204637ed, #06182ef5);
+  border: 1px solid #d8b05b9c;
+  border-radius: 18px;
+  padding: 8px;
+  margin: 6px 0;
+}
+.hallMember > div:nth-child(2) {
+  flex: 1;
+  min-width: 95px;
+  text-align: left;
+  font: 16px Georgia;
+  color: #fff2ba;
+}
+.hallMember footer {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+.hallMember button,
+.hallConfirm button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.explore .hallMember .plant-portrait {
+  margin: 0;
+  width: 46px;
+  height: 46px;
+}
+.hallConfirm {
+  justify-content: center;
+}
+.hallConfirm h3 {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .palace.occupied img,
+  .explore .hallGuard .plant-portrait {
+    animation: none;
   }
 }
