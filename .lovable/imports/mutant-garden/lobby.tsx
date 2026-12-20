@@ -97,8 +97,10 @@ export function Lobby({player,
     if (more) dialog.current?.showModal();
   }, [more]);
   const moving = motion && !low;
+  const exploreLogin = React.useRef<HTMLDialogElement>(null);
   const navigate = (key: string) => {
     setMore(false);
+    if (key === "explore" && !account) return exploreLogin.current?.showModal();
     go(key);
   };
   const shortcuts = [
@@ -175,7 +177,16 @@ export function Lobby({player,
       <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
         {greeting && <><span>O jardim conta com você!</span>{[0,1,2,3,4,5].map(n=><i key={n} aria-hidden="true" style={{left:(n%2?92:1)+"%",top:(18+Math.floor(n/2)*28)+"%",animationDelay:n*.07+"s"}}/>)}</>}
       </button>
-      {account && <div className="exploreBeacon">{shortcut(8)}</div>}
+      <div className="exploreBeacon">{shortcut(8)}</div>
+      {!account && (
+        <dialog ref={exploreLogin} className="garden-menu" aria-labelledby="explore-login-title">
+          <button onClick={() => exploreLogin.current?.close()} aria-label="Fechar">✕</button>
+          <h2 id="explore-login-title">Explorar</h2>
+          <img src="./bloom/garden-explore.webp" alt="" />
+          <p>Entrar com Telegram</p>
+          <a href="https://t.me/mutabloombot?startapp" target="_blank" rel="noopener noreferrer">Abrir no Telegram</a>
+        </dialog>
+      )}
       <div className="adventure">
         <button onClick={() => go("campaign")}>
           <small>◆ FASE {stage + 1} ◆</small>
@@ -208,7 +219,7 @@ export function Lobby({player,
             <small>◆ Setor {Math.floor(stage / 10) + 1} ◆</small>
             Meu jardim
           </h2>
-          <div className="gardenShortcuts">{[1, 2, 3, 6, 7].map(shortcut)}{account && shortcut(8)}</div>
+          <div className="gardenShortcuts">{[1, 2, 3, 6, 7, 8].map(shortcut)}</div>
           {account && <button onClick={() => navigate("account")}>Laboratório genético</button>}
           <p>
             {account ? "Vitória validada" : "Vitória solo"} <strong>{account ? "+ recursos" : "+2 DNA"}</strong>

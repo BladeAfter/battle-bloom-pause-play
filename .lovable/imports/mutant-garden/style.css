@@ -3000,3 +3000,8 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 @media (orientation:landscape),(min-width:650px) {
   .gardenShortcuts:has(>button:nth-child(6)) button:nth-child(n) {max-width:16.66%}
 }
+.garden-menu[aria-labelledby="explore-login-title"] > img {width:80px;margin:auto;display:block}
+.garden-menu[aria-labelledby="explore-login-title"] > a {
+  display:inline-block;padding:12px 22px;border-radius:16px;
+  background:linear-gradient(#ffe392,#e9a238);color:#241507;text-decoration:none;text-shadow:none;
+}
