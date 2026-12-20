@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { AllianceState } from "../../.lovable/imports/mutant-garden/alliance";
 export const allianceFn = createServerFn({ method: "POST" })
-  .validator(
+  .inputValidator(
     z.object({
       tier: z.number().int().min(0).max(3),
       offset: z.number().int().min(0).max(1000000),
@@ -40,27 +40,28 @@ export const allianceFn = createServerFn({ method: "POST" })
   });
 
 export const prepareInviteFn = createServerFn({ method: "POST" })
-  .validator(z.string().min(2).max(12))
+  .inputValidator(z.string().min(2).max(12))
   .middleware([requireSupabaseAuth])
   .handler(async ({ context, data }) => {
-    const token = process.env["TELEGRAM_BOT_TOKEN"],
-      bot = process.env["TELEGRAM_BOT_ID"];
+    const token = process.env["TELEGRAM_API_KEY"],
+      gateway = process.env["LOVABLE_API_KEY"];
     const tg = String(context.claims.app_metadata?.["telegram_id"] ?? "");
-    if (!bot || !token?.startsWith(bot + ":") || !/^\d{1,16}$/.test(tg)) return null;
+    if (!gateway || !token || !/^\d{1,16}$/.test(tg)) return null;
     const { gardenRpc } = await import("./garden-rpc.server");
     const { invitation } = await import("./invitation");
+    await gardenRpc("alliance_join",{u:context.userId,tg,invitation:context.claims.app_metadata?.["bloom_invitation"]??null});
     const { code } = await gardenRpc<AllianceState>("alliance", {
       u: context.userId,
       op: "code",
       v: { tg },
     });
     const response = await fetch(
-      "https://api.telegram.org/bot" + token + "/savePreparedInlineMessage",
+      "https://connector-gateway.lovable.dev/telegram/savePreparedInlineMessage",
       {
         method: "POST",
         redirect: "error",
         signal: AbortSignal.timeout(4000),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", Authorization:"Bearer "+gateway, "X-Connection-Api-Key":token },
         body: JSON.stringify({
           user_id: Number(tg),
           allow_user_chats: true,
