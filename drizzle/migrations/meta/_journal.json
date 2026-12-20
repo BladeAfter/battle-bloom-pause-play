@@ -57,6 +57,13 @@
       "when": 1797643741595,
       "tag": "0007_deposit_orders_expire_after_30_minutes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797726748776,
+      "tag": "0008_english_default_game_preferences",
+      "breakpoints": true
     }
   ]
 }
