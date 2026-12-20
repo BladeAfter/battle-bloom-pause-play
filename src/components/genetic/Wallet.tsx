@@ -483,7 +483,7 @@ export function Wallet({
                     {t("Você recebe")} · {fmt(n * BigInt(rate))} AV
                   </strong>
                 )}
-                {s?.native&&s.deposit&&<p>TON · {t(s.openDeposit?"Aguardando pagamento":"Rede principal")}</p>}
+                {s?.native&&s.deposit&&s.openDeposit&&<p>TON · {t("Aguardando pagamento")}</p>}
                 <button className="vault-action" onClick={()=>void deposit()}
                   disabled={!s?.native||!s.deposit||!!s.openDeposit||!online||wrongNetwork||pending||n<1n||n>BigInt(MAX_TON_DEPOSIT)}>
                   <Currency kind="gram"/>
@@ -517,7 +517,6 @@ export function Wallet({
                  <Currency kind="ep"/>
                  {t(pending?"Processando":s?.withdraw?s.native?"Reservar em GRAM de teste":"Reservar em TON de teste":"Confirmar saque")}
                 </button>
-                <p>{t("Saques reais desativados.")}</p>
                 {s&&<p>{t("Reservado")} · {fmt(BigInt(s.held))} EP</p>}
               </>
             ) : s ? (
