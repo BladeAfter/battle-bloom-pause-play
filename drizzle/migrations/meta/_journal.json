@@ -71,6 +71,13 @@
       "when": 1797726994823,
       "tag": "0009_manual_ton_withdrawal_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797728105605,
+      "tag": "0010_persistent_bloom_referral_links",
+      "breakpoints": true
     }
   ]
 }

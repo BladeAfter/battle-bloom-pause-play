@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      bloom_referrals: {
+        Row: {
+          code: string
+          created_at: string
+          inviter_id: string | null
+          telegram_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          inviter_id?: string | null
+          telegram_id: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          inviter_id?: string | null
+          telegram_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_referrals_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "bloom_referrals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       cultivation_claims: {
         Row: {
           amount: number
@@ -930,6 +970,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      alliance: { Args: { op: string; u: string; v: Json }; Returns: Json }
+      alliance_join: {
+        Args: { invitation: string; tg: string; u: string }
+        Returns: Json
+      }
       christmas_collection: { Args: { u: string }; Returns: Json }
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_telegram_deliveries: {
