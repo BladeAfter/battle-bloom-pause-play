@@ -66,7 +66,7 @@ export function Missions(p: Props) {
         setTimeout(() => celebrate(0), 2100);
       }
     } catch {
-      if (op === "claim") greet((c) => ({ claimed: false, reward: 20, credited: 0, dna: p.dna, ...c, status: "unavailable" }));
+      if (op === "claim") greet((c) => ({ claimed: false, reward: 2, credited: 0, dna: p.dna, ...c, status: "unavailable" }));
     } finally {
       if (op === "claim") hold(false);
     }
@@ -176,7 +176,7 @@ export function Missions(p: Props) {
                   Comunidade Muta Bloom
                   <small>{club?.claimed ? "Membro da comunidade" : "Entre no chat oficial do jogo."}</small>
                 </div>
-                <b>+{club?.reward ?? 20} DNA</b>
+                <b>+{club?.reward ?? 2} DNA</b>
               </button>
               <button className="ambassadorBanner" onClick={() => show(2)}>
                 <Art name="wallet-gram" />
@@ -284,7 +284,7 @@ export function Missions(p: Props) {
                 </div>
               </div>
               <div className="dnaPrize">
-                <Art name="wallet-tube" />+{club?.reward ?? 20} DNA<small>recompensa única</small>
+                <Art name="wallet-tube" />+{club?.reward ?? 2} DNA<small>recompensa única</small>
               </div>
               <div aria-live="polite">
                 {club?.claimed && <Art name="wallet-shield" />}

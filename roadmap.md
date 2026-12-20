@@ -1,4 +1,6 @@
 # Reformulação de Muta Bloom
+- [x] Missão da comunidade: entrar no chat @mutabloomchat, verificação pelo bot e 2 DNA + selo uma única vez.
+- [ ] Adicionar o @mutabloombot como administrador do Mutabloom Chat; sem isso a missão responde "verificação indisponível". Aguarda o dono do chat.
 - [x] Restaurar o registro permanente do link de indicação e o compartilhamento pelo bot oficial.
 - [ ] Conferir abertura do convite em duas contas reais no Telegram; aguarda teste pelos jogadores.
 - [x] Corrigir e conferir o saldo de Âmbar Vital no menu e na carteira com a mesma conta do Santuário.
