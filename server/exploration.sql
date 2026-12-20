@@ -21,6 +21,7 @@ create index if not exists exploration_activity on bloom_log(player, moment desc
 create index if not exists exploration_mode on bloom_log(action,moment desc);
 create table if not exists bloom_rules(id boolean primary key check(id), settings jsonb not null);
 insert into bloom_rules values(true,'{"minutes":[30,120,240,480,720],"stages":[0,3,7,12,20],"power":[75,140,230,320,430],"bonus":[[0,9,11],[1,20],[2,12],[5,17],[7,19]],"xp":[3,7,12,20,28],"floors":100,"attempts":3,"hp":50000,"members":30,"days":30,"cap":24,"slots":[10,30],"floorXP":3,"daily":4,"weekly":16}') on conflict do nothing;
+update bloom_rules set settings=jsonb_set(settings,'{rankingSince}',to_jsonb(now())) where not settings ? 'rankingSince';
 create table if not exists bloom_titans(day date primary key,hp int,maximum int);
 alter table bloom_titans enable row level security;
 revoke all on bloom_titans from public,anon,authenticated,service_role;
@@ -420,25 +421,25 @@ begin
  update bloom_explorers set xp=xp+reward,seen=now() where player=u returning * into me;
  slots:=1+(me.peak >= (cfg->'slots'->>0)::int)::int+(me.peak >= (cfg->'slots'->>1)::int)::int;
   if titan.hp=0 and battle->>'state'='active' then battle:=battle||'{"state":"done","kill":false}'::jsonb;end if;
-  if mine>0 and not has_role(u,'admin') and not exists(select from profiles where user_id=u and lower(trim(nickname))='henrynftnews') then
+  if exists(select from bloom_log where player=u and action='raid' and moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id)) and exists(select from profiles where user_id=u and telegram_id ~ '^[1-9][0-9]*$') and not has_role(u,'admin') and not exists(select from profiles where user_id=u and lower(trim(nickname))='henrynftnews') then
    select 1+count(*) into raid_rank from (select player from bloom_log join profiles on user_id=player
-   where action='raid' and moment>=current_date and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews'
-   group by player having sum(value)>mine) ranks;
+   where action='raid' and moment>=current_date and telegram_id ~ '^[1-9][0-9]*$' and moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id) and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews'
+   group by player having sum(value)>(select coalesce(sum(value),0) from bloom_log where player=u and action='raid' and moment>=current_date and moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id))) ranks;
   end if;
   extra:=extra||jsonb_build_object('checkin',jsonb_build_object('coins',visit_coins,'dna',visit_dna,'total',visits,'claimed',coalesce(last_visit=current_date,false)),'garden',me.garden,'level',me.incubator,'biome',me.habitat,
  'production',case when op in ('plant','harvest','build') then 0 else production end,
  'neighbors',coalesce((select jsonb_agg(a) from (select tag,nickname from bloom_explorers join profiles on user_id=player where player<>u and garden<>'{}' order by seen desc limit 10)a),'[]'),
  'raid',jsonb_build_object('battle',battle,'rank',raid_rank,'index',today%3,'hp',titan.hp,'max',titan.maximum,'damage',mine,'hits',hits,'minutes',ceil(extract(epoch from (current_date+1)::timestamptz-now())/60),
  'claimed',exists(select from bloom_log where player=u and moment>=current_date and action='shared'),
- 'participants',(select count(distinct player) from bloom_log where action='raid' and moment>=current_date),
- 'board',coalesce((select jsonb_agg(a) from (select nickname,sum(value) score from bloom_log join profiles on player=user_id where action='raid' and moment>=current_date and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)a),'[]')),
+ 'participants',(select count(distinct player) from bloom_log join profiles on user_id=player where action='raid' and moment>=current_date and moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id) and telegram_id ~ '^[1-9][0-9]*$'),
+ 'board',coalesce((select jsonb_agg(a) from (select nickname,sum(value) score from bloom_log join profiles on player=user_id where action='raid' and moment>=current_date and telegram_id ~ '^[1-9][0-9]*$' and moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id) and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)a),'[]')),
  'daily',daily,'weekly',weekly,'dayCount',day_count,'weekCount',week_count);
 
   select * into member from bloom_members where player=u;
  division_no:=least(5,greatest(0,(me.rating-1000)/100));
  extra:=extra||jsonb_build_object('rating',me.rating,'defense',me.defense,'season',season_no,'division',division_no,
  'titles',coalesce((select jsonb_agg(division) from bloom_seasons where player=u),'[]'),
- 'arena',coalesce((select jsonb_agg(a) from (select nickname,rating score,least(5,greatest(0,(rating-1000)/100)) division from bloom_explorers join profiles on user_id=player where season=season_no and cardinality(defense)>0 and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' order by rating desc limit 100)a),'[]'),
+ 'arena',coalesce((select jsonb_agg(a) from (select nickname,1000+sum(l.value)::int score,least(5,greatest(0,sum(l.value)::int/100)) division from bloom_explorers e join profiles p on p.user_id=e.player join bloom_log l on l.player=e.player where e.season=season_no and cardinality(e.defense)>0 and p.telegram_id ~ '^[1-9][0-9]*$' and l.moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id) and l.action='attack' and l.detail->>'season'=season_no::text and not has_role(e.player,'admin') and lower(trim(p.nickname))<>'henrynftnews' group by e.player,p.nickname order by score desc,e.player limit 100)a),'[]'),
  'role',member.role,'clan',member.clan,
  'clans',coalesce((select jsonb_agg(a) from (select clan,title,description,emblem,research from bloom_clans order by (clan=member.clan) desc,research desc limit 50)a),'[]'),
  'members',coalesce((select jsonb_agg(jsonb_build_object('tag',tag,'nickname',nickname,'role',role,'points',bloom_members.points)) from bloom_members join bloom_explorers using(player) join profiles on player=user_id where clan=member.clan and (role>0 or member.role>=2)),'[]'),
@@ -458,7 +459,7 @@ begin
  'plants',coalesce((select jsonb_agg(jsonb_build_object('id',id,'s',species,'r',rarity,'g',genetic_stage,'power',80+rarity*12+genetic_stage*10+bioimplant*4,'origin',origin,'form',hybrid_form,'at',acquired_at) order by species,rarity desc,acquired_at) from plant_collection where user_id=u),'[]'),
  'runs',coalesce((select jsonb_agg(jsonb_build_object('id',ticket,'team',squad,'zone',zone,'due',due,'chance',bloom_runs.chance)) from bloom_runs where player=u and not collected),'[]'),
  'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u and action not in ('strike','retreat','tower_start','raid_begin','raid_turn') order by moment desc limit 20)h),'[]'),
- 'tower',coalesce((select jsonb_agg(h) from (select nickname,max(value) score from bloom_log join profiles on player=user_id where moment>=week_start and action='tower' and value>0 and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)h),'[]'));
+ 'tower',coalesce((select jsonb_agg(h) from (select nickname,max(value) score from bloom_log join profiles on player=user_id where moment>=week_start and action='tower' and value>0 and telegram_id ~ '^[1-9][0-9]*$' and moment>=(select (settings->>'rankingSince')::timestamptz from bloom_rules where id) and not has_role(player,'admin') and lower(trim(nickname))<>'henrynftnews' group by player,nickname order by score desc limit 20)h),'[]'));
 end $$;
 revoke all on function bloom_explore(uuid,text,uuid,jsonb) from public,anon,authenticated;
 grant execute on function bloom_explore(uuid,text,uuid,jsonb) to service_role;
