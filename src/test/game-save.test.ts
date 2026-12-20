@@ -2,6 +2,11 @@ import {describe,it,expect} from "vitest";
 import {gameSaveSchema,readGamePreferences} from "@/lib/game-save";
 const preferences={quality:2,sound:false,stage:8,language:"pt-BR"};
 describe("salvamento na conta",()=>{
+ it("inicia em inglês quando a conta ainda não tem preferências válidas",()=>{
+  for(const input of [null,undefined,{}, {language:"unknown"}]){
+   expect(readGamePreferences(input,0).language).toBe("en");
+  }
+ });
  it("não aceita DNA ou saldo enviados como preferências",()=>{
   const result=gameSaveSchema.parse({preferences,friends:[],dna:999999});
   expect(result).not.toHaveProperty("dna");

@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ALTER COLUMN game_preferences SET DEFAULT '{"sound":true,"stage":0,"quality":1,"language":"en"}'::jsonb;

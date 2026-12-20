@@ -7,6 +7,7 @@ export type Policy = {
   deposit: boolean;
 };
 export type Statement = Policy & {
+  manualRequests?: import("./ton-withdrawals").ManualWithdrawal[];
   native:boolean;
   openDeposit:string|null;
   gramUnit:number;
@@ -45,6 +46,16 @@ export function walletState(data: Statement | null, error: { code?: string } | n
       fee: 1000, min: 10000, max: 1000000000, daily: 0, withdraw: false, deposit: false };
   }
   throw Error("Saldos não carregados. Tente novamente.");
+}
+// The account ledger is shared by the lobby, wallet and Genesis purchases.
+// Reading a balance never enables transfers or imports a device balance.
+export function accountWalletState(account: { av: number | string; ep: number | string; held: number | string } | null): Statement {
+  return {
+    ...walletState(null, { code: "PGRST202" }),
+    av: String(account?.av ?? 0),
+    ep: String(account?.ep ?? 0),
+    held: String(account?.held ?? 0),
+  };
 }
 export function quote(ep: bigint, bps: number, unit=100000) {
   const gross = ep * BigInt(unit),

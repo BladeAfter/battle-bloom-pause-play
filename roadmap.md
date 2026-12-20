@@ -1,6 +1,8 @@
 # Reformulação de Muta Bloom
+- [x] Corrigir e conferir o saldo de Âmbar Vital no menu e na carteira com a mesma conta do Santuário.
 - [x] Ligar Natal em Flor à coleção de depósitos TON confirmados na rede principal, sem aviso de testnet.
-- [ ] Liberação dos depósitos reais continua separada: requer concluir a conexão TON Center, verificação de recebimento e caminho de confirmação; não liberar a carteira de testes.
+- [x] Depósitos reais em TON liberados na carteira: pedido com comentário único, crédito automático após confirmação na rede, pedido não pago expira em 30 minutos.
+- [ ] Primeiro depósito real pelo Telegram ainda não foi feito; saques continuam desativados na tela até o processamento manual ser montado.
 - [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
 - [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
 - [ ] Progresso antigo do aparelho: aguarda decisão sobre revisão/importação segura.

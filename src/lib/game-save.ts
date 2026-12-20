@@ -12,6 +12,6 @@ export const gameSaveSchema = z.object({
 });
 export function readGamePreferences(input: unknown, highestStage: number) {
   const parsed = gamePreferencesSchema.safeParse(input);
-  const value = parsed.success ? parsed.data : {quality:1,sound:true,stage:0,language:"pt-BR"};
+  const value = parsed.success ? parsed.data : {quality:1,sound:true,stage:0,language:"en"};
   return {...value, stage:Math.min(value.stage,highestStage)};
 }

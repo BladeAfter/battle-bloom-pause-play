@@ -810,6 +810,63 @@ export type Database = {
           },
         ]
       }
+      ton_withdrawal_requests: {
+        Row: {
+          address: string
+          created_at: string
+          ep: number
+          fee_nano: number
+          gross_nano: number
+          id: string
+          net_nano: number
+          notification_started_at: string | null
+          notification_status: string
+          notification_token: string | null
+          status: string
+          telegram_message_id: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          ep: number
+          fee_nano: number
+          gross_nano: number
+          id: string
+          net_nano: number
+          notification_started_at?: string | null
+          notification_status?: string
+          notification_token?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          ep?: number
+          fee_nano?: number
+          gross_nano?: number
+          id?: string
+          net_nano?: number
+          notification_started_at?: string | null
+          notification_status?: string
+          notification_token?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ton_withdrawal_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -887,6 +944,10 @@ export type Database = {
         Args: { p_browser: string; p_proof: string; p_telegram: string }
         Returns: boolean
       }
+      claim_withdrawal_notice: {
+        Args: { req: string; token: string; u: string }
+        Returns: Json
+      }
       elemental_action: {
         Args: {
           p_action: string
@@ -930,6 +991,10 @@ export type Database = {
       }
       incubate_genetic: {
         Args: { p_amount: number; p_free?: boolean }
+        Returns: Json
+      }
+      manual_ton_withdrawal: {
+        Args: { amount: number; destination: string; req: string; u: string }
         Returns: Json
       }
       metamorphose_genetic: { Args: { p_collection_id: string }; Returns: Json }

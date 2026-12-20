@@ -50,6 +50,27 @@
       "when": 1797639433256,
       "tag": "0006_christmas_mainnet_collection",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797643741595,
+      "tag": "0007_deposit_orders_expire_after_30_minutes",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797726748776,
+      "tag": "0008_english_default_game_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797726994823,
+      "tag": "0009_manual_ton_withdrawal_requests",
+      "breakpoints": true
     }
   ]
 }
