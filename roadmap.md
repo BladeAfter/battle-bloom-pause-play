@@ -1,4 +1,6 @@
 # Reformulação de Muta Bloom
+- [x] Restaurar o registro permanente do link de indicação e o compartilhamento pelo bot oficial.
+- [ ] Conferir abertura do convite em duas contas reais no Telegram; aguarda teste pelos jogadores.
 - [x] Corrigir e conferir o saldo de Âmbar Vital no menu e na carteira com a mesma conta do Santuário.
 - [x] Ligar Natal em Flor à coleção de depósitos TON confirmados na rede principal, sem aviso de testnet.
 - [x] Depósitos reais em TON liberados na carteira: pedido com comentário único, crédito automático após confirmação na rede, pedido não pago expira em 30 minutos.

@@ -44,3 +44,5 @@ use the editor.
 
 - Account-owned game state uses Cloud RPC operations; game-save.ts validates non-economic preferences only. Never import device balances directly or allow browser calls to result-crediting RPCs; verified replay commits use service-role-only operations. Why: one authoritative account balance across devices.
 - Keep approved TON deposit values and the pure receipt matcher in `src/lib/ton-payments.ts` and network lookups in `ton-payments.server.ts`; credit AV only through the `ton_finance` settle operation after a finalized mainnet transfer carrying the order comment. Why: the browser's wallet approval is never proof of payment.
+
+- Keep referral codes and first-registration attribution in protected Cloud RPC operations; sharing must use the Telegram connector, never a raw bot token. Why: one permanent authenticated referral identity without exposing bot credentials.
