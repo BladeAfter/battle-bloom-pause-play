@@ -77,6 +77,7 @@ export default function Exploration({ close }: { close: () => void }) {
   const [founding, found] = useState(false);
   const [defending, defend] = useState(false);
   const [effect, play] = useState("");
+  const [inRaid, enterRaid] = useState(false);
   const running = useRef(false),
     top = useRef<HTMLDivElement>(null);
   const pending = useRef<{ key: string; req: string } | undefined>(undefined);
@@ -133,20 +134,39 @@ export default function Exploration({ close }: { close: () => void }) {
     select([]);
     found(false);
     setPage(0);
+    enterRaid(false);
   }, [mode]);
   const names = ["Expedição", "Retorno", "Mutação", "Torre", "Início da patrulha", "Patrulha AFK"];
   const goBack = () => (mode < 0 ? close() : open(-1));
+  const fighting = (mode === 1 && !!data?.duel) || (mode === 2 && inRaid);
   const shell = (content: React.ReactNode) => (
-    <div className="explore" ref={top} role="dialog" aria-modal="true">
-      <header>
-        <button onClick={goBack} aria-label="Voltar">
+    <div
+      className={
+        fighting ? "explore battleView " + (mode === 1 ? "skyFight" : "raidFight") : "explore"
+      }
+      ref={top}
+      role="dialog"
+      aria-modal="true"
+    >
+      {fighting ? (
+        <button
+          className="leaveFight"
+          aria-label={inRaid ? "Voltar à equipe" : "Sair e manter combate"}
+          onClick={() => (inRaid ? enterRaid(false) : goBack())}
+        >
           ‹
         </button>
-        <b>{modes[mode] ?? "Exploração"}</b>
-        <button onClick={close} aria-label="Fechar">
-          ×
-        </button>
-      </header>
+      ) : (
+        <header>
+          <button onClick={goBack} aria-label="Voltar">
+            ‹
+          </button>
+          <b>{modes[mode] ?? "Exploração"}</b>
+          <button onClick={close} aria-label="Fechar">
+            ×
+          </button>
+        </header>
+      )}
       {error && (
         <button className="xAction" onClick={() => act()}>
           Atualizar dados · Tentar novamente
@@ -355,6 +375,7 @@ export default function Exploration({ close }: { close: () => void }) {
             {modes.map((label, i) => (
               <button key={label} onClick={() => open(i)}>
                 <i
+                  className="mapBackdrop"
                   style={
                     i === 5
                       ? { background: "url(/bloom/colony.webp) center/cover" }
@@ -509,7 +530,10 @@ export default function Exploration({ close }: { close: () => void }) {
                   <progress max={raid.max} value={raid.hp} />
                   {raid.hp.toLocaleString()} / {raid.max.toLocaleString()} HP
                 </div>
-                <div key={hit?.moment ?? "idle"} className={hit ? "mbRound move" + stance : ""}>
+                <div
+                  key={hit?.moment ?? "idle"}
+                  className={hit ? "mbRound move" + stance : "mbRound idle"}
+                >
                   <i
                     className="mbEnemy titan"
                     style={{ backgroundPosition: raid.index * 50 + "% center" }}
@@ -530,41 +554,52 @@ export default function Exploration({ close }: { close: () => void }) {
                 Fraqueza · {["Gelo", "Fogo", "Eletricidade"][raid.index]}　Resiste ·{" "}
                 {["Fogo", "Veneno", "Terra"][raid.index]}
               </p>
-              {raid.hp > 0 && (
-                <>
-                  {group}
-                  {powers}
-                </>
-              )}
+              {raid.hp > 0 && <>{inRaid ? powers : group}</>}
               <div className="mbDock">
-                {raid.hp > 0
-                  ? action(
-                      raid.hits >= rules.attempts
-                        ? "Tentativas esgotadas"
-                        : "Atacar · " + (rules.attempts - raid.hits) + " restantes",
-                      "raid",
-                      raid.index,
-                      !team.length || raid.hits >= rules.attempts,
-                    )
-                  : action(
-                      raid.claimed
-                        ? "Vitória resgatada"
-                        : !raid.damage
-                          ? "Sem participação"
-                          : "Reivindicar vitória · 10 XP",
-                      "shared",
-                      0,
-                      !raid.damage || raid.claimed,
-                    )}
+                {raid.hp > 0 && !inRaid && raid.hits < rules.attempts ? (
+                  <button
+                    className="xAction"
+                    disabled={busy || !team.length}
+                    onClick={() => {
+                      play("");
+                      enterRaid(true);
+                      top.current?.scrollTo(0, 0);
+                    }}
+                  >
+                    Entrar em combate · {rules.attempts - raid.hits} restantes
+                  </button>
+                ) : raid.hp > 0 ? (
+                  action(
+                    raid.hits >= rules.attempts
+                      ? "Tentativas esgotadas"
+                      : "Atacar · " + (rules.attempts - raid.hits) + " restantes",
+                    "raid",
+                    raid.index,
+                    !team.length || raid.hits >= rules.attempts,
+                  )
+                ) : (
+                  action(
+                    raid.claimed
+                      ? "Vitória resgatada"
+                      : !raid.damage
+                        ? "Sem participação"
+                        : "Reivindicar vitória · 10 XP",
+                    "shared",
+                    0,
+                    !raid.damage || raid.claimed,
+                  )
+                )}
               </div>
               <p role="status">
                 {hit && "+" + hit.gain + " XP · "}Seu dano {raid.damage} · {raid.participants}{" "}
                 participantes · {Math.floor(raid.minutes / 60)}h {raid.minutes % 60}min
               </p>
-              <details>
-                <summary>Ranking da incursão</summary>
-                <Board rows={raid.board} />
-              </details>
+              {!inRaid && (
+                <details>
+                  <summary>Ranking da incursão</summary>
+                  <Board rows={raid.board} />
+                </details>
+              )}
             </>
           )}
           {mode === 3 && (
@@ -914,7 +949,7 @@ export default function Exploration({ close }: { close: () => void }) {
                 )}
                 <div
                   key={duel?.turn ?? -1}
-                  className={duel?.turn ? "mbRound move" + duel.move : "mbRound"}
+                  className={duel?.turn ? "mbRound move" + duel.move : "mbRound idle"}
                 >
                   {squad(duel?.team ?? team)}
                   {sentinel(monster)}
@@ -997,10 +1032,12 @@ export default function Exploration({ close }: { close: () => void }) {
                   )}
                 </>
               )}
-              <details>
-                <summary>Ranking semanal</summary>
-                <Board rows={d.tower} />
-              </details>
+              {!duel && (
+                <details>
+                  <summary>Ranking semanal</summary>
+                  <Board rows={d.tower} />
+                </details>
+              )}
             </>
           )}
         </>
