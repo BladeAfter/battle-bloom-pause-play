@@ -81,6 +81,18 @@ assert.deepEqual(await get(), {
   clanBoard: [],
   raid: { participants: 0, rank: null, board: [] },
 });
+// A previously installed 0014 cutoff must survive a later verified login.
+await db.query(
+  "update bloom_rules set settings=jsonb_set(settings,'{rankingSince}',to_jsonb($1::timestamptz)) where id",
+  [new Date(now - 30000)],
+);
+await db.query(
+  "insert into verified_matches(match_id,user_id,stage,action_count,boss,reward,created_at) values(gen_random_uuid(),$1,2,2,false,100,$2)",
+  [player, new Date(now - 15000)],
+);
+assert.deepEqual(await campaign(), [
+  { nickname: "Flor", avatar: "brasa", last_boss: 0, highest_stage: 3 },
+]);
 await score(player, 10, new Date());
 await load();
 const valid = { nickname: "Flor", score: 10 };

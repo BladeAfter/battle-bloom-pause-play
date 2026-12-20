@@ -1,4 +1,6 @@
 # Reformulação de Muta Bloom
+- [ ] Recomeçar rankings com novos resultados e apenas perfis Telegram, preservando contas e recursos.
+- [ ] Corrigir abertura do check-in e aplicar as novas incursões de server/exploration.sql no Lovable Cloud.
 - [x] Ativar no banco os novos modos de exploração (expedições, torre, incursões, jardim, arena, colônias, arquivo).
 - [ ] Validar os modos de exploração dentro do Telegram com uma conta real; aguarda teste pelos jogadores.
 - [x] Missão da comunidade: entrar no chat @mutabloomchat, verificação pelo bot e 2 DNA + selo uma única vez.

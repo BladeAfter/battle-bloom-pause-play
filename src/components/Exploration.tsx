@@ -876,7 +876,7 @@ export default function Exploration({
           )}
           {clan && <hr />}
           <h3>Ranking · Pesquisa</h3>
-          <Board rows={d.clanBoard ?? []} unavailable={d.rankingUnavailable} />
+          <Board rows={d.clanBoard ?? []} unavailable={d.rankingUnavailable || !d.clanBoard} />
           <h3>Colônias</h3>
           {!d.clans.length && <p>Nenhuma colônia fundada ainda.</p>}
           {d.clans

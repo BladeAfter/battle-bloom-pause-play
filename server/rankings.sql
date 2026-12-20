@@ -22,13 +22,20 @@ set search_path = public, pg_temp set timezone = 'UTC' as $$
 declare
   result jsonb;
   current_season integer;
+  restart_at timestamptz;
 begin
+  -- Keep the existing reset date on databases upgraded by Lovable (0014).
+  -- Older installations, including the standalone reward service, use the login stamp.
+  if to_regclass('public.bloom_rules') is not null then
+    select (settings->>'rankingSince')::timestamptz into restart_at
+      from public.bloom_rules where id;
+  end if;
   if mode = 'campaign' then
     select coalesce(jsonb_agg(s), '[]'::jsonb) into result from (
       select p.nickname, p.avatar, coalesce(max(m.stage+1) filter(where m.boss),0) last_boss,
         max(m.stage+1) highest_stage
       from public.bloom_rank_players p
-      join public.verified_matches m on m.user_id=p.user_id and m.created_at>=p.since
+      join public.verified_matches m on m.user_id=p.user_id and m.created_at>=coalesce(restart_at,p.since)
       where m.stage>=0
       group by p.user_id,p.nickname,p.avatar
       order by last_boss desc, highest_stage desc, min(m.created_at),p.user_id limit 20
@@ -39,7 +46,7 @@ begin
     select coalesce((select pos from (
       select m.owner,rank() over(order by sum(m.world) desc) pos
       from public.reward_matches m join public.bloom_rank_players p on p.user_id=m.owner
-      where m.day=current_date and m.world>0 and m.started>=p.since and m.receipt is not null
+      where m.day=current_date and m.world>0 and m.started>=coalesce(restart_at,p.since) and m.receipt is not null
       group by m.owner
     ) scores where owner=u),0) into result;
     return result;
@@ -54,14 +61,14 @@ begin
   with raids as (
     select l.player,p.nickname,sum(l.value) score
     from public.bloom_log l join public.bloom_rank_players p on p.user_id=l.player
-    where l.action='raid' and l.moment>=current_date and l.moment>=p.since and l.value>0
+    where l.action='raid' and l.moment>=current_date and l.moment>=coalesce(restart_at,p.since) and l.value>0
     group by l.player,p.nickname
   ), steps as (
     select l.player,p.nickname,l.value,
       sum(l.value) over(partition by l.player order by l.moment,l.ticket) running
     from public.bloom_log l join public.bloom_rank_players p on p.user_id=l.player
     join public.bloom_explorers e on e.player=l.player
-    where l.action='attack' and l.moment>=p.since and l.detail->>'season'=current_season::text
+    where l.action='attack' and l.moment>=coalesce(restart_at,p.since) and l.detail->>'season'=current_season::text
       and e.season=current_season and cardinality(e.defense)>0
   ), ratings as (
     -- Replay the 1000 starting rating and 900 floor without editing matchmaking.
@@ -72,13 +79,13 @@ begin
   ), towers as (
     select l.player,p.nickname,max(l.value) score
     from public.bloom_log l join public.bloom_rank_players p on p.user_id=l.player
-    where l.action='tower' and l.value>0 and l.moment>=date_trunc('week',now()) and l.moment>=p.since
+    where l.action='tower' and l.value>0 and l.moment>=date_trunc('week',now()) and l.moment>=coalesce(restart_at,p.since)
     group by l.player,p.nickname
   ), colonies as (
     select c.clan,c.title nickname,sum(l.value) score
     from public.bloom_log l join public.bloom_rank_players p on p.user_id=l.player
     join public.bloom_clans c on c.clan::text=l.detail->>'clan'
-    where l.action='hunt' and l.value>0 and l.moment>=p.since
+    where l.action='hunt' and l.value>0 and l.moment>=coalesce(restart_at,p.since)
     group by c.clan,c.title
   )
   select jsonb_build_object(

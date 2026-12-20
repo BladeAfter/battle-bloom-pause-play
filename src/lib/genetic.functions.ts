@@ -144,7 +144,7 @@ export const getLeaderboardFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { campaignRanking } = await import("./rankings.server");
-    return campaignRanking(context.userId);
+    return campaignRanking(context.supabase);
   });
 
 export const hybridLabFn=createServerFn({method:"POST"})

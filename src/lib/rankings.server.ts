@@ -1,26 +1,26 @@
 import type { World } from "./exploration.functions";
-import type { Database } from "@/integrations/supabase/types";
+import type { Db } from "./genetic.server";
 import type { Rewards } from "../../.lovable/imports/mutant-garden/rewards";
 import { gardenRpc } from "./garden-rpc.server";
 
-type Campaign = Database["public"]["Functions"]["get_genetic_leaderboard"]["Returns"];
 type Standings = Required<Pick<World, "tower" | "arena" | "arenaDivision" | "clanBoard">> & {
   raid: Pick<World["raid"], "board" | "participants" | "rank">;
 };
 
-// Older installations return profile-based rankings inside the gameplay payload.
-// Never forward these, even if Cloud has not installed the ranking RPC yet.
-async function read<T>(u: string, mode: "campaign" | "explore" | "boss") {
+async function read<T>(u: string, mode: "explore" | "boss") {
   try {
     return await gardenRpc<T>("bloom_verified_ranks", { u, mode });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.cause === "PGRST202") return undefined;
     // A failed read must not turn an already committed action into a failed mutation.
     console.warn("Verified ranking unavailable", mode);
     return null;
   }
 }
-export async function campaignRanking(u: string) {
-  const ranks = await read<Campaign>(u, "campaign");
+// Lovable 0015 and the full ranking upgrade expose the same authenticated RPC.
+export async function campaignRanking(db: Db) {
+  const { data: ranks, error } = await db.rpc("get_genetic_leaderboard");
+  if (error) return null;
   return (
     ranks?.map((row) => ({
       nickname: row.nickname,
@@ -34,13 +34,21 @@ export async function campaignRanking(u: string) {
 export async function verifiedWorld(u: string, world: World): Promise<World> {
   if (world.clanBoard && world.arenaDivision) return world;
   const ranks = await read<Standings>(u, "explore");
+  // 0014 includes check-in, round-based battles and the Telegram-only reset.
+  // Never reuse the old 0013 profile boards or historical colony research.
+  if (ranks === undefined && world.checkin && "battle" in world.raid) {
+    return {
+      ...world,
+      arenaDivision: world.arena.filter((row) => row.division === world.division),
+    };
+  }
   return {
     ...world,
     tower: ranks?.tower ?? [],
     arena: ranks?.arena ?? [],
     arenaDivision: ranks?.arenaDivision ?? [],
     clanBoard: ranks?.clanBoard ?? [],
-    rankingUnavailable: ranks === null,
+    rankingUnavailable: ranks == null,
     raid: { ...world.raid, ...(ranks?.raid ?? { rank: null, board: [], participants: 0 }) },
   };
 }

@@ -43,12 +43,15 @@ export type Database = {
         Row: {
           buffs: number[]
           defense: number[] | null
+          duel: Json | null
           garden: NonNullable<Json>
           habitat: number
           harvested: string | null
           incubator: number
           joined: string | null
           notify: boolean | null
+          patrol_stage: number | null
+          patrol_start: string | null
           peak: number
           player: string
           rating: number | null
@@ -61,12 +64,15 @@ export type Database = {
         Insert: {
           buffs?: number[]
           defense?: number[] | null
+          duel?: Json | null
           garden?: NonNullable<Json>
           habitat?: number
           harvested?: string | null
           incubator?: number
           joined?: string | null
           notify?: boolean | null
+          patrol_stage?: number | null
+          patrol_start?: string | null
           peak?: number
           player: string
           rating?: number | null
@@ -78,12 +84,15 @@ export type Database = {
         Update: {
           buffs?: number[]
           defense?: number[] | null
+          duel?: Json | null
           garden?: NonNullable<Json>
           habitat?: number
           harvested?: string | null
           incubator?: number
           joined?: string | null
           notify?: boolean | null
+          patrol_stage?: number | null
+          patrol_start?: string | null
           peak?: number
           player?: string
           rating?: number | null
@@ -1319,6 +1328,10 @@ export type Database = {
       alliance: { Args: { op: string; u: string; v: Json }; Returns: Json }
       alliance_join: {
         Args: { invitation: string; tg: string; u: string }
+        Returns: Json
+      }
+      bloom_combat_round: {
+        Args: { b: Json; capacity: number; choice: number; remaining: number }
         Returns: Json
       }
       bloom_explore: {

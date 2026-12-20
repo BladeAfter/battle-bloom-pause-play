@@ -99,6 +99,27 @@
       "when": 1797730816762,
       "tag": "0013_exploration_modes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797776617122,
+      "tag": "0014_exploration_checkin_raids_and_ranking_restart",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797776630847,
+      "tag": "0015_campaign_ranking_restart_telegram_players",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797776697230,
+      "tag": "0016_verify_ranking_restart_and_single_daily_claim",
+      "breakpoints": true
     }
   ]
 }

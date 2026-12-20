@@ -21,6 +21,7 @@ create index if not exists exploration_activity on bloom_log(player, moment desc
 create index if not exists exploration_mode on bloom_log(action,moment desc);
 create table if not exists bloom_rules(id boolean primary key check(id), settings jsonb not null);
 insert into bloom_rules values(true,'{"minutes":[30,120,240,480,720],"stages":[0,3,7,12,20],"power":[75,140,230,320,430],"bonus":[[0,9,11],[1,20],[2,12],[5,17],[7,19]],"xp":[3,7,12,20,28],"floors":100,"attempts":3,"hp":50000,"members":30,"days":30,"cap":24,"slots":[10,30],"floorXP":3,"daily":4,"weekly":16}') on conflict do nothing;
+update bloom_rules set settings=jsonb_set(settings,'{rankingSince}',to_jsonb(now())) where not settings ? 'rankingSince';
 create table if not exists bloom_titans(day date primary key,hp int,maximum int);
 alter table bloom_titans enable row level security;
 revoke all on bloom_titans from public,anon,authenticated,service_role;
