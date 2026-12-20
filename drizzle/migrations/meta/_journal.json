@@ -92,6 +92,13 @@
       "when": 1797730573769,
       "tag": "0012_community_mission_two_dna",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797730816762,
+      "tag": "0013_exploration_modes",
+      "breakpoints": true
     }
   ]
 }

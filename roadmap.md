@@ -1,4 +1,6 @@
 # Reformulação de Muta Bloom
+- [x] Ativar no banco os novos modos de exploração (expedições, torre, incursões, jardim, arena, colônias, arquivo).
+- [ ] Validar os modos de exploração dentro do Telegram com uma conta real; aguarda teste pelos jogadores.
 - [x] Missão da comunidade: entrar no chat @mutabloomchat, verificação pelo bot e 2 DNA + selo uma única vez.
 - [ ] Adicionar o @mutabloombot como administrador do Mutabloom Chat; sem isso a missão responde "verificação indisponível". Aguarda o dono do chat.
 - [x] Restaurar o registro permanente do link de indicação e o compartilhamento pelo bot oficial.

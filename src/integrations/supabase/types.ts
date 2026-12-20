@@ -14,6 +14,170 @@ export type Database = {
   }
   public: {
     Tables: {
+      bloom_clans: {
+        Row: {
+          clan: string
+          description: string | null
+          emblem: number | null
+          research: number | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clan: string
+          description?: string | null
+          emblem?: number | null
+          research?: number | null
+          title?: string | null
+        }
+        Update: {
+          clan?: string
+          description?: string | null
+          emblem?: number | null
+          research?: number | null
+          title?: string | null
+        }
+        Relationships: []
+      }
+      bloom_explorers: {
+        Row: {
+          buffs: number[]
+          defense: number[] | null
+          garden: NonNullable<Json>
+          habitat: number
+          harvested: string | null
+          incubator: number
+          joined: string | null
+          notify: boolean | null
+          peak: number
+          player: string
+          rating: number | null
+          season: number | null
+          seen: string | null
+          tag: string | null
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          buffs?: number[]
+          defense?: number[] | null
+          garden?: NonNullable<Json>
+          habitat?: number
+          harvested?: string | null
+          incubator?: number
+          joined?: string | null
+          notify?: boolean | null
+          peak?: number
+          player: string
+          rating?: number | null
+          season?: number | null
+          seen?: string | null
+          tag?: string | null
+          xp?: number
+        }
+        Update: {
+          buffs?: number[]
+          defense?: number[] | null
+          garden?: NonNullable<Json>
+          habitat?: number
+          harvested?: string | null
+          incubator?: number
+          joined?: string | null
+          notify?: boolean | null
+          peak?: number
+          player?: string
+          rating?: number | null
+          season?: number | null
+          seen?: string | null
+          tag?: string | null
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_explorers_player_fkey"
+            columns: ["player"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      bloom_log: {
+        Row: {
+          action: string | null
+          detail: Json | null
+          gain: number | null
+          moment: string | null
+          player: string | null
+          ticket: string
+          value: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string | null
+          detail?: Json | null
+          gain?: number | null
+          moment?: string | null
+          player?: string | null
+          ticket: string
+          value?: number | null
+        }
+        Update: {
+          action?: string | null
+          detail?: Json | null
+          gain?: number | null
+          moment?: string | null
+          player?: string | null
+          ticket?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_log_player_fkey"
+            columns: ["player"]
+            isOneToOne: false
+            referencedRelation: "bloom_explorers"
+            referencedColumns: ["player"]
+          },
+        ]
+      }
+      bloom_members: {
+        Row: {
+          clan: string | null
+          player: string
+          points: number | null
+          role: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          clan?: string | null
+          player: string
+          points?: number | null
+          role?: number | null
+        }
+        Update: {
+          clan?: string | null
+          player?: string
+          points?: number | null
+          role?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_members_clan_fkey"
+            columns: ["clan"]
+            isOneToOne: false
+            referencedRelation: "bloom_clans"
+            referencedColumns: ["clan"]
+          },
+          {
+            foreignKeyName: "bloom_members_player_fkey"
+            columns: ["player"]
+            isOneToOne: true
+            referencedRelation: "bloom_explorers"
+            referencedColumns: ["player"]
+          },
+        ]
+      }
       bloom_referrals: {
         Row: {
           code: string
@@ -53,6 +217,137 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      bloom_rules: {
+        Row: {
+          id: boolean
+          settings: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          id: boolean
+          settings: NonNullable<Json>
+        }
+        Update: {
+          id?: boolean
+          settings?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      bloom_runs: {
+        Row: {
+          chance: number | null
+          collected: boolean | null
+          due: string | null
+          player: string | null
+          squad: string[] | null
+          success: boolean | null
+          ticket: string
+          zone: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          chance?: number | null
+          collected?: boolean | null
+          due?: string | null
+          player?: string | null
+          squad?: string[] | null
+          success?: boolean | null
+          ticket: string
+          zone?: number | null
+        }
+        Update: {
+          chance?: number | null
+          collected?: boolean | null
+          due?: string | null
+          player?: string | null
+          squad?: string[] | null
+          success?: boolean | null
+          ticket?: string
+          zone?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_runs_player_fkey"
+            columns: ["player"]
+            isOneToOne: false
+            referencedRelation: "bloom_explorers"
+            referencedColumns: ["player"]
+          },
+        ]
+      }
+      bloom_seasons: {
+        Row: {
+          division: number | null
+          player: string
+          season: number
+        }
+        ComputedFields: never
+        Insert: {
+          division?: number | null
+          player: string
+          season: number
+        }
+        Update: {
+          division?: number | null
+          player?: string
+          season?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_seasons_player_fkey"
+            columns: ["player"]
+            isOneToOne: false
+            referencedRelation: "bloom_explorers"
+            referencedColumns: ["player"]
+          },
+        ]
+      }
+      bloom_sessions: {
+        Row: {
+          player: string
+          started: string
+          touched: string
+        }
+        ComputedFields: never
+        Insert: {
+          player: string
+          started?: string
+          touched?: string
+        }
+        Update: {
+          player?: string
+          started?: string
+          touched?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_sessions_player_fkey"
+            columns: ["player"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      bloom_titans: {
+        Row: {
+          day: string
+          hp: number | null
+          maximum: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          hp?: number | null
+          maximum?: number | null
+        }
+        Update: {
+          day?: string
+          hp?: number | null
+          maximum?: number | null
+        }
+        Relationships: []
       }
       community_rewards: {
         Row: {
@@ -989,7 +1284,36 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      bloom_duration: {
+        Row: {
+          activity_date: string | null
+          seconds: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      bloom_participation: {
+        Row: {
+          action: string | null
+          activity_date: string | null
+          players: number | null
+          xp: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      bloom_retention: {
+        Row: {
+          casual: boolean | null
+          d: string | null
+          n: number | null
+          players: number | null
+          retention: number | null
+          returning_players: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       alliance: { Args: { op: string; u: string; v: Json }; Returns: Json }
@@ -997,6 +1321,11 @@ export type Database = {
         Args: { invitation: string; tg: string; u: string }
         Returns: Json
       }
+      bloom_explore: {
+        Args: { op: string; req: string; u: string; v: Json }
+        Returns: Json
+      }
+      bloom_pulse: { Args: { u: string }; Returns: boolean }
       christmas_collection: { Args: { u: string }; Returns: Json }
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_telegram_deliveries: {
