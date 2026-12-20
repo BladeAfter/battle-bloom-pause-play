@@ -14,6 +14,8 @@ import assert from "node:assert/strict";
 import { getStageConfig, alphaNames } from "./stages.ts";
 import { plantStats, emptyGenetics } from "./genetics.ts";
 let g = start();
+assert.equal(g.power, 110);
+assert.equal(start(undefined, 0, emptyGenetics(), undefined, 1, 0).power, 220);
 for (let i = 0; i < 5000; i++) tick(g);
 assert.equal(g.end, "Base destruída");
 assert.equal(g.base.hp, 0);
@@ -24,7 +26,7 @@ assert.equal(g.p.length, 0);
 act(g, 0, 0, 0);
 act(g, 0, 0, 1);
 act(g, 5, 0, 0);
-assert.equal(g.power, 160);
+assert.equal(g.power, 50);
 
 assert.equal(getStageConfig(9).alphaName, alphaNames[0]);
 assert.equal(getStageConfig(99).alphaName, alphaNames[9]);

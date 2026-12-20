@@ -52,7 +52,7 @@ it("custom genes drive placement and burn", () => {
   const g = start(base, 0, { growth: [], implant: [], rarity: [], mutant: m });
   act(g, 24, 1, 0);
   expect(g.p[0]!.h).toBe(s.hp);
-  expect(g.power).toBe(220 - s.energy);
+  expect(g.power).toBe(110 - s.energy);
   spawn(g, 0);
   Object.assign(g.e[0]!, { x: 3, y: 0, h: 500 });
   for (let j = 0; j < 20; j++) tick(g);

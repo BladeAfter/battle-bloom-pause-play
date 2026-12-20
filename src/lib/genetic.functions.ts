@@ -9,6 +9,10 @@ export const getGardenFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { readGarden } = await import("./genetic.server");
+    if(context.claims.app_metadata?.["telegram_id"]){
+      const {syncVipPatrol}=await import("./vip.server");
+      await syncVipPatrol(context.userId).catch(()=>console.warn("VIP patrol deferred"));
+    }
     return readGarden(context.supabase, context.userId);
   });
 

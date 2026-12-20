@@ -23,6 +23,8 @@ async function bot(method: string, body: object) {
   return result.result;
 }
 export async function requestManualWithdrawal(userId: string, id: string, amount: number, address: string) {
+  // Require the atomic limits migration even for older clients.
+  await gardenRpc("ton_withdrawal_limits",{u:userId});
   const destination=withdrawalAddress(address);
   // Refuse before reserving EP if the approved recipient cannot receive the request.
   await bot("getChat",{chat_id:WITHDRAWAL_ADMIN_CHAT});

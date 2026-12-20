@@ -149,7 +149,7 @@ export function start(
     randomState: (stage + 1) >>> 0,
     fields: [] as Field[],
     bursts: [] as {kind:number|"gold"|"arcane"|"electric"|"meteor"|"earth"|"fire"|"storm"|"ice"; x:number; y:number; at:number; dx:number; dy:number}[],
-    power: 220,
+    power: raid >= 0 ? 220 : 110,
     base: { ...baseState, hp: baseState.maxHp, hit: 0, impacts: [-10,-10,-10,-10,-10], pulse: 0, defenseAt: 1, collapsedAt: 0 },
     cd: Array<number>(m?25:24).fill(0),
     pulse: 0,

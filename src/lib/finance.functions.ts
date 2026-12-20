@@ -35,7 +35,10 @@ export const financeFn = createServerFn({ method: "POST" })
       const { manualWithdrawalsOpen } = await import("./ton-withdrawals.server");
       const requests=await context.supabase.from("ton_withdrawal_requests").select("id,ep,gross_nano,fee_nano,net_nano,address,status,notification_status,created_at").eq("user_id",context.userId).order("created_at",{ascending:false}).order("id").range(data.offset,data.offset+49);
       if(requests.error)throw Error("Histórico indisponível");
-      return { ...state, deposit: depositsOpen(), withdraw: manualWithdrawalsOpen(), fee:1000, gramUnit:0, admin: null,
+      const {readVip}=await import("./vip.server");
+      const vip=await readVip(context.userId).catch(()=>undefined);
+      const limits = await gardenRpc<{ depositedNano:string; usedNano:string }>("ton_withdrawal_limits", {u:context.userId}).catch(()=>undefined);
+      return { ...state, vip, min:10000, limits, deposit: depositsOpen(), withdraw: !!limits && manualWithdrawalsOpen(), fee:1000, gramUnit:0, admin: null,
         manualRequests:requests.data.map(o=>({...o,ep:String(o.ep),gross_nano:String(o.gross_nano),fee_nano:String(o.fee_nano),net_nano:String(o.net_nano)})) };
     }
     const active = process.env["MUTANT_FINANCE_ENV"] === "isolated-testnet";
@@ -149,7 +152,7 @@ export const depositFn = createServerFn({ method: "POST" })
   });
 
 export const manualWithdrawalFn = createServerFn({method:"POST"})
-  .inputValidator(z.object({id:z.string().uuid(),amount:positive,chain:z.literal("-239"),address:z.string().regex(/^0:[0-9a-f]{64}$/)}))
+  .inputValidator(z.object({id:z.string().uuid(),amount:positive.min(10000),chain:z.literal("-239"),address:z.string().regex(/^0:[0-9a-f]{64}$/)}))
   .middleware([requireSupabaseAuth])
   .handler(async({context,data})=>{
     if(!context.claims.app_metadata?.["telegram_id"])throw Error("Abra pelo Telegram");

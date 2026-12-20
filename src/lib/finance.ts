@@ -7,6 +7,8 @@ export type Policy = {
   deposit: boolean;
 };
 export type Statement = Policy & {
+  vip?: import("./vip").Vip | undefined;
+  limits?: undefined | { depositedNano: string; usedNano: string };
   manualRequests?: import("./ton-withdrawals").ManualWithdrawal[];
   native:boolean;
   openDeposit:string|null;

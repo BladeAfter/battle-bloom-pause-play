@@ -1,3 +1,5 @@
+import {vipGoals} from "@/lib/vip";
+import {Crown,Check,LockKeyhole} from "lucide-react";
 import {nativePayload} from "@/lib/native-gram";
 import {manifestUrl} from "@/lib/ton-manifest";
 import {TON_CHAIN,MAX_TON_DEPOSIT} from "@/lib/ton-payments";
@@ -157,6 +159,7 @@ export function Wallet({
   const [link, setLink] = useState<"off" | "busy" | "on">("off");
   const [wrongNetwork, wrong] = useState(false);
   const [confirmExit, askExit] = useState(false);
+  const [themeChoice,setThemeChoice]=useState<number|null>(null);
   const [language, setLanguage] = useState(0);
   const t = (value: string) => translate(value, language);
   const lang = languages[language]![0];
@@ -315,10 +318,18 @@ export function Wallet({
         ?.value ?? ".";
     return fmt(v / 1000000000n) + sep + fraction + " TON";
   };
+  const vip=s?.vip;
+
+  const theme=Math.min(themeChoice??vip?.level??0,vip?.level??0);
+  const styles=["","AFK","Jade","Solar","Aurora","Supernova"];
+  const cap = BigInt(s?.limits?.depositedNano ?? 0) * 2n;
+  const used = BigInt(s?.limits?.usedNano ?? 0);
+  const remaining = cap > used ? cap - used : 0n;
+  const available = [remaining / 100000n, BigInt(s?.ep ?? 0), BigInt(s?.max ?? 0)].reduce((a,b)=>a<b?a:b);
   const art = busy ? "tube" : online ? "shield" : "lock";
   return (
     <div className="bloom-wallet" lang={lang} ref={screen}>
-      <div className="vault">
+      <div className="vault" data-vip={theme}>
         <div className="vault-scene">
           {close && (
             <button className="vault-back" aria-label={t("Voltar")} onClick={close}>
@@ -396,6 +407,14 @@ export function Wallet({
             ))}
           </div>
           {!guest && !s && msg && <button onClick={() => void load()}>{t("Tentar novamente")}</button>}
+          {vip && <details className="vip-track">
+            <summary><Crown/> VIP {vip.level} <span>{formatTon(BigInt(vip.total)).replace("TON",vip.unit)} {vip.next ? "/ "+vip.next+" "+vip.unit : " · MAX"}</span></summary>
+            <progress max={100} value={vip.percent} aria-label="VIP"/>
+            <p>{t("VIP 1 inicia a patrulha após a primeira vitória e coleta os ciclos ao entrar. Os demais níveis liberam temas da carteira.")}</p>
+            {vipGoals.map((goal,i)=><button key={goal} type="button" aria-pressed={theme===i+1} disabled={vip.level<=i} onClick={()=>setThemeChoice(i+1)}>
+              {vip.level<=i?<LockKeyhole/>:<Check/>}<b>VIP {i+1}</b> {styles[i+1]} <span>{goal} {vip.unit}</span>
+            </button>)}
+          </details>}
           <div className="vault-tabs">
             {["Depositar", "Sacar", "Histórico"].map((name, i) => {
               const Icon = [Download, Upload, FileClock][i]!;
@@ -418,6 +437,15 @@ export function Wallet({
             })}
           </div>
           <div key={tab} className="vault-pane">
+            {tab === 1 && <section className="amber-cap">
+              <header><Currency kind="gram"/><b>{t("Saque")} · TON</b><span>200% × {t("Depósitos")}</span></header>
+              {s?.limits ? <>
+                <strong>{formatTon(remaining)}</strong>
+                <small>{t("Limite restante")}</small>
+                <progress aria-label={t("Limite utilizado")} max={10000} value={cap ? Number(used*10000n/cap) : 0}/>
+                <footer><span>{t("Utilizado")}<b>{formatTon(used)}</b></span><span>{t("Limite total")}<b>{formatTon(cap)}</b></span></footer>
+              </> : <p role="status">{t("Dados indisponíveis")}</p>}
+            </section>}
             {tab !== 2 && (
               <label className="vault-amount">
                 <Currency kind={tab?"ep":"gram"}/>
@@ -432,8 +460,8 @@ export function Wallet({
                 />
                 {tab === 1 && s ? (
                   <button
-                    disabled={pending}
-                    onClick={() => {enter(String(BigInt(s.ep) > BigInt(s.max) ? s.max : s.ep));withdrawalId.current=null;}}
+                    disabled={pending || available < 10000n}
+                    onClick={() => {enter(String(available));withdrawalId.current=null;}}
                   >
                     MAX
                   </button>
@@ -461,28 +489,18 @@ export function Wallet({
               </>
             ) : tab === 1 ? (
               <>
-                <p>
-                  {fmt(10000)} EP = {formatTon(1000000000n)}
-                </p>
-                <dl>
-                  {[
-                    [t("Bruto"), formatTon(q.gross)],
-                    [t("Taxa") + " " + (fee / 100).toLocaleString(lang) + "%", formatTon(q.fee)],
-                    [t("Líquido"), formatTon(q.net)],
-                  ].map(([name, value]) => (
-                    <div key={name}>
-                      <dt>{name}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
+                <small>{t("Mínimo")} · 1 TON = {fmt(10000)} EP</small>
+                <dl className="amber-quote">
+                  <div><dt>{t("Bruto")}</dt><dd>{formatTon(q.gross)}</dd></div>
+                  <div><dt>{t("Taxa")} · {fee / 100}%</dt><dd>−{formatTon(q.fee)}</dd></div>
+                  <div><dt>{t("Você recebe")}</dt><dd>{formatTon(q.net)}</dd></div>
                 </dl>
-                <small>
-                  {t("Mínimo")} {fmt(s?.min ?? 10000)} EP · {t("Antes das taxas de rede")}
-                </small>
-                {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
+                <small>{t("Pagamento manual")} · {t("Antes das taxas de rede")}</small>
+                {s?.limits && <p role="status">{remaining < 1000000000n || n*100000n > remaining
+                  ? t("Limite disponível abaixo do saque")
+                  : n > BigInt(s.ep) ? t("Saldo insuficiente") : n > 0n && n < 10000n ? t("Mínimo")+" 1 TON" : ""}</p>}
                 {online&&destination&&<code style={{overflowWrap:"anywhere"}}>{destination}</code>}
-                <p>{t("Pagamento manual")} · {t("Taxa")} 10%</p>
-                <button className="vault-action" disabled={!destination||!s?.withdraw||!online||wrongNetwork||pending||n<BigInt(s.min)||n>BigInt(s.max)||n>BigInt(s.ep)}
+                <button className="vault-action" disabled={!destination||!s?.withdraw||!online||wrongNetwork||pending||n<10000n||n>available}
                    onClick={()=>void requestWithdrawal()}>
                  <Currency kind="ep"/>
                  {t(pending?"Processando":"Confirmar saque")}

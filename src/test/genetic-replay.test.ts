@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, lane, start, tick } from "../../.lovable/imports/mutant-garden/game";
+import { act, combatSeed, lane, start, tick } from "../../.lovable/imports/mutant-garden/game";
 import { emptyGenetics } from "../../.lovable/imports/mutant-garden/genetics";
 import { replayVictory } from "@/lib/genetic.server";
 import type { VictoryInput } from "@/lib/genetic";
@@ -8,6 +8,7 @@ function winningReplay(): VictoryInput {
   const game = start(undefined, 0);
   const actions: VictoryInput["actions"] = [];
   function place(i: number, x: number, y: number) {
+    if (i >= 0 && game.power < combatSeed(game, i)[2]) return;
     actions.push({ tick: game.step, seq: actions.length, i, x, y });
     act(game, i, x, y);
   }

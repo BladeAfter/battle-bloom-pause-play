@@ -7,6 +7,7 @@ function create(i: number, r: number) {
   const snap = emptyGenetics();
   snap.rarity[i] = r;
   const g = start([i], 0, snap);
+  g.power = 220; // Isolate ability tests from campaign opening costs.
   act(g, i, 0, 0);
   for (let j = 0; j < 5; j++) {
     spawn(g, 0);
