@@ -1,6 +1,7 @@
+import { withdrawalAddress } from "@/lib/withdrawal-address.server";
 import { z } from "zod";
 import { gardenRpc } from "./garden-rpc.server";
-import { WITHDRAWAL_ADMIN_CHAT, withdrawalAddress, withdrawalNotice } from "./ton-withdrawals";
+import { WITHDRAWAL_ADMIN_CHAT, withdrawalNotice } from "./ton-withdrawals";
 const requestSchema = z.object({
   id:z.string().uuid(), ep:z.coerce.string(), gross_nano:z.coerce.string(), fee_nano:z.coerce.string(), net_nano:z.coerce.string(),
   address:z.string(),status:z.string(),notification_status:z.string(),created_at:z.string(),

@@ -1,7 +1,7 @@
 import {nativePayload} from "@/lib/native-gram";
 import {manifestUrl} from "@/lib/ton-manifest";
 import {TON_CHAIN,MAX_TON_DEPOSIT} from "@/lib/ton-payments";
-import {withdrawalQuote,withdrawalAddress,WITHDRAWAL_FEE_BPS} from "@/lib/ton-withdrawals";
+import {withdrawalQuote,WITHDRAWAL_FEE_BPS} from "@/lib/ton-withdrawals";
 import {
   ArrowLeft,
   Download,
@@ -117,6 +117,7 @@ export function Wallet({
   const requestDeposit=useServerFn(depositFn);
   const run = useServerFn(financeFn);
   const withdraw = useServerFn(manualWithdrawalFn);
+  const [{ raw: displayedAccount, destination }, setDestination] = useState({raw:"", destination:""});
   const withdrawalId = useRef<string | null>(null);
   const [pending, mark] = useState(false);
   async function deposit(){
@@ -137,7 +138,7 @@ export function Wallet({
   async function requestWithdrawal() {
     const account=connector?.account;
     if(!s?.withdraw||pending||!account||account.chain!==TON_CHAIN)return;
-    const destination=withdrawalAddress(account.address);
+    if (!destination || account.address !== displayedAccount) return;
     if(!window.confirm(`${t("Confirmar saque")}\n${destination}\n${formatTon(withdrawalQuote(BigInt(input||0)).net)}`))return;
     mark(true);note("");
     withdrawalId.current??=crypto.randomUUID();
@@ -215,15 +216,19 @@ export function Wallet({
     if (admin || !manifest) return;
     let alive = true;
     const stops: Array<() => void> = [];
+    let formatAddress: typeof import("@tonconnect/ui").toUserFriendlyAddress;
     function sync() {
       if (!alive) return;
+      const raw = connector?.account?.address ?? "";
+      setDestination({raw, destination: /^0:[0-9a-f]{64}$/i.test(raw) ? formatAddress(raw) : ""});
       setLink(connector?.connected ? "on" : "off");
       wrong(!!connector?.account && connector.account.chain !== TON_CHAIN);
       askExit(false);
     }
     async function start() {
       setLink("busy");
-      const { TonConnectUI } = await import("@tonconnect/ui");
+      const { TonConnectUI, toUserFriendlyAddress } = await import("@tonconnect/ui");
+      formatAddress = toUserFriendlyAddress;
       if (!alive) return;
       connector ??= new TonConnectUI({ manifestUrl: manifest, restoreConnection: true });
       stops.push(
@@ -475,9 +480,9 @@ export function Wallet({
                   {t("Mínimo")} {fmt(s?.min ?? 10000)} EP · {t("Antes das taxas de rede")}
                 </small>
                 {s && n > BigInt(s.ep) && <p>{t("Saldo insuficiente")}</p>}
-                {online&&connector?.account&&<code style={{overflowWrap:"anywhere"}}>{withdrawalAddress(connector.account.address)}</code>}
+                {online&&destination&&<code style={{overflowWrap:"anywhere"}}>{destination}</code>}
                 <p>Manual payment · 10% fee</p>
-                <button className="vault-action" disabled={!s?.withdraw||!online||wrongNetwork||pending||n<BigInt(s.min)||n>BigInt(s.max)||n>BigInt(s.ep)}
+                <button className="vault-action" disabled={!destination||!s?.withdraw||!online||wrongNetwork||pending||n<BigInt(s.min)||n>BigInt(s.max)||n>BigInt(s.ep)}
                    onClick={()=>void requestWithdrawal()}>
                  <Currency kind="ep"/>
                  {t(pending?"Processando":"Confirmar saque")}
