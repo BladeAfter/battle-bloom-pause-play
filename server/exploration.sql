@@ -1,5 +1,5 @@
 -- Apply after starters.sql and mutants.sql. All times are UTC.
-begin;
+-- Applied as a Lovable Cloud migration, which supplies the transaction.
 create table if not exists bloom_explorers(
  player uuid primary key references profiles(user_id) on delete cascade,
  tag uuid unique default gen_random_uuid(), xp int not null default 0, peak int not null default 0,
@@ -281,9 +281,9 @@ begin
  'members',coalesce((select jsonb_agg(jsonb_build_object('tag',tag,'nickname',nickname,'role',role,'points',bloom_members.points)) from bloom_members join bloom_explorers using(player) join profiles on player=user_id where clan=member.clan and (role>0 or member.role>=2)),'[]'),
  'hunted',exists(select from bloom_log where player=u and action='hunt' and moment>=current_date),
  'raidSum',coalesce((select sum(value) from bloom_log where action='hunt' and detail->>'clan'=member.clan::text and moment>=week_start),0),
- 'mutants',coalesce((select jsonb_agg(genome) from mutant_creations where owner=u),'[]'),
+ 'mutants',coalesce((select jsonb_agg(genes) from garden_mutants where user_id=u),'[]'),
  'finds',coalesce((select jsonb_agg(jsonb_build_object('s',species,'r',rarity,'at',created_at)) from discovery_history where user_id=u),'[]'),
- 'recipes',coalesce((select jsonb_agg(jsonb_build_object('a',a,'b',b,'kind',kind)) from hybrid_experiments where user_id=u),'[]'));
+ 'recipes',coalesce((select jsonb_agg(jsonb_build_object('a',a,'b',b,'kind',species)) from hybrid_discoveries where user_id=u),'[]'));
 
  extra:=extra||jsonb_build_object('patrol',jsonb_build_object(
  'stage',coalesce(me.patrol_stage,cleared),'started',me.patrol_start,'cycles',cycles,'limit',cycle_limit,
@@ -329,6 +329,10 @@ from cohorts c cross join unnest(array[1,7,30]) n left join days a on a.player=c
 where c.d+n<(now() at time zone 'UTC')::date group by 1,2,3;
 create or replace view bloom_duration as select (started at time zone 'UTC')::date as activity_date,avg(extract(epoch from touched-started)) seconds from bloom_sessions group by 1;
 create or replace view bloom_participation as select (moment at time zone 'UTC')::date as activity_date,action,count(distinct player) players,sum(gain) xp from bloom_log group by 1,2;
+alter view bloom_retention set (security_invoker=on);
+alter view bloom_duration set (security_invoker=on);
+alter view bloom_participation set (security_invoker=on);
 revoke all on bloom_retention,bloom_duration,bloom_participation from public,anon,authenticated;
 grant select on bloom_retention,bloom_duration,bloom_participation to service_role;
-commit;
+-- The reports run with the reader's rights, so the trusted server reads their sources directly.
+grant select on bloom_sessions,bloom_log to service_role;

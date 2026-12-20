@@ -78,6 +78,27 @@
       "when": 1797728105605,
       "tag": "0010_persistent_bloom_referral_links",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797729399501,
+      "tag": "0011_community_chat_mission",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797730573769,
+      "tag": "0012_community_mission_two_dna",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797730816762,
+      "tag": "0013_exploration_modes",
+      "breakpoints": true
     }
   ]
 }

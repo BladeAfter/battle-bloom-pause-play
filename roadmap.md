@@ -1,4 +1,8 @@
 # Reformulação de Muta Bloom
+- [x] Ativar no banco os novos modos de exploração (expedições, torre, incursões, jardim, arena, colônias, arquivo).
+- [ ] Validar os modos de exploração dentro do Telegram com uma conta real; aguarda teste pelos jogadores.
+- [x] Missão da comunidade: entrar no chat @mutabloomchat, verificação pelo bot e 2 DNA + selo uma única vez.
+- [ ] Adicionar o @mutabloombot como administrador do Mutabloom Chat; sem isso a missão responde "verificação indisponível". Aguarda o dono do chat.
 - [x] Restaurar o registro permanente do link de indicação e o compartilhamento pelo bot oficial.
 - [ ] Conferir abertura do convite em duas contas reais no Telegram; aguarda teste pelos jogadores.
 - [x] Corrigir e conferir o saldo de Âmbar Vital no menu e na carteira com a mesma conta do Santuário.
@@ -6,8 +10,8 @@
 - [x] Depósitos reais em TON liberados na carteira: pedido com comentário único, crédito automático após confirmação na rede, pedido não pago expira em 30 minutos.
 - [ ] Primeiro depósito real pelo Telegram ainda não foi feito; saques continuam desativados na tela até o processamento manual ser montado.
 - [ ] Completar salvamento de laboratório, perfil, resultados e preferências no Lovable Cloud.
-- [ ] Remover ganhos locais paralelos e verificar acesso, persistência e proteção de saldos.
-- [ ] Progresso antigo do aparelho: aguarda decisão sobre revisão/importação segura.
+- [x] Auditoria do navegador: nenhum saldo ou progresso fica no aparelho; só o idioma. Ganhos e gastos são calculados no servidor.
+- [x] Progresso antigo do aparelho é apagado ao abrir o jogo, sem importar saldos.
 - [x] Restringir as configurações visíveis aos jogadores e confirmar a correção com nova verificação de segurança.
 - [x] Redesenhar o zumbi de escudo como Policial de Choque premium, com armadura, escudo, zumbificação e materiais próprios.
 - [x] Adicionar animações pesadas, reação de defesa, golpe de escudo/bastão e queda persistente.

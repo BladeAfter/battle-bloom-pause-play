@@ -3,6 +3,7 @@ import { christmasFn, financeFn } from "@/lib/finance.functions";
 import {rewardFn} from "@/lib/economy.functions";
 import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
 import { ambassadorFn } from "@/lib/ambassador.functions";
+import { communityFn } from "@/lib/community.functions";
 import { Wallet } from "@/components/genetic/Wallet";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -47,6 +48,8 @@ export const Route = createFileRoute("/")({
 const Exploration=lazy(()=>import("@/components/Exploration"));
 function Index() {
   const [exploring,explore]=useState(false);
+  // Old device-only progress is erased; the account on the server is the only source.
+  useEffect(() => { try { localStorage.removeItem("mg1"); } catch { /* storage blocked */ } }, []);
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | null>(null);
@@ -59,7 +62,7 @@ function Index() {
   const queryClient = useQueryClient();
   const prepare=useServerFn(prepareInviteFn);
   const rewards=useServerFn(rewardFn);
-  const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn);
+  const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn),community=useServerFn(communityFn);
   const welcome=useServerFn(welcomeGuardiansFn);
   const saveGame = useServerFn(saveGameFn);
   const getState = useServerFn(getGardenFn);
@@ -152,6 +155,12 @@ function Index() {
         ambassador:async (op:"verify"|"claim")=>{
           await connected();
           const result=await ambassador({data:{op,init:miniApp()?.initData??""}});
+          if(result.credited) void queryClient.invalidateQueries({queryKey:["genetic-state"]});
+          return result;
+        },
+        community:async (op:"state"|"claim")=>{
+          await connected();
+          const result=await community({data:op});
           if(result.credited) void queryClient.invalidateQueries({queryKey:["genetic-state"]});
           return result;
         },

@@ -14,8 +14,18 @@ export type MissionState = {
   todayWins: number;
   lastBoss: number;
 };
+export type CommunityState = {
+  status: "member" | "absent" | "unavailable" | "pending";
+  claimed: boolean;
+  reward: number;
+  credited: number;
+  dna: number;
+};
 type Props = {
   close: () => void;
+  community?: (op: "state" | "claim") => Promise<CommunityState>;
+  open?: (url: string) => void;
+  credit: (dna: number) => void;
   verify?: (op: "verify" | "claim") => Promise<MissionState>;
   update: (s?: MissionState) => void;
   online: boolean;
@@ -41,7 +51,29 @@ export function Missions(p: Props) {
     [rewards, report] = React.useState<Rewards>(),
     [busy, wait] = React.useState(false),
     [award, celebrate] = React.useState(0),
-    [elapsed, time] = React.useState(0);
+    [elapsed, time] = React.useState(0),
+    [club, greet] = React.useState<CommunityState>(),
+    [joining, hold] = React.useState(false);
+  async function join(op: "state" | "claim") {
+    if (!p.community || !p.online || (op === "claim" && joining)) return;
+    if (op === "claim") hold(true);
+    try {
+      const s = await p.community(op);
+      greet(s);
+      if (s.credited) {
+        p.credit(s.dna);
+        celebrate(s.credited);
+        setTimeout(() => celebrate(0), 2100);
+      }
+    } catch {
+      if (op === "claim") greet((c) => ({ claimed: false, reward: 2, credited: 0, dna: p.dna, ...c, status: "unavailable" }));
+    } finally {
+      if (op === "claim") hold(false);
+    }
+  }
+  React.useEffect(() => {
+    void join("state");
+  }, [p.online, p.community]);
   const inFlight = React.useRef(false),
     start = React.useRef(performance.now());
   async function verify(claim = false) {
@@ -103,7 +135,7 @@ export function Missions(p: Props) {
               {[
                 p.level < 3,
                 !!rewards?.today,
-                verified && !claimed,
+                (verified && !claimed) || (!!club && !club.claimed),
                 achievements.some((a) => a[2] >= a[3]),
               ][i] && <i />}
             </button>
@@ -138,6 +170,14 @@ export function Missions(p: Props) {
                   </div>
                 );
               })}
+              <button className="ambassadorBanner" onClick={() => show(2)}>
+                <Art name="alliance-0" />
+                <div>
+                  Comunidade Muta Bloom
+                  <small>{club?.claimed ? "Membro da comunidade" : "Entre no chat oficial do jogo."}</small>
+                </div>
+                <b>+{club?.reward ?? 2} DNA</b>
+              </button>
               <button className="ambassadorBanner" onClick={() => show(2)}>
                 <Art name="wallet-gram" />
                 <div>
@@ -233,6 +273,50 @@ export function Missions(p: Props) {
                 <button onClick={() => p.go("wallet")}>Carteira</button>
               </div>
             </>
+          )}
+          {tab === 2 && (
+            <div className="hallPlate ambassadorCard communityCard">
+              <div className="hallRow">
+                <Art name="alliance-0" />
+                <div>
+                  <h3>Comunidade Muta Bloom</h3>
+                  <small>Entre no chat oficial do jogo.</small>
+                </div>
+              </div>
+              <div className="dnaPrize">
+                <Art name="wallet-tube" />+{club?.reward ?? 2} DNA<small>recompensa única</small>
+              </div>
+              <div aria-live="polite">
+                {club?.claimed && <Art name="wallet-shield" />}
+                {joining
+                  ? "Verificando…"
+                  : club?.claimed
+                    ? "Membro da comunidade"
+                    : club?.status === "absent"
+                      ? "Ainda não encontramos você no chat. Entre e tente de novo."
+                      : club?.status === "unavailable"
+                        ? "Verificação indisponível. Tente novamente em instantes."
+                        : "Entre no chat e toque em verificar."}
+              </div>
+              <div className="hallActions">
+                <button
+                  onClick={() =>
+                    p.open
+                      ? p.open("https://t.me/mutabloomchat")
+                      : window.open("https://t.me/mutabloomchat", "_blank", "noopener,noreferrer")
+                  }
+                >
+                  Entrar no chat
+                </button>
+                <button
+                  className="emerald"
+                  disabled={joining || !p.online || !p.community || !!club?.claimed}
+                  onClick={() => void join("claim")}
+                >
+                  {club?.claimed ? "Recompensa resgatada" : "Verificar e resgatar"}
+                </button>
+              </div>
+            </div>
           )}
           {tab === 2 && (
             <div className="hallPlate ambassadorCard">
