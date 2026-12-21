@@ -517,7 +517,7 @@ function LocalHint({ topic }: { topic: "missions" | "lab" }) {
     </div>
   ) : (
     <button className="ly-help" onClick={() => display(true)}>
-      ?
+      {lyra()}<span>Tutorial</span>
     </button>
   );
 }
@@ -530,11 +530,11 @@ function GuideLayer() {
     if (!help)
       return (
         <button
-          className="ly-help"
-          aria-label={say("Guia do Guardião", "Guardian Guide")}
+          className="ly-help ly-start"
+          aria-label={say("Tutorial · Guia do Guardião", "Tutorial · Guardian Guide")}
           onClick={() => (help = true)}
         >
-          {state?.claimed ? "✦" : "?"}
+          {lyra(state?.claimed ? 2 : 0)}<span>Tutorial</span>
         </button>
       );
     const chapters: [string, number][] = [

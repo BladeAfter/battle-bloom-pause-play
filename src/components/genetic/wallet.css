@@ -450,51 +450,62 @@
   }
 }
 
-.vault .amber-cap {
+.vault .cash-summary {
   box-sizing: border-box;
   width: 100%;
-  padding: 3.6cqw;
-  border-radius: 4cqw;
-  background: radial-gradient(ellipse at 50% 42%, #167b775e, transparent 68%),
-    linear-gradient(145deg,#103e40,#071c29 62%,#153433);
-  box-shadow: inset 0 1px #8af9e078, inset 0 -1px #60d4bd38, 0 6px 14px #00131570;
-  text-align: center;
-  color: #d1f3ec;
+  min-width: 0;
+  padding: 2.5cqw 3cqw;
+  border-radius: 3.5cqw;
+  color: #c5e4df;
+  background: radial-gradient(ellipse at top left, #19766166, transparent 65%),
+    linear-gradient(145deg, #072e31, #031b20);
+  box-shadow: inset 0 1px #a1f2d68a, inset 0 0 0 1px #76e9b426, 0 4px 12px #00131570;
+  font: 600 clamp(11px, 2.8cqw, 14px)/1.35 system-ui;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.amber-cap header,.amber-cap footer {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:1.4cqw;
-  font-size:clamp(11px,3cqw,16px);
+.cash-limit, .cash-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 7px;
 }
-.amber-cap header span { margin-left:auto; color:#ffdf95; }
-.amber-cap > strong {
-  display:block;
-  margin-top:1.5cqw;
-  font-size:clamp(20px,6.4cqw,36px);
-  color:#fff4ce;
-  text-shadow:0 1px 12px #67ffde70;
-  overflow-wrap:anywhere;
+.cash-limit b {
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: linear-gradient(120deg,#5b411e,#332b19);
+  box-shadow: inset 0 0 0 1px #ffdb7959;
+  color: #ffe4a0;
 }
-.amber-cap progress {
-  display:block;
-  margin:3cqw 0 2cqw;
-  border:none;
-  width:100%;
-  height:7px;
-  border-radius:8px;
-  overflow:hidden;
-  background:#02191e;
-  accent-color:#65efbf;
+.cash-limit span { margin-left: auto }
+.cash-limit strong { color: white; font-size: clamp(13px,3.4cqw,18px) }
+.cash-summary progress {
+  display: block;
+  width: 100%;
+  margin: 8px 0 5px;
+  height: 5px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  accent-color: #64f2bd;
 }
-.amber-cap progress::-webkit-progress-bar {background:#02191e}
-.amber-cap progress::-webkit-progress-value {background:linear-gradient(90deg,#13ae94,#98f7c6,#ffdc77)}
-.amber-cap footer span {text-align:left; color:#a3c9c5; overflow-wrap:anywhere}
-.amber-cap footer span:last-child {text-align:right}
-.amber-cap footer b {display:block; color:white}
-.vault dl.amber-quote {box-sizing:border-box; padding:2.5cqw 3.5cqw; color:#d5e6ea}
+.cash-summary progress::-webkit-progress-bar { background: #011517 }
+.cash-summary progress::-webkit-progress-value { background: linear-gradient(90deg,#16b891,#a1ffce,#ffdb84) }
+.cash-summary > small { display:block; margin-top:4px; text-align:right }
+.vault .cash-warning:empty { display: none }
+.vault dl.amber-quote {
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 5px 0 0;
+  border-top: 1px solid #aadcca38;
+  border-radius: 0;
+  background: transparent;
+  color: #d5e6ea;
+  font-size: clamp(13px,3.3cqw,17px);
+}
+.vault dl.amber-quote > div { padding: 3px 0 }
+.vault dl.amber-quote dd { text-align: right }
 .vault dl.amber-quote > div:last-child {
   margin-top:1cqw; padding-top:2cqw; border-top:1px solid #aadcca42;
   color:#aaffcd; font-size:clamp(14px,4cqw,22px);

@@ -441,15 +441,6 @@ export function Wallet({
             })}
           </div>
           <div key={tab} className="vault-pane">
-            {tab === 1 && <section className="amber-cap">
-              <header><Currency kind="gram"/><b>{t("Saque")} · TON</b><span>200% × {t("Depósitos")}</span></header>
-              {s?.limits ? <>
-                <strong>{formatTon(remaining)}</strong>
-                <small>{t("Limite restante")}</small>
-                <progress aria-label={t("Limite utilizado")} max={10000} value={cap ? Number(used*10000n/cap) : 0}/>
-                <footer><span>{t("Utilizado")}<b>{formatTon(used)}</b></span><span>{t("Limite total")}<b>{formatTon(cap)}</b></span></footer>
-              </> : <p role="status">{t("Dados indisponíveis")}</p>}
-            </section>}
             {tab !== 2 && (
               <label className="vault-amount">
                 <Currency kind={tab?"ep":"gram"}/>
@@ -494,13 +485,27 @@ export function Wallet({
             ) : tab === 1 ? (
               <>
                 <small>{t("Mínimo")} · 1 TON = {fmt(10000)} EP</small>
-                <dl className="amber-quote">
-                  <div><dt>{t("Bruto")}</dt><dd>{formatTon(q.gross)}</dd></div>
-                  <div><dt>{t("Taxa")} · {fee / 100}%</dt><dd>−{formatTon(q.fee)}</dd></div>
-                  <div><dt>{t("Você recebe")}</dt><dd>{formatTon(q.net)}</dd></div>
-                </dl>
+                <section className="cash-summary">
+                  <div className="cash-limit">
+                    <b>200% × {t("Depósitos")}</b>
+                    <span>{t("Limite restante")}{" "}
+                    <strong>{s?.limits ? formatTon(remaining) : "—"}</strong></span>
+                  </div>
+                  {s?.limits ? <>
+                    <progress aria-label={t("Limite utilizado")} max={10000} value={cap ? Number(used*10000n/cap) : 0}/>
+                    <div className="cash-usage">
+                      <span>{t("Utilizado")} · {formatTon(used)}</span>
+                      <span>{t("Limite total")} · {formatTon(cap)}</span>
+                    </div>
+                  </> : <small role="status">{t("Dados indisponíveis")}</small>}
+                  <dl className="amber-quote">
+                    <div><dt>{t("Bruto")}</dt><dd>{formatTon(q.gross)}</dd></div>
+                    <div><dt>{t("Taxa")} · {fee / 100}%</dt><dd>−{formatTon(q.fee)}</dd></div>
+                    <div><dt>{t("Você recebe")}</dt><dd>{formatTon(q.net)}</dd></div>
+                  </dl>
+                </section>
                 <small>{t("Pagamento manual")} · {t("Antes das taxas de rede")}</small>
-                {s?.limits && <p role="status">{remaining < 1000000000n || n*100000n > remaining
+                {s?.limits && <p className="cash-warning" role="status">{remaining < 1000000000n || n*100000n > remaining
                   ? t("Limite disponível abaixo do saque")
                   : n > BigInt(s.ep) ? t("Saldo insuficiente") : n > 0n && n < 10000n ? t("Mínimo")+" 1 TON" : ""}</p>}
                 {online&&destination&&<code style={{overflowWrap:"anywhere"}}>{destination}</code>}
