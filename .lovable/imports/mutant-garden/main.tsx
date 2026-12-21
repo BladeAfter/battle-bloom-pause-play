@@ -1,5 +1,5 @@
 import {ensureUUID} from "../../../src/lib/webview-compat";
-import {graphics,applyGraphics} from "../../../src/lib/graphics";
+import {graphics,applyGraphics,slowLink,economyFPS,preferredQuality} from "../../../src/lib/graphics";
 import {path,type GuideEvent,type Guide} from "../../../src/lib/guide";
 import {Coach,Lesson,lyra,say} from "./mentor";
 import {Christmas,Meadow,Team,type Collection} from "./season"
@@ -41,6 +41,7 @@ ensureUUID();
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
+  recovered?: string[];
   guide?: Guide|null;
   vip?: import("../../../src/lib/vip").Vip | null;
   preferences:{quality:number;sound:boolean;stage:number;language:string};
@@ -142,6 +143,10 @@ async function syncCloud() {
       saved.deck = [...account.profile.selectedDeck];
       saved.dna = account.profile.dnaSamples;
       stage = account.profile.welcomePending?0:Math.min(stage, saved.level);
+      if(account.recovered?.includes(matchId) && g.end==="Jardim protegido"){
+        victoryState="Vitória já registrada.";
+        if(g.raid<0 && saved.level>g.stage) nextStage=g.stage+1;
+      }
       if(mode!=="play")g = newBattle();
     }
     if(opening && cloud()?.launch){
@@ -177,6 +182,11 @@ let saved = {
   q: graphics(),
 };
 applyGraphics(saved.q);
+(navigator as Navigator & {connection?: EventTarget}).connection?.addEventListener?.("change",()=>{
+  saved.q=graphics(account?.preferences.quality);
+  applyGraphics(saved.q);
+  if(!saved.q)view.drop();
+});
 // The previous mg1 save stays untouched for a reviewed legacy import.
 // A guest can try combat, but cannot earn or spend account resources.
 function player():Player{
@@ -233,7 +243,7 @@ function formation(i:number){
 let saveQueue=Promise.resolve();
 function persist() {
   if(!account||!cloud())return;
-  const input={preferences:{quality:saved.q,sound,stage:Math.max(0,stage),language:locale()},friends:saved.friends.map(f=>({...f,ids:[...f.ids]}))};
+  const input={preferences:{quality:preferredQuality(account?.preferences.quality),sound,stage:Math.max(0,stage),language:locale()},friends:saved.friends.map(f=>({...f,ids:[...f.ids]}))};
   saveQueue=saveQueue.then(()=>cloud()!.save(input)).then(()=>{}).catch(()=>note("Preferências não salvas. Confira sua conexão."));
 }
 
@@ -1124,11 +1134,11 @@ function UI({prepared}: {prepared:boolean}) {
                     {mode==="pause"&&<div className="pause-stage">Fase {g.stage+1} · {stageName(g.stage)}</div>}<p>Qualidade gráfica</p><div className="graphics">
                     {["Baixo", "Médio", "Alto", "Ultra"].map((v, i) => (
                       <button
-                        aria-pressed={saved.q===i}
+                        disabled={i>0 && slowLink()} aria-pressed={saved.q===i}
                         className={saved.q === i ? "chosen" : ""}
                         key={i}
                         onClick={() => {
-                          saved.q = i;applyGraphics(i,true);if(!i)view.drop();
+                          if(slowLink() && i>0)return; saved.q = i;applyGraphics(i,true);if(!i)view.drop();
                           persist();
                         }}
                       >
@@ -1136,7 +1146,7 @@ function UI({prepared}: {prepared:boolean}) {
                       </button>
                     ))}
                     </div>
-                    {(saved.q===0||view.failed())&&<small className="lite-info">{view.failed()&&saved.q>0?say("3D indisponível · usando 2D","3D unavailable · using 2D"):say("2D · 20 FPS · economia de dados","2D · 20 FPS · data saver")}</small>}
+                    {(saved.q===0||view.failed())&&<small className="lite-info">{view.failed()&&saved.q>0?say("3D indisponível · usando 2D","3D unavailable · using 2D"):say("2D · 20 FPS · economia de dados","2D · 20 FPS · data saver").replace("20",String(economyFPS()))}</small>}
                     <label className="language-select">
                       Idioma
                       <select value={locale()} onChange={e=>{chooseLanguage(e.currentTarget.value);persist()}}>
@@ -1247,7 +1257,12 @@ function frame(t: number) {
             persist();
           }
         }).catch((error: Error) => {
-          if(ref===matchId) victoryState = ["Vitória não creditada:", " ", error.message];
+          if(ref===matchId) {
+            victoryState = ["Vitória não creditada:", " ", error.message];
+            syncFailure="Não foi possível atualizar a conta";
+            retries=0;
+            retryTimer=window.setTimeout(retrySync,3500);
+          }
         }).finally(() => { victoryPending = false; });
       } else if (!account) {
         victoryState="Partida de demonstração. Entre na conta para salvar progresso e recompensas.";
@@ -1255,7 +1270,7 @@ function frame(t: number) {
     }
   }
   last = t;
-  if (t - render >= 1000 / (saved.q===0?20:saved.q===1?30:60) - 1) {
+  if (t - render >= 1000 / (saved.q===0?economyFPS():saved.q===1?30:60) - 1) {
     view.draw(g, g.t + (ws ? 0 : acc / 1000), saved.q, !["play", "pause"].includes(mode));
     render = t;
   }

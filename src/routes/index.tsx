@@ -1,3 +1,4 @@
+import { pending, replayQueue } from "@/lib/pending-match";
 import {lite} from "@/lib/graphics";
 import phrases from "@/lib/mutabloom-locales.json";
 import {guideFn} from "@/lib/guide.functions";
@@ -92,6 +93,8 @@ function Index() {
   const wallet = useServerFn(financeFn);
   const experiment = useServerFn(hybridLabFn);
   useEffect(() => {
+    if (import.meta.env.PROD && "serviceWorker" in navigator)
+      void navigator.serviceWorker.register("/bloom-cache.js").catch(()=>{});
     // A cached iframe may finish before the parent hydrates.
     window.addEventListener("mutant-runtime-ready", connectGame);
     const doc=frame.current?.contentDocument;
@@ -153,6 +156,8 @@ function Index() {
         setPhase(previous => previous === null || previous === "reveal" ? previous : next);
       }
     }
+    let owner = "";
+    const submit = replayQueue(input => recordVictory(frameRequest(input)));
     Object.assign(target, {
       mutantCloud: {
         phrases,
@@ -233,15 +238,28 @@ function Index() {
           if (!(await connected())) return null;
           report("sync", 25);
           try {
-            const state = await getState();
+            let state = await getState();
+            owner = state.profile.userId;
+            const recovered: string[] = [];
+            for (const match of pending(owner)) {
+              try {
+                await submit(owner,match);
+                recovered.push(match.matchId);
+              } catch { break; }
+            }
+            if (recovered.length) {
+              state = await getState();
+              void queryClient.invalidateQueries({queryKey:["genetic-state"]});
+              void queryClient.invalidateQueries({queryKey:["genetic-leaderboard"]});
+            }
             setOnline(true);
-            return state;
+            return {...state,recovered};
           } catch {
             throw Error("garden-load");
           }
         },
         recordVictory: async (input: z.infer<typeof victoryInputSchema>) => {
-          const result = await recordVictory(frameRequest(input));
+          const result = await submit(owner,frameRequest(input).data);
           await queryClient.invalidateQueries({ queryKey: ["genetic-state"] });
           await queryClient.invalidateQueries({ queryKey: ["genetic-leaderboard"] });
           return result;

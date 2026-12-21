@@ -193,7 +193,7 @@ export function garden() {
       }
     }
     if (canvas.style.opacity !== "1") canvas.style.opacity = "1";
-    const scale = Math.min(1, Math.sqrt(420000 / (w * h)));
+    const scale = Math.min(1, Math.sqrt(260000 / (w * h)));
     if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) {
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
@@ -221,7 +221,7 @@ export function garden() {
       const x = X(p.x),
         y = Y(p.y);
       const hybrid = g.genetics.forms?.[p.i] ?? -1;
-      const cy = y + Math.sin(t * 4 + p.x) * size * 0.045;
+      const cy = y;
       if (hybrid >= 0) sprite("hybrids", hybrid, 3, 2, x, cy, size);
       else sprite("plants", flowerCell(p.i === 24 ? 4 : p.i), 6, 4, x, cy, size);
       bar(x, y + size * 0.42, p.h / p.m, "#aaff49");
@@ -254,7 +254,7 @@ export function garden() {
         3,
         boss ? 1 : 2,
         x - (e.strike > t ? size * 0.16 : 0),
-        y - (frozen ? 0 : Math.abs(Math.sin(7 * t + x)) * size * 0.09),
+        y,
         size * (boss ? 1.4 : 1.05),
         true,
       );

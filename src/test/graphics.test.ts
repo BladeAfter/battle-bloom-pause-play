@@ -23,3 +23,11 @@ it("keeps explicit low and high selections across reloads and modes", () => {
   expect(graphics(0)).toBe(2);
   expect(lite()).toBe(false);
 });
+
+import { slowLink, economyFPS } from "../lib/graphics";
+it("uses 15 FPS for slow connections and minimal hardware, otherwise 20 in lite",()=>{
+  expect(slowLink({connection:{rtt:650}})).toBe(true);
+  expect(economyFPS({connection:{saveData:true}})).toBe(15);
+  expect(economyFPS({hardwareConcurrency:2})).toBe(15);
+  expect(economyFPS({hardwareConcurrency:4})).toBe(20);
+});

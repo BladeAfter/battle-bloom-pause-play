@@ -239,7 +239,7 @@ export function renderBattle(canvas: HTMLCanvasElement, get: () => Scene) {
       );
     if (!prep && b) {
       const count = b.fighters.length;
-      if (b.flame)
+      if (!low && b.flame)
         for (let j = 0; j < 7; j++)
           leaf(
             c,
@@ -249,7 +249,7 @@ export function renderBattle(canvas: HTMLCanvasElement, get: () => Scene) {
             20 + 11 * sin(8 * time + j),
             "#ff7322cc",
           );
-      if (b.frost)
+      if (!low && b.frost)
         for (let j = 0; j < 7; j++)
           crystal(
             c,
@@ -259,9 +259,9 @@ export function renderBattle(canvas: HTMLCanvasElement, get: () => Scene) {
             26 + 6 * sin(j) + b.frost * 8,
             "#78edffbd",
           );
-      if (b.venom) cloud(c, x, y - 67, 66, "#9dfe27", time, 11);
+      if (!low && b.venom) cloud(c, x, y - 67, 66, "#9dfe27", time, 11);
       const q = clamp((at - 1.16) / 0.82);
-      if (s.playing && b.fighters.some((f) => f.hurt) && q > 0 && q < 1 && !b.kill) {
+      if (!low && s.playing && b.fighters.some((f) => f.hurt) && q > 0 && q < 1 && !b.kill) {
         c.save();
         c.globalAlpha = sin(q * PI);
         if (b.attack === 0) {
@@ -308,10 +308,10 @@ export function renderBattle(canvas: HTMLCanvasElement, get: () => Scene) {
           end && b.kill ? Math.abs(sin(time * 4)) : 0,
         );
         c.restore();
-        if (f.toxin && f.hp) cloud(c, px, py - 22, 37, "#98ff3a", time, 8);
-        if (b.attack === 1 && q > 0 && q < 1 && f.hurt)
+        if (!low && f.toxin && f.hp) cloud(c, px, py - 22, 37, "#98ff3a", time, 8);
+        if (!low && b.attack === 1 && q > 0 && q < 1 && f.hurt)
           vine(c, px, py, 90 * sin(q * PI), i % 2 ? -1 : 1, time, true);
-        if (f.hit > 0) cast(c, f.s, px, py - d * 0.76, tx, ty, start, !!f.special, time);
+        if (!low && f.hit > 0) cast(c, f.s, px, py - d * 0.76, tx, ty, start, !!f.special, time);
         if (f.hit)
           numberAt(
             c,
@@ -328,6 +328,7 @@ export function renderBattle(canvas: HTMLCanvasElement, get: () => Scene) {
         if (f.heal) numberAt(c, "+" + f.heal, px, py - d * 0.5, (at - 0.89) / 0.57, "#93ff7d", 18);
       });
     }
+    if (low) return;
     // Deterministic paths reuse particles without allocating per-frame object lists.
     for (let j = 0; j < (sparse ? 24 : 55); j++) {
       const px = ((j * 59 + time * 4) % W) + 12 * sin(time + j * 2),

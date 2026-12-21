@@ -1,4 +1,4 @@
-import {lite} from "@/lib/graphics";
+import {lite,economyFPS} from "@/lib/graphics";
 // Shared clock and adaptive backing store. A paused WebView never fast-forwards the scene.
 export function animate(
   canvas: HTMLCanvasElement,
@@ -27,7 +27,7 @@ export function animate(
       sparse ? 1 : 1.7,
       window.devicePixelRatio || 1,
       Math.sqrt(
-        (economy ? 420000 : sparse ? 900000 : 2100000) / Math.max(1, canvas.clientWidth * canvas.clientHeight),
+        (economy ? 260000 : sparse ? 900000 : 2100000) / Math.max(1, canvas.clientWidth * canvas.clientHeight),
       ),
     );
     width = canvas.clientWidth;
@@ -46,16 +46,16 @@ export function animate(
       return;
     }
     const dt = last ? (now - last) / 1000 : 0;
-    if (last && dt < (economy ? 0.048 : sparse ? 0.031 : 0.014)) return;
+    if (last && dt < (economy ? 1/economyFPS()-0.001 : sparse ? 0.031 : 0.014)) return;
     last = now;
     if (!sparse && dt > 0.027 && ++slow > 40) {
       sparse = true;
       resize();
     }
-    elapsed += Math.min(0.065, dt);
+    elapsed += Math.min(0.1, dt);
     ctx.clearRect(0, 0, width, height);
     ctx.save();
-    paint(ctx, width, height, elapsed, Math.min(0.065, dt), sparse);
+    paint(ctx, width, height, elapsed, Math.min(0.1, dt), sparse);
     ctx.restore();
   };
   frame = requestAnimationFrame(tick);

@@ -96,7 +96,7 @@ export function WorldMap({
       window.clearTimeout(travel.current);
     };
   }, []);
-  useEffect(() => atlasEffects(fx.current!, w, marks, low), [w, low]);
+  useEffect(() => lite() ? undefined : atlasEffects(fx.current!, w, marks, low), [w, low]);
   function move(x: number, y: number, z: number, animate = false) {
     const k = Math.min(2.55, Math.max(1, z)),
       ww = base * k,

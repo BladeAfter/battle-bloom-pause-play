@@ -3078,3 +3078,14 @@ html[data-quality="0"] #lawn:before {
   box-shadow:inset 0 0 16px #071c16,0 5px 16px #0215157a;
 }
 html[data-quality="0"] #lawn i {border:1px solid #deffb014}
+
+/* Keep completion events for notifications without playing decorative motion. */
+html[data-quality="0"] :is(*, *:hover),
+html[data-quality="0"] *::before, html[data-quality="0"] *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
