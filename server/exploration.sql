@@ -247,6 +247,7 @@ begin
   if me.peak/5<=cardinality(me.buffs) or target not between 0 and 3 then raise exception 'Mutation';end if;
   update bloom_explorers set buffs=array_append(buffs,target) where player=u;
  elsif op='tower' then
+  if target>me.peak and bloom_tower_today(u)>=5 then raise exception 'Tower daily limit: 5';end if;
   if target not between 1 and least(me.peak+1,(cfg->>'floors')::int) or cardinality(me.buffs)<(target-1)/5 then raise exception 'Floor';end if;
   if me.duel is not null then raise exception 'Finish previous encounter';end if;
   enemy:=110+target*5+case when target=100 then 100 when target%25=0 then 75 when target%10=0 then 45 else 0 end;
@@ -449,7 +450,7 @@ begin
  'xp',(cfg->>'patrolXP')::int+least((cfg->>'patrolMaxBonus')::int,coalesce(me.patrol_stage,cleared)/(cfg->>'patrolStep')::int),
  'nextMinutes',greatest(0,ceil(extract(epoch from me.patrol_start+make_interval(secs=>(cycles+1)*cycle_seconds)-now())/60))));
  -- summaries
- return extra||jsonb_build_object('duel',me.duel,'now',now(),'xp',me.xp,'peak',me.peak,'stage',stage,'slots',slots,'rules',cfg,'buffs',me.buffs,
+ return extra||jsonb_build_object('duel',me.duel,'now',now(),'xp',me.xp,'peak',me.peak,'towerToday',bloom_tower_today(u),'stage',stage,'slots',slots,'rules',cfg,'buffs',me.buffs,
  'plants',coalesce((select jsonb_agg(jsonb_build_object('id',id,'s',species,'r',rarity,'g',genetic_stage,'power',80+rarity*12+genetic_stage*10+bioimplant*4,'origin',origin,'form',hybrid_form,'at',acquired_at) order by species,rarity desc,acquired_at) from plant_collection where user_id=u),'[]'),
  'runs',coalesce((select jsonb_agg(jsonb_build_object('id',ticket,'team',squad,'zone',zone,'due',due,'chance',bloom_runs.chance)) from bloom_runs where player=u and not collected),'[]'),
  'history',coalesce((select jsonb_agg(h) from (select action,moment,value,gain,detail from bloom_log where player=u and action not in ('strike','retreat','tower_start','raid_begin','raid_turn') order by moment desc limit 20)h),'[]'),

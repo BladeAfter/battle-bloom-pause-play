@@ -134,6 +134,13 @@
       "when": 1797817300861,
       "tag": "0018_restrict_deposit_reward_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797817577150,
+      "tag": "0019_tower_five_daily_floors_three_dna",
+      "breakpoints": true
     }
   ]
 }

@@ -358,6 +358,36 @@ export type Database = {
         }
         Relationships: []
       }
+      bloom_tower_progress: {
+        Row: {
+          day: string
+          dna: number
+          floor: number
+          player: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          dna: number
+          floor: number
+          player: string
+        }
+        Update: {
+          day?: string
+          dna?: number
+          floor?: number
+          player?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bloom_tower_progress_player_fkey"
+            columns: ["player"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       community_rewards: {
         Row: {
           claimed_at: string
@@ -1425,6 +1455,7 @@ export type Database = {
         Returns: Json
       }
       bloom_pulse: { Args: { u: string }; Returns: boolean }
+      bloom_tower_today: { Args: { u: string }; Returns: number }
       christmas_collection: { Args: { u: string }; Returns: Json }
       claim_cultivation: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_telegram_deliveries: {

@@ -48,6 +48,7 @@ export type World = {
   now: string;
   xp: number;
   peak: number;
+  towerToday?: number;
   stage: number;
   slots: number;
   buffs: number[];

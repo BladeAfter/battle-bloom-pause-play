@@ -1,4 +1,5 @@
 # Reformulação de Muta Bloom
+- [x] Torre: no máximo cinco novos andares por dia UTC e 3 DNA por marco de cinco; limite, duplicidade e reinício testados sem alterar contas reais.
 - [x] Creditar EP por depósito confirmado: meta de 3× em 80 dias, primeiras dez vitórias diárias; testes de duplicidade, prazo, limite e tela concluídos.
 - [ ] Conferir depósito real seguido de vitória dentro do Telegram; aguarda teste real do jogador, sem transferências em seu nome.
 - [ ] Recomeçar rankings com novos resultados e apenas perfis Telegram, preservando contas e recursos.
