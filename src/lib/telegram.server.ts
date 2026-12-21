@@ -115,7 +115,7 @@ export async function telegramLogin(raw: string) {
   meta.bloom_rank_since_ms = rankingStamp(previous["bloom_rank_since_ms"], verifiedAt);
   if (Object.entries(meta).some(([key, value]) => previous[key] !== value)) {
     const update = await admin.updateUserById(data.user.id, {
-      app_metadata: { ...data.user.app_metadata, ...meta },
+      app_metadata: { ...meta },
     });
     if (update.error) throw Error("Não foi possível atualizar o nome.");
   }

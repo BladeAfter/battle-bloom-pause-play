@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
+import { LyraHelp } from "@/components/LyraHelp";
 import { useEffect, useRef, useState } from "react";
 import type { World } from "@/lib/exploration.functions";
 import { skillLabel, attacks, autoSlot, encounters, phaseOf, ready } from "../../lib/combat";
@@ -12,6 +13,7 @@ import { fullscreen } from "../world/scene";
 import "./raid.css";
 
 type Props = {
+  forceGuide?: boolean;
   world: World;
   busy: boolean;
   error: boolean;
@@ -46,10 +48,11 @@ function roar(ctx: AudioContext) {
     src.stop(now + 1.2);
   }
 }
-export function Raid({ world: w, busy, error, back, send }: Props) {
+export function Raid({ forceGuide, world: w, busy, error, back, send }: Props) {
   const raid = w.raid,
     b = raid.battle ?? null,
     cfg = encounters[raid.index]!;
+  const preview = useRef(false);
   const [stage, go] = useState<Scene["stage"]>("prepare"),
     [team, select] = useState<string[]>([]);
   const [ranking, show] = useState(false),
@@ -100,7 +103,7 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
     const wake = window.setTimeout(() => {
       if (sound && audio.current) roar(audio.current);
     }, 1450);
-    const done = window.setTimeout(() => go("fight"), 4000);
+    const done = window.setTimeout(() => go(preview.current ? "prepare" : "fight"), 4000);
     return () => {
       clearTimeout(wake);
       clearTimeout(done);
@@ -140,6 +143,7 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
     return () => clearTimeout(timer);
   }, [stage, auto, busy, error, playing, b, speed, visible]);
   async function start() {
+    preview.current = false;
     if (!leave.current) leave.current = fullscreen();
     if (sound && window.AudioContext) {
       try {
@@ -192,6 +196,16 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
       aria-label="Incursões Mundiais"
     >
       <div className="raidFrame">
+        {stage === "prepare" && !ranking && (
+          <LyraHelp
+            topic="raid"
+            force={!!forceGuide && !preview.current}
+            preview={() => {
+              preview.current = true;
+              go("intro");
+            }}
+          />
+        )}
         <canvas ref={canvas} aria-hidden />
         {stage !== "intro" && (
           <div className="raidTop">
@@ -271,7 +285,8 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
           <div className="raidBottom">
             <div className="raidFacts">
               <button onClick={() => show(true)}>
-                ♛ {raid.rank ? "#" + raid.rank : "—"} · {w.rankingUnavailable ? "—" : raid.participants} <small>Ranking</small>
+                ♛ {raid.rank ? "#" + raid.rank : "—"} ·{" "}
+                {w.rankingUnavailable ? "—" : raid.participants} <small>Ranking</small>
               </button>
               <span>
                 {raid.damage}
@@ -366,7 +381,9 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
         {stage === "intro" && (
           <div className="raidIntro">
             <h1>{cfg.name}</h1>
-            <button onClick={() => go("fight")}>{t("Pular")} ›</button>
+            <button onClick={() => go(preview.current ? "prepare" : "fight")}>
+              {t("Pular")} ›
+            </button>
           </div>
         )}
         {stage === "fight" && b && (
@@ -461,11 +478,16 @@ export function Raid({ world: w, busy, error, back, send }: Props) {
               ×
             </button>
             <h2>Ranking da incursão</h2>
-            {w.rankingUnavailable ? <p>Dados indisponíveis</p> : <p>{raid.participants} participantes</p>}
+            {w.rankingUnavailable ? (
+              <p>Dados indisponíveis</p>
+            ) : (
+              <p>{raid.participants} participantes</p>
+            )}
             {!w.rankingUnavailable && !raid.board.length && <p>Ainda não há pontuações.</p>}
             {raid.board.map((row, i) => (
               <p key={i}>
-                {raid.board.findIndex((entry) => entry.score === row.score) + 1} · {row.nickname} · {row.score}
+                {raid.board.findIndex((entry) => entry.score === row.score) + 1} · {row.nickname} ·{" "}
+                {row.score}
               </p>
             ))}
           </section>

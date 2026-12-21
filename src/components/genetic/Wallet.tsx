@@ -1,3 +1,4 @@
+import {LyraHelp} from "@/components/LyraHelp";
 import {vipGoals} from "@/lib/vip";
 import {Crown,Check,LockKeyhole} from "lucide-react";
 import {nativePayload} from "@/lib/native-gram";
@@ -108,10 +109,12 @@ function Controls({ s, save }: { s: Statement; save: (p: Policy) => void }) {
   );
 }
 export function Wallet({
+  guide=false,
   close,
   admin = false,
   guest = false,
 }: {
+  guide?:boolean;
   close?: () => void;
   admin?: boolean;
   guest?: boolean;
@@ -329,6 +332,7 @@ export function Wallet({
   const art = busy ? "tube" : online ? "shield" : "lock";
   return (
     <div className="bloom-wallet" lang={lang} ref={screen}>
+      <LyraHelp topic="wallet" force={guide}/>
       <div className="vault" data-vip={theme}>
         <div className="vault-scene">
           {close && (

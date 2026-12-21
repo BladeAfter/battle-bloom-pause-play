@@ -714,6 +714,7 @@ export function garden() {
     draw,
     observeBattle,
     pick,
+    cell: (x:number,y:number)=>[innerWidth/2+(x-4)*sx,center+(y-2)*sy,Math.min(sx,sy)],
     highlight: (x: number, y: number) => (hover = pick(x, y)),
   };
 }

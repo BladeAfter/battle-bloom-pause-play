@@ -1,3 +1,5 @@
+import {guideFn} from "@/lib/guide.functions";
+import {genesisFn} from "@/lib/genetic.functions";
 import { Awakening, type Phase } from "@/components/Awakening";
 import { christmasFn, financeFn } from "@/lib/finance.functions";
 import {rewardFn} from "@/lib/economy.functions";
@@ -49,12 +51,14 @@ export const Route = createFileRoute("/")({
 const Exploration=lazy(()=>import("@/components/Exploration"));
 function Index() {
   const [exploring,explore]=useState(false);
+  const visited=useRef<number|null>(null);
+  const [guideMode,setGuideMode]=useState<number|null>(null);
   const [daily,setDaily]=useState(false);
   // Old device-only progress is erased; the account on the server is the only source.
   useEffect(() => { try { localStorage.removeItem("mg1"); } catch { /* storage blocked */ } }, []);
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
-  const [walletMode, show] = useState<"guest" | "event" | null>(null);
+  const [walletMode, show] = useState<"guest" | "event" | "guide" | null>(null);
   const [progress, setProgress] = useState(1);
   const [phase, setPhase] = useState<Phase | null>("identify");
   const [attempt, setAttempt] = useState(0);
@@ -65,6 +69,8 @@ function Index() {
   const prepare=useServerFn(prepareInviteFn);
   const rewards=useServerFn(rewardFn);
   const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn),community=useServerFn(communityFn);
+  const guide=useServerFn(guideFn);
+  const sanctuary=useServerFn(genesisFn);
   const welcome=useServerFn(welcomeGuardiansFn);
   const saveGame = useServerFn(saveGameFn);
   const getState = useServerFn(getGardenFn);
@@ -144,7 +150,10 @@ function Index() {
     Object.assign(target, {
       mutantCloud: {
         launch: report,
-        explore:(checkin=false)=>{setDaily(checkin);explore(true)},
+        guide:(data:Parameters<typeof guide>[0]["data"])=>guide(frameRequest(data)),
+        odds:async()=> (await sanctuary({data:{action:"state",request:crypto.randomUUID(),count:1,slot:0}})).weights,
+        guideMode:(m:number)=>{visited.current=null;setGuideMode(m);setDaily(false);explore(true)},
+        explore:(checkin=false)=>{setGuideMode(null);setDaily(checkin);explore(true)},
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
           const result=await saveGame(frameRequest(data));
           await queryClient.invalidateQueries({queryKey:["genetic-state"]});
@@ -180,6 +189,7 @@ function Index() {
         },
         saveTeam: async (deck:number[]) => { await connected(); await saveTeam(frameRequest({deck})); void queryClient.invalidateQueries({queryKey:["genetic-state"]}); },
         christmas: async () => { await connected(); return christmas(); },
+        guideWallet:()=>show("guide"),
         previewWallet: () => show("guest"),
         eventWallet: () => show("event"),
         telegram: miniApp()?.initDataUnsafe?.user,
@@ -266,8 +276,11 @@ function Index() {
         setProgress(1);
         setAttempt(n => n + 1);
       }} />}
-      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration refreshBalances={()=>frame.current?.contentWindow?.dispatchEvent(new Event("mutant-cloud-ready"))} daily={daily} close={()=>explore(false)}/></Suspense>}
-      {walletMode && <Wallet guest={walletMode==="guest"} close={() => {
+      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration initialGuideMode={guideMode} onVisit={m=>{visited.current=m}} refreshBalances={()=>frame.current?.contentWindow?.dispatchEvent(new Event("mutant-cloud-ready"))} daily={daily} close={()=>{
+        explore(false);
+        if(guideMode===-1 && visited.current!==null)frame.current?.contentWindow?.dispatchEvent(new CustomEvent("guardian-visit",{detail:visited.current}))
+      }}/></Suspense>}
+      {walletMode && <Wallet guide={walletMode==="guide"} guest={walletMode==="guest"} close={() => {
         show(null);
         frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));
       }} />}

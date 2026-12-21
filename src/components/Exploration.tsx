@@ -1,4 +1,6 @@
 /** @jsxImportSource ../../.lovable/imports/mutant-garden/localized */
+import { locale } from "../../.lovable/imports/mutant-garden/language";
+import { LyraHelp } from "@/components/LyraHelp";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -54,14 +56,30 @@ function Board({ rows, unavailable }: { rows: Rank[]; unavailable?: boolean | un
     </ol>
   );
 }
+const environments = [
+  "map",
+  "lands",
+  "tower",
+  "raid",
+  "garden",
+  "arena",
+  "clan",
+  "archive",
+  "patrol",
+  "checkin",
+] as const;
 export default function Exploration({
   close,
   daily,
+  initialGuideMode,
+  onVisit,
   refreshBalances,
 }: {
   refreshBalances?: () => void;
   close: () => void;
+  onVisit?: (mode: number) => void;
   daily?: boolean;
+  initialGuideMode?: number | null;
 }) {
   const [name, setName] = useState(""),
     [description, describe] = useState(""),
@@ -70,7 +88,7 @@ export default function Exploration({
   const client = useQueryClient();
   const call = useServerFn(exploreFn);
   const [data, set] = useState<World>();
-  const [mode, open] = useState(daily ? 8 : -1),
+  const [mode, open] = useState(daily ? 8 : (initialGuideMode ?? -1)),
     [zone, choose] = useState(0),
     [stance, plan] = useState(0),
     [team, select] = useState<string[]>([]);
@@ -89,6 +107,12 @@ export default function Exploration({
   const [effect, play] = useState("");
 
   const [entering, startFloor] = useState<number | null>(null);
+  const [practice, setPractice] = useState<"ready" | "away" | "returned" | "done">("ready");
+  useEffect(() => {
+    if (practice !== "away") return;
+    const timer = setTimeout(() => setPractice("returned"), 5000);
+    return () => clearTimeout(timer);
+  }, [practice]);
   const camera = useRef(homeCamera);
   const running = useRef(false),
     top = useRef<HTMLDivElement>(null);
@@ -177,6 +201,7 @@ export default function Exploration({
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
+    setPractice("ready");
     top.current?.scrollTo(0, 0);
     play("");
     select([]);
@@ -414,9 +439,17 @@ export default function Exploration({
       ))}
     </div>
   );
+  const tip = !fighting && (
+    <LyraHelp
+      key={mode}
+      force={mode === initialGuideMode || initialGuideMode === -1}
+      topic={environments[mode + 1] ?? "map"}
+    />
+  );
   if (mode === 2)
     return (
       <Raid
+        forceGuide={mode === initialGuideMode}
         world={d}
         busy={busy}
         error={error}
@@ -426,44 +459,54 @@ export default function Exploration({
     );
   if (mode === 3)
     return (
-      <LivingGarden
-        world={d}
-        busy={busy}
-        back={goBack}
-        close={close}
-        error={error}
-        act={(op, n, id, party) => act(op, n, id, undefined, undefined, 0, party)}
-      />
+      <>
+        {tip}
+        <LivingGarden
+          world={d}
+          busy={busy}
+          back={goBack}
+          close={close}
+          error={error}
+          act={(op, n, id, party) => act(op, n, id, undefined, undefined, 0, party)}
+        />
+      </>
     );
   if (mode < 0)
     return (
-      <WorldMap
-        world={d}
-        labels={modes}
-        division={divisions[d.division]!}
-        open={open}
-        close={close}
-        camera={camera}
-      >
-        {error && action("Atualizar dados · Tentar novamente", "read")}
-        <h3>Objetivos · Expedições, combates e colheitas</h3>
-        {action(
-          "Hoje · " + d.dayCount + "/2 " + (d.daily ? "✓" : ""),
-          "daily",
-          0,
-          d.daily || d.dayCount < 2,
-        )}
-        {action(
-          "Semana · " + d.weekCount + "/10 " + (d.weekly ? "✓" : ""),
-          "weekly",
-          0,
-          d.weekly || d.weekCount < 10,
-        )}
-        {reports}
-      </WorldMap>
+      <>
+        {tip}
+        <WorldMap
+          world={d}
+          labels={modes}
+          division={divisions[d.division]!}
+          open={(m) => {
+            onVisit?.(m);
+            open(m);
+          }}
+          close={close}
+          camera={camera}
+        >
+          {error && action("Atualizar dados · Tentar novamente", "read")}
+          <h3>Objetivos · Expedições, combates e colheitas</h3>
+          {action(
+            "Hoje · " + d.dayCount + "/2 " + (d.daily ? "✓" : ""),
+            "daily",
+            0,
+            d.daily || d.dayCount < 2,
+          )}
+          {action(
+            "Semana · " + d.weekCount + "/10 " + (d.weekly ? "✓" : ""),
+            "weekly",
+            0,
+            d.weekly || d.weekCount < 10,
+          )}
+          {reports}
+        </WorldMap>
+      </>
     );
   return shell(
     <>
+      {tip}
       {mode === 8 && (
         <CheckIn
           status={d.checkin}
@@ -575,7 +618,44 @@ export default function Exploration({
             </p>
             {group}
             {reason && <small>{reason}</small>}
-            {action("Partir em expedição", "send", zone, !!reason)}
+            {initialGuideMode === 0 || initialGuideMode === -1 ? (
+              <div className="practiceTrip">
+                <small>
+                  {locale().startsWith("pt")
+                    ? "Treino · sem custo ou recompensa. Na viagem real o servidor guarda o progresso offline."
+                    : "Practice · no cost or reward. Real trips progress offline on the server."}
+                </small>
+                <button
+                  disabled={practice === "away" || (practice === "ready" && !!reason)}
+                  onClick={() => {
+                    if (practice === "done") {
+                      close();
+                      return;
+                    }
+                    setPractice(practice === "ready" ? "away" : "done");
+                  }}
+                >
+                  {
+                    (locale().startsWith("pt")
+                      ? {
+                          ready: "Simular viagem · 5 s",
+                          away: "Explorando…",
+                          returned: "Receber equipe",
+                          done: "Concluir treino",
+                        }
+                      : {
+                          ready: "Practice trip · 5 s",
+                          away: "Exploring…",
+                          returned: "Collect team",
+                          done: "Finish practice",
+                        })[practice]
+                  }
+                </button>
+                {practice === "away" && <div className="practiceTrail" />}
+              </div>
+            ) : (
+              action("Partir em expedição", "send", zone, !!reason)
+            )}
           </section>
         </>
       )}
@@ -654,7 +734,10 @@ export default function Exploration({
             <button onClick={() => filter(!local)}>
               Ranking · {local ? "Minha divisão" : "Global"}
             </button>
-            <Board rows={local ? d.arenaDivision ?? [] : d.arena} unavailable={d.rankingUnavailable} />
+            <Board
+              rows={local ? (d.arenaDivision ?? []) : d.arena}
+              unavailable={d.rankingUnavailable}
+            />
           </details>
         </>
       )}

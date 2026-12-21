@@ -1,0 +1,87 @@
+.lyAsk,
+.lyAdvisor {
+  position: fixed;
+  z-index: 2147483600;
+  background: #04221ef5;
+  color: #fff4cf;
+  box-shadow: 0 4px 24px #0009;
+  font: 600 13px/1.42 system-ui;
+  border: 1px solid #92ffce80;
+}
+.lyAsk {
+  right: 6px;
+  top: calc(max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px)) + 72px);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.lyAdvisor {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  margin: auto;
+  left: 2%;
+  right: 2%;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  max-height: 44dvh;
+  overflow: auto;
+  border-radius: 34px 9px;
+}
+.lyAdvisor strong {
+  letter-spacing: 2px;
+  color: #93ffdb;
+}
+.lyAdvisor p {
+  margin: 5px 0;
+}
+.lyAdvisor button {
+  padding: 9px;
+  border-radius: 10px;
+  color: #ffeb99;
+  background: #105748;
+  margin: 3px;
+}
+.lyAdvisor i {
+  width: 23%;
+  flex: none;
+  aspect-ratio: 1;
+  background: url(/bloom/lyra.webp) left center/300% 100%;
+}
+.lyTarget {
+  outline: 2px solid #92ffce;
+  box-shadow: 0 0 20px #4ea9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lyAdvisor i {
+    animation: guardianRise 3s ease-in-out infinite alternate;
+  }
+  @keyframes guardianRise {
+    to {
+      transform: translateY(-5px) rotate(2deg);
+    }
+  }
+}
+.practiceTrip {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 0 28px;
+}
+.practiceTrail {
+  width: 90%;
+  height: 5px;
+  transform-origin: left;
+  background: #baff8a;
+  animation: lyTrip 5s linear;
+}
+@keyframes lyTrip {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practiceTrail {
+    animation: none;
+  }
+}

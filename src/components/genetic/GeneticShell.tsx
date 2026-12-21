@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
+import {LyraHelp} from "../LyraHelp";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -39,6 +40,7 @@ export function GeneticShell({
   ] as const;
   return (
     <main className="genetic-lab canopy">
+      {active==="Metamorfose"?<LyraHelp key="evolution" topic="evolution"/>:active==="Coleção"?<LyraHelp key="resources" topic="resources"/>:null}
       <div className="lab-atmosphere" aria-hidden="true">
         <i />
         <i />
@@ -51,7 +53,7 @@ export function GeneticShell({
         </Link>
         <div className="harvest" aria-label="Seus recursos">
           {resources.map(([label, n, icon]) => (
-            <span key={icon} title={t(label) + " · " + n.toLocaleString(locale())}>
+            <span key={icon} data-resource={icon} title={t(label) + " · " + n.toLocaleString(locale())}>
               <i className={icon} aria-hidden="true" />
               <b>
                 <small>{label}</small>

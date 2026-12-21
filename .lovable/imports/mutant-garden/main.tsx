@@ -1,3 +1,5 @@
+import {path,type GuideEvent,type Guide} from "../../../src/lib/guide";
+import {Coach,Lesson,lyra,say} from "./mentor";
 import {Christmas,Meadow,Team,type Collection} from "./season"
 import {Guardians} from "./guardians";
 import {Alliance,type AllianceResponse} from "./alliance"
@@ -36,10 +38,11 @@ import { garden, colors } from "./garden.ts";
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
+  guide?: Guide|null;
   vip?: import("../../../src/lib/vip").Vip | null;
   preferences:{quality:number;sound:boolean;stage:number;language:string};
   friends:{name:string;ids:number[]}[];
-  profile: { starterJourney?:boolean;welcomePending?:boolean;nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
+  profile: {bioenergia?:number;alphaCores?:number;bioimplants?:number; starterJourney?:boolean;welcomePending?:boolean;nickname: string; highestStage: number; selectedDeck: number[]; dnaSamples: number; biomoedas: number; mutationCrystals: number; baseLevel: number };
   plants: { id:string;hybridForm?:number|null; representative?:boolean; species: number; rarity: number; geneticStage: number; bioimplant: number }[];
   difficulty: { healthPerStage: number; baseEnemies: number };
 };
@@ -49,6 +52,7 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ guide?:(data:GuideEvent)=>Promise<Guide>; guideWallet?:()=>void;guideMode?:(mode:number)=>void; odds?:()=>Promise<number[]|undefined>;
  launch?:(phase:"restore"|"garden"|"prepare"|"reveal"|"telegram"|"error",percent?:number)=>void;
  explore:(daily?:boolean)=>void;
  eventWallet:()=>void;
@@ -284,7 +288,7 @@ function home() {
     ws.close();
     ws = undefined;
   }
-  mode = "home";
+  mode = "home";help=false;
   if(syncFailure&&retries<2) queueMicrotask(retrySync);
   duoMatch = false;
   invite = "";
@@ -339,10 +343,319 @@ function coop(room = "") {
     }
   };
 }
+let lesson = -1,
+  replay = false,
+  help = false,
+  saving = false,
+  dismissed = false;
+let lessonError = false,
+  impactUntil = 0;
+function openLesson(at: number) {
+  help = false;
+  lessonError = false;
+  lesson = at;
+  impactUntil = 0;
+  if (at >= 3 && at <= 6) {
+    home();
+    mode = "play";
+    acc = 0;
+    sel = -2;
+    speed = 1;
+    g = start([0, 5], 0, { starterJourney: true, growth: [], rarity: [], implant: [] });
+    if (at >= 4) act(g, 5, 0, 2);
+    if (at >= 5) act(g, 0, 2, 2);
+    if (at === 6) {
+      speed = 2;
+      while (g.step < 248) tick(g);
+    }
+  } else if (mode === "play") home();
+}
+function leaveLesson() {
+  dismissed = true;
+  if (account) account.profile.welcomePending = false;
+  lesson = -1;
+  help = false;
+  replay = false;
+  impactUntil = 0;
+  lessonError = false;
+  home();
+}
+async function submitGuide(action: GuideEvent) {
+  if (saving) return;
+  saving = true;
+  lessonError = false;
+  try {
+    if (account && !replay) {
+      const bridge = cloud();
+      if (!bridge?.guide) throw Error();
+      let timer = 0;
+      try {
+        account.guide = await Promise.race([
+          bridge.guide(action),
+          new Promise<never>((_, reject) => {
+            timer = window.setTimeout(reject, 12000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (!replay && account?.guide?.finished) {
+      leaveLesson();
+      return;
+    }
+    if (action.op === "resume") {
+      openLesson(account?.guide?.at ?? 0);
+      return;
+    }
+    if (action.op !== "step" || lesson === path.length - 1) {
+      leaveLesson();
+      return;
+    }
+    const next = !replay && account?.guide ? account.guide.at : lesson + 1;
+    if (replay && [2, 7, 8, 9, 10].includes(next)) {
+      leaveLesson();
+      help = true;
+      return;
+    }
+    if (next !== lesson + 1) {
+      openLesson(next);
+      return;
+    }
+    if (next === 4 || next === 5) {
+      lesson = next;
+      sel = -2;
+      return;
+    }
+    if (next === 6) {
+      lesson = next;
+      sel = -2;
+      return;
+    }
+    openLesson(next);
+  } catch {
+    lessonError = true;
+  } finally {
+    saving = false;
+  }
+}
+function pass(value?: number) {
+  const step = path[lesson];
+  if (step) void submitGuide({ op: "step", event: step[1], at: lesson, value });
+}
+window.addEventListener("guardian-visit", (e) => {
+  if (lesson === 10) pass((e as CustomEvent<number>).detail);
+});
+function trainPlace(x: number, y: number) {
+  if (saving || impactUntil || y !== 2) return;
+  if (lesson === 3 && sel === 5 && x === 0) {
+    tone(400);
+    act(g, 5, x, y);
+    if (g.p.some((p) => p.i === 5)) pass(0);
+  }
+  if (lesson === 4 && sel === 0 && x === 2) {
+    tone(520);
+    act(g, 0, x, y);
+    if (g.p.some((p) => p.i === 0)) pass(2);
+  }
+  if (lesson === 6 && sel === -1 && g.step >= 248 && g.e.some((e) => e.y === 2)) {
+    tone(140);
+    act(g, -1, x, y);
+    impactUntil = performance.now() + 1050;
+  }
+}
+function LessonActions() {
+  return (
+    <div className="ly-actions">
+      <span>
+        ✦ {say("Treino", "Practice")} · {lesson + 1}/{path.length}
+      </span>
+      {!replay && (
+        <button disabled={saving} onClick={() => void submitGuide({ op: "pause" })}>
+          {t("Pausar")}
+        </button>
+      )}
+      <button disabled={saving} onClick={() => void submitGuide({ op: "skip" })}>
+        {replay ? t("Fechar") : say("Pular", "Skip")}
+      </button>
+    </div>
+  );
+}
+function LocalHint({ topic }: { topic: "missions" | "lab" }) {
+  const state = account?.guide;
+  const [visible, display] = React.useState(
+    help || (!!state && !state.skipped && !state.paused && !state.seen.includes(topic)),
+  );
+  function finish() {
+    display(false);
+    help = false;
+    void cloud()
+      ?.guide?.({ op: "context", topic })
+      .then((s) => {
+        if (account) account.guide = s;
+      })
+      .catch(() => {});
+  }
+  return visible ? (
+    <div className="ly-coach ly-local">
+      {lyra(1)}
+      <div>
+        <b>LYRA</b>
+        <p>
+          {topic === "missions"
+            ? say(
+                "Abra o desafio diário. Veja as condições de cada missão antes de coletar. Para a missão de embaixador, use #MutaBloom no nome do Telegram. Explore as colônias para missões semanais e a torre para o ranking.",
+                "Open daily challenges and check each requirement. The ambassador mission uses #MutaBloom in your Telegram name. Visit colonies for weekly missions and the tower for rankings.",
+              )
+            : say(
+                "Combine partes e observe o custo e as chances de raridade. Ajuste o elemento antes de gastar DNA. Para testar sem consumir, abra Laboratório no Guia.",
+                "Mix parts and check rarity odds and cost. Adjust the element before spending DNA. Practice for free in the Guide.",
+              )}
+        </p>
+        <button onClick={finish}>{say("Entendi", "Got it")}</button>
+      </div>
+    </div>
+  ) : (
+    <button className="ly-help" onClick={() => display(true)}>
+      ?
+    </button>
+  );
+}
+function GuideLayer() {
+  const state = account?.guide ?? null;
+  if (lesson < 0) {
+    if ((mode === "missions" || mode === "lab") && account)
+      return <LocalHint key={mode} topic={mode === "lab" ? "lab" : "missions"} />;
+    if (mode !== "home" || opening || syncing) return null;
+    if (!help)
+      return (
+        <button
+          className="ly-help"
+          aria-label={say("Guia do Guardião", "Guardian Guide")}
+          onClick={() => (help = true)}
+        >
+          {state?.claimed ? "✦" : "?"}
+        </button>
+      );
+    const chapters: [string, number][] = [
+      [say("Primeiros passos", "Getting started"), 0],
+      [t("Plantas"), 1],
+      [t("Energia"), 2],
+      [t("Combate"), 3],
+      [t("Evolução"), 7],
+      [t("Laboratório"), 8],
+      [t("Invocações"), 9],
+    ];
+    return (
+      <div className="ly-stage ly-library">
+        <div className="ly-land" />
+        <div className="ly-actions">
+          <span />
+          <button onClick={() => (help = false)}>{t("Fechar")}</button>
+        </div>
+        <div className="ly-content">
+          <div className="ly-talk">
+            {lyra()}
+            <div>
+              <b>LYRA</b>
+              <h2>{say("Guia do Guardião", "Guardian Guide")}</h2>
+              {state?.claimed && <span>✦ {say("Guardião Iniciante", "Novice Guardian")}</span>}
+            </div>
+          </div>
+          {state && !state.finished && (
+            <button
+              className="ly-gold"
+              disabled={saving}
+              onClick={() => {
+                replay = false;
+                void submitGuide({ op: "resume" });
+              }}
+            >
+              {say("Retomar treinamento", "Resume training")} · {state.at + 1}/{path.length}
+            </button>
+          )}
+          {lessonError && <p>{t("Dados indisponíveis")}</p>}
+          <div className="ly-group">
+            {chapters.map(([name, at]) => (
+              <button
+                key={at}
+                onClick={() => {
+                  replay = true;
+                  openLesson(at);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="ly-group">
+            {[
+              "Exploração",
+              "Expedições",
+              "Torre",
+              "Incursões",
+              "Jardim",
+              "Arena",
+              "Colônias",
+              "Arquivo",
+              "Missões",
+              "Carteira",
+            ].map((name, i) => (
+              <button
+                key={name}
+                onClick={() => {
+                  help = false;
+                  if (i < 8 && account) cloud()?.guideMode?.(i - 1);
+                  else if (i === 9 && account) cloud()?.guideWallet?.();
+                  else {
+                    help = i === 8;
+                    go(i === 8 ? "missions" : i === 9 ? "wallet" : "explore");
+                  }
+                }}
+              >
+                {t(name)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const field = lesson >= 3 && lesson <= 6;
+  return (
+    <div className={field ? "ly-field" : "ly-stage"}>
+      {field ? (
+        <Coach step={lesson} selected={sel} game={g} cell={view.cell} />
+      ) : (
+        <Lesson
+          key={lesson}
+          step={lesson}
+          profile={player()}
+          nickname={saved.nick}
+          balances={account?.profile}
+          amber={amber}
+          visit={() => cloud()?.guideMode?.(-1)}
+          done={pass}
+          odds={async () => cloud()?.odds?.()}
+          replay={replay}
+        />
+      )}
+      {!field && <LessonActions />}
+      {lessonError && (
+        <div className="ly-fail">
+          {t("Dados indisponíveis")}{" "}
+          <button onClick={() => openLesson(lesson)}>{t("Tentar novamente")}</button>
+          <button onClick={leaveLesson}>{t("Início")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
 function place(e: { clientX: number; clientY: number }) {
   if (mode !== "play" || g.end) return;
   let [x, y] = view.pick(e.clientX, e.clientY);
   if (y < 0 || y > 4 || x < 0 || x > 8) return;
+  if(lesson>=0)return trainPlace(x,y);
   if (sel >= 0 && g.p.some((p) => p.x === x && p.y === y))
     return note("Posição ocupada");
   if (sel >= 0 && g.power < combatSeed(g,sel)[2]) return note("Energia insuficiente");
@@ -585,7 +898,8 @@ function UI({prepared}: {prepared:boolean}) {
     revealOnPaint=false;
     requestAnimationFrame(()=>cloud()?.launch?.("reveal",100));
   },[prepared]);
-  if(account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
+  if(lesson>=0&&(lesson<3||lesson>6))return null;
+  if(!dismissed&&!account?.guide&&account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
     if(!account||!cloud()||syncing)throw Error("Busy")
     await cloud()!.welcome()
     account.profile.welcomePending=false
@@ -676,15 +990,15 @@ function UI({prepared}: {prepared:boolean}) {
                 {[0,1,2,3,4].map(n=><i key={n}><em style={{width:Math.max(0,Math.min(1,g.n*5/count(g)-n))*100+"%"}}/></i>)}
               </div>
             </div>
-            {!ws?<><button className="tempo" aria-label={"Velocidade "+speed+"×"} aria-pressed={speed===2} onClick={()=>speed=3-speed}>
+            {!ws?<><button data-lesson="speed" className="tempo" aria-label={"Velocidade "+speed+"×"} aria-pressed={speed===2} onClick={()=>{if(lesson<0)speed=3-speed;else if(lesson===5){speed=2;pass(2)}}}>
               <svg viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M2 2Q2 0 4 1L14 9Q15 10 14 11L4 19Q2 20 2 18ZM15 2Q15 0 17 1L27 9Q28 10 27 11L17 19Q15 20 15 18Z"/></svg>{speed}×</button>
-              <button className="pause-dial" aria-label="Pausa" onClick={()=>mode="pause"}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg></button></>:<button onClick={home}>Sair</button>}
+              {lesson<0&&<button className="pause-dial" aria-label="Pausa" onClick={()=>mode="pause"}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg></button>}</>:<button onClick={home}>Sair</button>}
           </div>
           <footer ref={view.observeBattle} className="hand">
-            <div className="tip">
+            {lesson>=0?<LessonActions/>:<div className="tip">
               {sel>=0&&<b style={{color:rarities[g.genetics.rarity[sel]??0]!.color}}>{rarities[g.genetics.rarity[sel]??0]!.name} · Nv. {(g.genetics.growth[sel]??0)+1}</b>}
               {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.tutorial&&g.t<55?(g.t<10?"Posicione Lótus atrás para gerar energia.":g.t<25?"Proteja cada fileira com Brasa.":g.t<40?"Brasa incendeia o alvo por 4 segundos.":"Use o pulso contra grupos de inimigos."):g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":combatSeed(g,sel)[8]}
-            </div>
+            </div>}
             <div className="row">
               {[...g.deck,...Array.from({length:6-g.deck.length},(_,j)=>-3-j),-1,-2].map(i=>{
                 if(i<-2)return <span className="openSlot" key={i} aria-label="Espaço livre">+</span>;
@@ -692,7 +1006,7 @@ function UI({prepared}: {prepared:boolean}) {
                 const rank=rarities[g.genetics.rarity[i]??0]!;
                 const label=i===-1?"Pulso":i===-2?"Retirar":combatSeed(g,i)[1];
                 const cost=i<0?0:combatSeed(g,i)[2];
-                return <button key={i} aria-pressed={sel===i} aria-label={label+(i>=0?", "+rank.name+", "+cost+" de energia":"")+(cd>0?", recarga "+cd+" segundos":"")}
+                return <button data-lesson={i} key={i} aria-pressed={sel===i} aria-label={label+(i>=0?", "+rank.name+", "+cost+" de energia":"")+(cd>0?", recarga "+cd+" segundos":"")}
                   style={{"--tier":rank.color} as React.CSSProperties}
                   className={"seed "+(i===-1?"pulse-tool":i===-2?"remove-tool":"flower")+(sel===i?" chosen":"")+(cd>0?" cooling":g.power<cost?" expensive":"")}
                   onPointerDown={e=>dragSeed(e,i)} onClick={e=>{if(e.detail===0)sel=i}}>
@@ -885,13 +1199,21 @@ let last = 0,
   ui = 0;
 document.onvisibilitychange = () => {
   last = 0;
-  if (document.hidden && !ws && mode === "play" && !g.end) mode = "pause";
+  if (lesson<0 && document.hidden && !ws && mode === "play" && !g.end) mode = "pause";
 };
 let previousLevel=0,celebrateUntil=0,previousOwner=""
 function frame(t: number) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
-  if (mode === "play" && !g.end && !ws) {
+  const guide=account?.guide;
+  if(guide&&!dismissed&&!syncing&&!opening&&!guide.skipped&&!guide.paused&&!guide.finished&&lesson<0&&mode==="home")openLesson(guide.at);
+  if(lesson===6&&!saving&&!lessonError){
+    acc+=Math.min(200,t-(last||t))*speed;
+    while(acc>=50&&(g.step<248||impactUntil>0)){tick(g);acc-=50}
+    if(g.step>=248)acc=0;
+    if(impactUntil&&t>=impactUntil){impactUntil=0;pass(2)}
+  }
+  if (lesson<0&&mode === "play" && !g.end && !ws) {
     acc += Math.min(250, t - (last || t)) * speed;
     while (acc >= 50 && !g.end) {
       let k = g.kills,
@@ -946,7 +1268,7 @@ function frame(t: number) {
      if(previousLevel&&n>previousLevel)celebrateUntil=t+2600
      previousLevel=n
     }
-    root.render(<UI prepared={revealOnPaint} />);
+    root.render(<><UI prepared={revealOnPaint}/><GuideLayer/></>);
     ui = t;
   }
 }

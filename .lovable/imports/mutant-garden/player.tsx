@@ -63,7 +63,7 @@ export type Player = {
   created: number;
   progress: ReturnType<typeof progress>;
 };
-function Avatar({ a }: { a: PortraitItem }) {
+export function Avatar({ a }: { a: PortraitItem }) {
   const [broken, fail] = React.useState(false);
   const f = a.form ?? -1;
   return (

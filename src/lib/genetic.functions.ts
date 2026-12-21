@@ -14,7 +14,10 @@ export const getGardenFn = createServerFn({ method: "POST" })
     if(vip && context.claims.app_metadata?.["telegram_id"]){
       await syncVipPatrol(context.userId,vip).catch(()=>console.warn("VIP patrol deferred"));
     }
-    return {...await readGarden(context.supabase, context.userId),vip};
+    const garden=await readGarden(context.supabase, context.userId);
+    const {guardianState}=await import("./guide.server");
+    const guide=await guardianState(context.userId,!!garden.profile.welcomePending).catch(()=>null);
+    return {...garden,vip,guide};
   });
 
 export const getGeneticStateFn = createServerFn({ method: "GET" })
