@@ -85,7 +85,7 @@ export type Receipt = {
   points?: number;
   gp?: number;
   raid?: boolean;
-  ep?: number;
+  ep?: number | string;
   damage?: number;
   bonus?: number;
 };

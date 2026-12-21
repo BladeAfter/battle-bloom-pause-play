@@ -103,9 +103,11 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
       u:context.userId,op:"finish",v:{matchId,roster,loss:!!loss,...replay}
     });
     const { gardenRpc: commit } = await import("./garden-rpc.server");
-    return commit<{duplicate:boolean;reward:number;bioenergy?:number;seeds?:number}>("record_cloud_match", {
+    const result = await commit<{duplicate:boolean;reward:number;bioenergy?:number;seeds?:number}>("record_cloud_match", {
       u:context.userId,ref:data.matchId,s:data.stage,actions:data.actions.length,k:replay.kills,won:!data.loss,
     });
+    const depositReward = result.duplicate || data.loss ? { ep: "0" } : await commit<{ep:string}>("deposit_victory_receipt", {u:context.userId,ref:data.matchId});
+    return {...result,ep:depositReward.ep};
   });
 
 export const updateGameConfigFn = createServerFn({ method: "POST" })

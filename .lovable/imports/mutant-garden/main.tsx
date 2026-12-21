@@ -1116,6 +1116,7 @@ function UI({prepared}: {prepared:boolean}) {
                     {receipt&&<span className="victoryLoot">
                     <img alt="" src="./bloom/mission-3.webp"/>
                     {xpEarned>0&&<b>+{xpEarned} XP </b>}
+                    <b>+{receipt.ep ?? 0} EP </b>
                     {!!receipt.cores&&<b> +{receipt.cores} {t("Núcleos Alfa")} · +{receipt.crystals} {t("Cristais")}</b>}
                     {!!receipt.damage&&<b>{t("Dano pessoal")} {receipt.damage}</b>}
                     {!!receipt.points&&<small>{t("Pontos de batalha")} +{receipt.points} {!!receipt.bonus&&<> · {t("Bônus de desempenho")} +{receipt.bonus}</>} · {t("Apuração diária em UTC")}</small>}

@@ -1027,6 +1027,7 @@ export default function Exploration({
       )}
       {mode === 1 && (
         <>
+          <p>↑ {Math.min(5, d.towerToday ?? 0)} / 5 · +3 DNA / 5 · UTC</p>
           <div
             className="mbStage tower"
             data-boss={level % 5 === 0}
@@ -1128,7 +1129,7 @@ export default function Exploration({
           ) : (
             <>
               {group}
-              {action("Entrar em combate", "tower", floor, !team.length)}
+              {action("Entrar em combate", "tower", floor, !team.length || (d.towerToday ?? 0) >= 5)}
               {d.peak > 0 && (
                 <button disabled={busy || !team.length} onClick={() => act("tower", d.peak)}>
                   Treinar · Andar {d.peak}
