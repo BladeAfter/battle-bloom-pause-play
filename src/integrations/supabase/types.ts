@@ -613,6 +613,81 @@ export type Database = {
           },
         ]
       }
+      flower_fragments: {
+        Row: {
+          created_at: string | null
+          kept: NonNullable<Json>
+          original: NonNullable<Json>
+          owner: string
+          source_id: string
+          species: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          kept: NonNullable<Json>
+          original: NonNullable<Json>
+          owner: string
+          source_id: string
+          species: number
+        }
+        Update: {
+          created_at?: string | null
+          kept?: NonNullable<Json>
+          original?: NonNullable<Json>
+          owner?: string
+          source_id?: string
+          species?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flower_fragments_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      flower_mines: {
+        Row: {
+          fragments: number
+          owner: string
+          paid: number
+          rank: number
+          remainder: number
+          settled: number
+          species: number
+        }
+        ComputedFields: never
+        Insert: {
+          fragments?: number
+          owner: string
+          paid?: number
+          rank: number
+          remainder?: number
+          settled: number
+          species: number
+        }
+        Update: {
+          fragments?: number
+          owner?: string
+          paid?: number
+          rank?: number
+          remainder?: number
+          settled?: number
+          species?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flower_mines_owner_fkey"
+            columns: ["owner"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       game_config: {
         Row: {
           key: string
@@ -1493,6 +1568,7 @@ export type Database = {
         Returns: Json
       }
       equip_bioimplant: { Args: { p_collection_id: string }; Returns: Json }
+      flower_sync: { Args: { u: string }; Returns: Json }
       garden_identity: { Args: { a?: string; n?: string }; Returns: Json }
       genesis: {
         Args: {
