@@ -69,6 +69,7 @@ function Herbarium({state,refresh}: ReturnType<typeof useGeneticPage>) {
         {focused && <Ascension state={state} plant={focused} refresh={refresh} close={()=>setFocus(undefined)}/>}
         <div className="guardianGallery">
           {[...groups].map(([species,copies])=>{
+            const mine=state.mining?.flowers[species];
             const index=Math.max(0,copies.findIndex(p=>p.id===chosen[species]));
             const plant=copies[index]!;
             const seed=seeds[species]!;
@@ -81,6 +82,7 @@ function Herbarium({state,refresh}: ReturnType<typeof useGeneticPage>) {
                 <h2>{["Presa de Carvão","Presa Dupla","Quimera Instável","Vapor","Dragão de Vapor","Espinho de Plasma"][plant.hybridForm??-1]??seed[1]}</h2>
                 <span>Nível {plant.geneticStage+1} · {seed[2]} energia</span>
               </button>
+              {mine&&plant.representative&&<small style={{color:"#98f6cb",textAlign:"center"}}>{mine.daily} EP/{locale().startsWith("pt")?"dia":"day"} · {mine.fragments} {locale().startsWith("pt")?"fragmentos":"shards"}</small>}
               {copies.length>1&&<div className="copyWheel">
                 <button aria-label="Anterior" onClick={()=>cycle(-1)}>‹</button>
                 <span>{plant.representative?"Titular":"Reserva"}<br/>{index+1}/{copies.length}</span>

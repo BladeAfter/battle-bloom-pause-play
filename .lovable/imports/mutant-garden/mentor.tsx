@@ -270,7 +270,7 @@ export function Lesson({
         Array.from({ length: n }, () => {
           let roll = Math.floor(Math.random() * 10000);
           return {
-            species: Math.floor(Math.random() * 24),
+            species: Math.floor(Math.random() * 22),
             rank: w.findIndex((v) => (roll -= v) < 0),
           };
         }),

@@ -1,3 +1,4 @@
+import {drawWeights} from "./flower-mining";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -14,6 +15,8 @@ export const getGardenFn = createServerFn({ method: "POST" })
     if(vip && context.claims.app_metadata?.["telegram_id"]){
       await syncVipPatrol(context.userId,vip).catch(()=>console.warn("VIP patrol deferred"));
     }
+    const {syncFlowers}=await import("./flower-mining.server");
+    await syncFlowers(context.userId);
     const garden=await readGarden(context.supabase, context.userId);
     const {guardianState}=await import("./guide.server");
     const guide=await guardianState(context.userId,!!garden.profile.welcomePending).catch(()=>null);
@@ -24,7 +27,9 @@ export const getGeneticStateFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { readGeneticState } = await import("./genetic.server");
-    return readGeneticState(context.supabase, context.userId);
+    const {syncFlowers}=await import("./flower-mining.server");
+    const mining=await syncFlowers(context.userId);
+    return {...await readGeneticState(context.supabase,context.userId),mining};
   });
 
 // The Lovable-generated database types predate the elemental RPC.
@@ -174,7 +179,10 @@ export const genesisFn=createServerFn({method:"POST"})
  const rpc=context.supabase.rpc.bind(context.supabase) as unknown as (name:"genesis",args:{p_action:string;p_request:string;p_count:number;p_slot:number})=>Promise<{data:unknown;error:{code:string;message:string}|null}>;
  const result=await rpc("genesis",{p_action:data.action,p_request:data.request,p_count:data.count,p_slot:data.slot});
  if(result.error)throw Error(result.error.code==="PGRST202"?"O Santuário aguarda ativação no servidor.":result.error.message);
- return z.object({weights:z.array(z.number().int().positive()).length(7).optional(),balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
+ const {syncFlowers}=await import("./flower-mining.server");
+ const mining=await syncFlowers(context.userId);
+ const wallet=z.object({probabilities:z.array(z.number().min(0).max(100)).length(7).optional(),weights:z.array(z.number().int().nonnegative()).length(7).optional(),balance:z.number(),pending:z.string().nullable(),history:z.array(z.object({request:z.string(),price:z.number(),at:z.string(),revealed:z.array(z.number()),drops:z.array(z.object({id:z.string(),species:z.number(),rank:z.number()}))}))}).parse(result.data)
+ return {...wallet,mining,weights:drawWeights(wallet.weights,wallet.probabilities)}
 })
 
 export const mutantFn=createServerFn({method:"POST"})

@@ -28,6 +28,8 @@ export const financeFn = createServerFn({ method: "POST" })
       const { gardenRpc } = await import("./garden-rpc.server");
       // A network hiccup must not hide the balance; the next refresh tries again.
       await reconcileDeposits(context.userId).catch((e) => console.error("TON deposit check failed", e));
+      const {syncFlowers}=await import("./flower-mining.server");
+      const mining=await syncFlowers(context.userId);
       const state = await gardenRpc<Statement | null>("ton_finance", {
         u: context.userId, op: "state", req: data.id, v: { offset: data.offset },
       }).catch(() => null);
@@ -38,7 +40,7 @@ export const financeFn = createServerFn({ method: "POST" })
       const {readVip}=await import("./vip.server");
       const vip=await readVip(context.userId).catch(()=>undefined);
       const limits = await gardenRpc<{ depositedNano:string; usedNano:string }>("ton_withdrawal_limits", {u:context.userId}).catch(()=>undefined);
-      return { ...state, vip, min:10000, limits, deposit: depositsOpen(), withdraw: !!limits && manualWithdrawalsOpen(), fee:1000, gramUnit:0, admin: null,
+      return { ...state, mining, vip, min:10000, limits, deposit: depositsOpen(), withdraw: !!limits && manualWithdrawalsOpen(), fee:1000, gramUnit:0, admin: null,
         manualRequests:requests.data.map(o=>({...o,ep:String(o.ep),gross_nano:String(o.gross_nano),fee_nano:String(o.fee_nano),net_nano:String(o.net_nano)})) };
     }
     const active = process.env["MUTANT_FINANCE_ENV"] === "isolated-testnet";

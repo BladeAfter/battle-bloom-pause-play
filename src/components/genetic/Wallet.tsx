@@ -405,6 +405,7 @@ export function Wallet({
                   <b>
                     {s ? fmt(BigInt(s[coin])) : guest ? "0" : msg ? t("Saldos não carregados.") : "…"} {coin.toUpperCase()}
                   </b>
+                  {i===1&&s?.mining&&<small>+{s.mining.daily} EP/{lang.startsWith("pt")?"dia":"day"} · {lang.startsWith("pt")?"Flores":"Flowers"}</small>}
                   <small>{t(i ? "Disponível para saque" : "Uso no jogo")}</small>
                 </div>
               </div>

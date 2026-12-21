@@ -7,6 +7,7 @@ export type Policy = {
   deposit: boolean;
 };
 export type Statement = Policy & {
+  mining?: import("./flower-mining").Mining | undefined;
   vip?: import("./vip").Vip | undefined;
   limits?: undefined | { depositedNano: string; usedNano: string };
   manualRequests?: import("./ton-withdrawals").ManualWithdrawal[];

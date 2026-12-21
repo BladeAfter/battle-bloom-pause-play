@@ -1,4 +1,5 @@
 /** @jsxImportSource ./localized */
+import {flowerDailyEP} from "../../../src/lib/flower-mining";
 import {locale} from "./language";
 import * as React from "react";
 import { seeds } from "./game.ts";
@@ -10,7 +11,7 @@ type Batch = {
   revealed: number[];
   drops: { id: string; species: number; rank: number }[];
 };
-type Wallet = { weights?: number[] | undefined; balance: number; pending: string | null; history: Batch[] };
+type Wallet = { mining?:import("../../../src/lib/flower-mining").Mining|undefined; weights?: number[] | undefined; balance: number; pending: string | null; history: Batch[] };
 type Command = {
   action: "state" | "draw" | "reveal" | "finish";
   request: string;
@@ -19,17 +20,18 @@ type Command = {
 };
 const previewRates = [49.5, 28, 12, 3.5, 3.5, 2.5, 1];
 const fmt = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 2 });
-function Odds({ rates }: { rates: number[] }) {
+function Odds({ rates,mining }: { mining:boolean; rates: number[] }) {
   const [n, set] = React.useState(5);
   return (
     <>
       <h2>Chances por semente</h2>
       {rarities.map((r, i) => (
-        <div key={i} style={{ color: r.color }}>
-          {r.name} · {fmt(rates[i]!)}%
+        <div key={i} style={{ color: r.color,display:"flex",justifyContent:"space-between",gap:5,flexWrap:"wrap" }}>
+          {r.name} · {fmt(rates[i]!)}% {mining&&<b>{flowerDailyEP[r.name]} EP/{locale().startsWith("pt")?"dia":"day"}</b>}
         </div>
       ))}
-      <p>Após o sorteio do patamar, cada espécie tem 1 chance em 24. Sorteios independentes.</p>
+      {mining&&<p>{locale().startsWith("pt")?"Uma produção por espécie invocada com Âmbar. Vale a maior raridade sorteada. Cada repetição dá 1 fragmento. A cada 3, a flor sobe um nível até o nível 5.":"One yield per Amber-summoned species at its highest drawn rarity. Repeats yield one shard. Three shards grant one level up to level 5."}</p>}
+      <p>Sorteios independentes.</p>
       <p>Chance de obter ao menos uma em {n}</p>
       {[1, 5, 10, 50, 100].map((v) => (
         <button key={v} aria-pressed={n === v} onClick={() => set(v)}>
@@ -183,6 +185,7 @@ export function Sanctuary({
                   <h3>
                     {s[1]} · <span style={{ color: rarities[r]!.color }}>{rarities[r]!.name}</span>
                   </h3>
+                  {wallet?.mining?.flowers[i]&&<div>+{wallet.mining.flowers[i]!.daily} EP/{locale().startsWith("pt")?"dia":"day"} · {wallet.mining.flowers[i]!.fragments} {locale().startsWith("pt")?"fragmentos":"shards"}</div>}
                   {elements[i]} · {stats.hp} PV · {s[2]} energia
                   <p>
                     {s[8]} {r > 0 ? skill(i, r, s[8]) : ""}
@@ -256,8 +259,8 @@ export function Sanctuary({
           <div className="gveil">
             <div role="dialog" aria-modal="true">
               {popup === "odds" ? (
-                invoke && !wallet ? "…" : <Odds rates={invoke
-                  ? wallet?.weights?.map(w => w / 100) ?? [55, 28, 12, 3.5, 1, 0.45, 0.05]
+                invoke && !wallet?.weights ? (wallet?"Dados indisponíveis":"…") : <Odds mining={!!wallet?.mining} rates={invoke
+                  ? wallet!.weights!.map(w => w / 100)
                   : previewRates} />
               ) : popup === "history" ? (
                 <>
