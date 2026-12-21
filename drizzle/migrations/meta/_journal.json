@@ -120,6 +120,20 @@
       "when": 1797776697230,
       "tag": "0016_verify_ranking_restart_and_single_daily_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797817186727,
+      "tag": "0017_deposit_based_victory_ep",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797817300861,
+      "tag": "0018_restrict_deposit_reward_writes",
+      "breakpoints": true
     }
   ]
 }

@@ -416,6 +416,92 @@ export type Database = {
           },
         ]
       }
+      deposit_reward_claims: {
+        Row: {
+          ep: number
+          match_id: string
+          ordinal: number
+          reward_day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ep: number
+          match_id: string
+          ordinal: number
+          reward_day: string
+          user_id: string
+        }
+        Update: {
+          ep?: number
+          match_id?: string
+          ordinal?: number
+          reward_day?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deposit_reward_claims_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "garden_results"
+            referencedColumns: ["match"]
+          },
+          {
+            foreignKeyName: "deposit_reward_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      deposit_reward_plans: {
+        Row: {
+          order_id: string
+          paid_ep: number
+          principal_ep: number
+          start_day: string
+          steps: number
+          target_ep: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          order_id: string
+          paid_ep?: number
+          principal_ep: number
+          start_day: string
+          steps?: number
+          target_ep: number
+          user_id: string
+        }
+        Update: {
+          order_id?: string
+          paid_ep?: number
+          principal_ep?: number
+          start_day?: string
+          steps?: number
+          target_ep?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deposit_reward_plans_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "ton_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deposit_reward_plans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       discovery_history: {
         Row: {
           created_at: string
@@ -1359,6 +1445,10 @@ export type Database = {
       }
       community_mission: {
         Args: { op: string; tg: string; u: string }
+        Returns: Json
+      }
+      deposit_victory_receipt: {
+        Args: { ref: string; u: string }
         Returns: Json
       }
       elemental_action: {

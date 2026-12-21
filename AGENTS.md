@@ -46,3 +46,4 @@ use the editor.
 - Keep approved TON deposit values and the pure receipt matcher in `src/lib/ton-payments.ts` and network lookups in `ton-payments.server.ts`; credit AV only through the `ton_finance` settle operation after a finalized mainnet transfer carrying the order comment. Why: the browser's wallet approval is never proof of payment.
 
 - Keep referral codes and first-registration attribution in protected Cloud RPC operations; sharing must use the Telegram connector, never a raw bot token. Why: one permanent authenticated referral identity without exposing bot credentials.
+- Keep deposit-based EP plans and verified-win credits in server/deposit-rewards.sql; only confirmed TON deposit events create plans and only protected match inserts release EP. Why: administrative AV grants and browser-supplied rewards are not deposits or proof of victory.

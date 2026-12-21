@@ -1,4 +1,6 @@
 # Reformulação de Muta Bloom
+- [x] Creditar EP por depósito confirmado: meta de 3× em 80 dias, primeiras dez vitórias diárias; testes de duplicidade, prazo, limite e tela concluídos.
+- [ ] Conferir depósito real seguido de vitória dentro do Telegram; aguarda teste real do jogador, sem transferências em seu nome.
 - [ ] Recomeçar rankings com novos resultados e apenas perfis Telegram, preservando contas e recursos.
 - [ ] Corrigir abertura do check-in e aplicar as novas incursões de server/exploration.sql no Lovable Cloud.
 - [x] Ativar no banco os novos modos de exploração (expedições, torre, incursões, jardim, arena, colônias, arquivo).
