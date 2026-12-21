@@ -35,9 +35,6 @@ export function Icon({ id }: { id: keyof typeof paths }) {
     </svg>
   );
 }
-const iconCheck = new Image();
-iconCheck.onerror = () => document.documentElement.classList.add("missing-icons");
-iconCheck.src = "ICONS_URL";
 export function Art({ id }: { id: number }) {
   return (
     <span
@@ -129,7 +126,7 @@ export function Lobby({player, vip,
   return (
     <main className={"haven " + (moving ? "alive" : "")}>
       <div className="vista">
-        <img src="./bloom/haven.webp" fetchPriority="high" alt="" />
+        <img src="./bloom/lite/haven.webp" fetchPriority="high" alt="" />
         <svg preserveAspectRatio="none" viewBox="0 0 1672 941" aria-hidden="true">
           <defs>
             <linearGradient id="lid" x2="0" y2="1">
@@ -176,7 +173,7 @@ export function Lobby({player, vip,
         </button>
       </div>
       <VipBadge vip={vip} wallet={()=>go("wallet")}/>
-      <img className="haven-title" src="./bloom/mutabloom.webp" alt="MUTA BLOOM" />
+      <img className="haven-title" src="./bloom/lite/mutabloom.webp" alt="MUTA BLOOM" />
       <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
         {greeting && <><span>O jardim conta com você!</span>{[0,1,2,3,4,5].map(n=><i key={n} aria-hidden="true" style={{left:(n%2?92:1)+"%",top:(18+Math.floor(n/2)*28)+"%",animationDelay:n*.07+"s"}}/>)}</>}
       </button>
@@ -204,7 +201,7 @@ export function Lobby({player, vip,
       <nav aria-label="Jardim">
         {[0, 4, 5].map(shortcut)}
         <button translate="no" onClick={() => navigate("wallet")}>
-          <img src="./bloom/wallet-lock.webp" alt="" draggable={false} />
+          <img src="./bloom/lite/wallet-lock.webp" alt="" draggable={false} />
           Wallet
         </button>
         <button onClick={() => setMore(true)}>

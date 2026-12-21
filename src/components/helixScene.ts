@@ -1,9 +1,10 @@
+import {lite as lowQuality} from "@/lib/graphics";
 // The canvas is mapped to the portrait plate. Particle coordinates stay anchored
 // to the two guardians and the pond even when the viewport crops the sides.
 export function illuminate(canvas: HTMLCanvasElement, exiting: boolean) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = lowQuality() || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const lite = still || navigator.hardwareConcurrency <= 4;
   const dots = Array.from({ length: lite ? 34 : 85 }, (_, i) => ({
     seed: Math.random(),

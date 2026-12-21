@@ -230,7 +230,7 @@ button.ly-start {
   display: block;
   width: clamp(74px, 22vw, 124px);
   aspect-ratio: 1;
-  background: url(./bloom/plants.webp) 0 0/600% 400%;
+  background: url(./bloom/lite/plants.webp) 0 0/600% 400%;
   animation: ly-arrive 0.65s both;
   filter: drop-shadow(0 0 6px #fee5746b);
 }

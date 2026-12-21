@@ -1,3 +1,4 @@
+import {lite} from "../../../src/lib/graphics";
 import React from "react";
 import { incubationMs } from "./fusion.ts";
 
@@ -19,7 +20,7 @@ export function Reaction({
   React.useEffect(() => {
     const canvas = ref.current!,
       ctx = canvas.getContext("2d");
-    if (!ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!ctx || lite() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const size = Math.min(800, Math.ceil(canvas.clientWidth * devicePixelRatio));
     canvas.width = canvas.height = size;
     ctx.scale(size / 400, size / 400);

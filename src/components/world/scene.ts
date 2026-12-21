@@ -1,3 +1,4 @@
+import {lite} from "@/lib/graphics";
 // Shared clock and adaptive backing store. A paused WebView never fast-forwards the scene.
 export function animate(
   canvas: HTMLCanvasElement,
@@ -19,13 +20,14 @@ export function animate(
     elapsed = 0,
     frame = 0,
     slow = 0;
-  let sparse = reduced || navigator.hardwareConcurrency <= 4;
+  const economy=lite();
+  let sparse = economy || reduced || navigator.hardwareConcurrency <= 4;
   const resize = () => {
     const scale = Math.min(
       sparse ? 1 : 1.7,
       window.devicePixelRatio || 1,
       Math.sqrt(
-        (sparse ? 900000 : 2100000) / Math.max(1, canvas.clientWidth * canvas.clientHeight),
+        (economy ? 420000 : sparse ? 900000 : 2100000) / Math.max(1, canvas.clientWidth * canvas.clientHeight),
       ),
     );
     width = canvas.clientWidth;
@@ -44,7 +46,7 @@ export function animate(
       return;
     }
     const dt = last ? (now - last) / 1000 : 0;
-    if (last && dt < (sparse ? 0.031 : 0.014)) return;
+    if (last && dt < (economy ? 0.048 : sparse ? 0.031 : 0.014)) return;
     last = now;
     if (!sparse && dt > 0.027 && ++slow > 40) {
       sparse = true;
@@ -82,7 +84,7 @@ export function glow(
 }
 export function texture(file: string) {
   const img = new Image();
-  img.src = "/bloom/" + file + ".webp";
+  img.src = "/bloom/" + (lite() && ["raid-duel","plants","hybrids","titans"].includes(file)?"lite/":"") + file + ".webp";
   return img;
 }
 function telegramApp() {

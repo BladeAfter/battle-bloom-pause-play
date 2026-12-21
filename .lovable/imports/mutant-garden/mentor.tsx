@@ -1,3 +1,4 @@
+import {lite} from "../../../src/lib/graphics";
 import React, { useState, useEffect } from "react";
 
 import { seeds, type Game } from "./game";
@@ -49,7 +50,7 @@ function Dust() {
       c = el.getContext("2d");
     if (!c) return;
     let frame = 0;
-    const quiet = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const quiet = lite() || matchMedia("(prefers-reduced-motion:reduce)").matches;
     function draw(ms: number) {
       c!.clearRect(0, 0, 400, 700);
       for (let n = 1; n <= 34; n++) {

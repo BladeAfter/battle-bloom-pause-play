@@ -83,7 +83,7 @@ export function Avatar({ a }: { a: PortraitItem }) {
           style={
             f >= 0
               ? {
-                  backgroundImage: "url(/bloom/hybrids.webp)",
+                  backgroundImage: "url(/bloom/lite/hybrids.webp)",
                   backgroundSize: "300% 200%",
                   backgroundPosition: (f % 3) * 50 + "% " + Math.floor(f / 3) * 100 + "%",
                 }

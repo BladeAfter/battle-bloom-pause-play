@@ -1,3 +1,4 @@
+import {lite} from "../../../src/lib/graphics";
 import React from "react";
 import { flowerArt } from "./botanical";
 // Perspective projection keeps the paired strands on opposite sides of each rung.
@@ -7,7 +8,7 @@ function SeedHelix() {
     const el = ref.current!,
       ctx = el.getContext("2d");
     if (!ctx) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = lite() || matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0,
       last = -100;
     function paint(c: CanvasRenderingContext2D, ms: number) {
@@ -59,7 +60,7 @@ export function Guardians({ begin }: { begin: () => Promise<void> }) {
     <div className="awakening" role="dialog" aria-modal="true" aria-labelledby="guardianTitle">
       <div className="firstScene">
         <div className="firstHeading">
-          <img draggable={false} src="./bloom/mutabloom.webp" alt="Muta Bloom" />
+          <img draggable={false} src="./bloom/lite/mutabloom.webp" alt="Muta Bloom" />
           <h2 id="guardianTitle">Seus primeiros guardiões</h2>
           <p>Toda grande evolução começa com uma única semente.</p>
         </div>

@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../../.lovable/imports/mutant-garden/localized */
+import {lite} from "@/lib/graphics";
 import { useEffect, useRef, useState, type ReactNode, type MutableRefObject } from "react";
 import type { World } from "@/lib/exploration.functions";
 import { atlasEffects, places } from "./atlas";
@@ -45,7 +46,7 @@ export function WorldMap({
     [smooth, ease] = useState(false);
   const [low, reduce] = useState(() => {
     const fallback =
-      matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.hardwareConcurrency <= 2;
+      lite() || matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.hardwareConcurrency <= 2;
     try {
       return fallback || localStorage.getItem("bloom.world.reduced") === "1";
     } catch {

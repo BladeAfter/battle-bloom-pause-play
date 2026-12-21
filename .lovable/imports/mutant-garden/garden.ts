@@ -9,9 +9,8 @@ import { plantForms, type Finish } from "./plant-geometries.ts";
 import { guards, renderRiotPolice } from "./riot-zombie.ts";
 export { colors };
 const { sin, cos, PI } = Math;
-export function garden() {
-  const canvas = document.querySelector("canvas")!,
-    r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }),
+export function garden(canvas:HTMLCanvasElement) {
+  const r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }),
     scene = new T.Scene(),
     cam = new T.OrthographicCamera(-6, 6, 4, -4, 0.1, 80);
   cam.position.set(0, 0, 20);
@@ -30,7 +29,9 @@ export function garden() {
   const guard=guards(scene);
   const forms = plantForms();
   // One shared material per finish keeps the organic plants cheap to draw.
-  const environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+  const generator=new T.PMREMGenerator(r),room=new RoomEnvironment();
+  const environment=generator.fromScene(room,0.04).texture;
+  generator.dispose();room.dispose();
   const finishes = new Map<Finish, T.Material>();
   function organic(finish: Finish) {
     const cached = finishes.get(finish);
@@ -495,57 +496,9 @@ export function garden() {
         part("#ff816e", sin(a) * 0.48, 0.62 + cos(a) * 0.47, 0.22, 0.025, 0.08, 0.025, -a, 1);
       }
   }
-  let sx = 1,
-    sy = 1,
-    center = 0,
-    hover = [-1, -1];
-  function pick(x: number, y: number) {
-    return [
-      Math.round((x - innerWidth / 2) / sx + 4),
-      Math.round((y - center) / sy + 2),
-    ];
-  }
-  canvas.onpointermove = (e) => (hover = pick(e.clientX, e.clientY));
-  canvas.onpointerleave = () => (hover = [-1, -1]);
-  const lawn = document.getElementById("lawn")!;
-  // Observe controls only when laid out, never force layout on every WebGL frame.
-  let topEdge=0,handEdge=0;
-  const observer=new ResizeObserver(()=>{
-    const hud=document.querySelector(".battle-hud");
-    const hand=document.querySelector(".hand");
-    if(!hud||!hand)return;
-    topEdge=Math.max(hud.getBoundingClientRect().bottom,document.querySelector(".base-health")?.getBoundingClientRect().bottom??0);
-    handEdge=hand.getBoundingClientRect().top;
-  });
-  function observeBattle(el:HTMLElement|null){
-    observer.disconnect();
-    topEdge=handEdge=0;
-    if(!el)return;
-    observer.observe(el);
-    document.querySelectorAll(".battle-hud,.base-health,body").forEach(node=>observer.observe(node));
-  }
-  for (let j = 0; j < 45; j++) lawn.append(document.createElement("i"));
-  function draw(g: Game, t: number, q: number, show: boolean) {
-    if (show) return;
+  function draw(g:Game,t:number,q:number,sx:number,sy:number,center:number){
     reset();
-    const w = innerWidth,
-      h = innerHeight;
-    const compact=w<=.73*h;
-    const top=topEdge||Math.max(46,.14*h);
-    const bottom=handEdge||h-(compact?.32:.23)*h;
-    const room=Math.max(1,bottom-top);
-    sx=Math.min(w/(compact?11.27:11.61),h/6.32);
-    sy=Math.min(h/7.87,sx*1.16,Math.max(1,(room-8)/5));
-    center=compact?(top+bottom)/2+Math.min(room*.04,Math.max(0,(room-5*sy)/2-3)):Math.min(h*.481,bottom-2.5*sy-4);
-    const rootStyle=document.documentElement.style;
-    rootStyle.setProperty("--row",sy+"px");
-    rootStyle.setProperty("--board-top",(center-2.5*sy)+"px");
-    rootStyle.setProperty("--board-bottom",(center+2.5*sy)+"px");
-    rootStyle.setProperty("--controls-top",top+"px");
-    rootStyle.setProperty("--base-left", `${w / 2 - 5.8 * sx}px`);
-    rootStyle.setProperty("--base-top", `${center + .4 * sy}px`);
-    rootStyle.setProperty("--base-width", `${1.34 * sx}px`);
-
+    const w=innerWidth,h=innerHeight,compact=w<=.73*h;
     let ratio = Math.min(devicePixelRatio, [1, compact?1.8:1.4, 2, 2.5][q]);
     if (
       canvas.width !== Math.floor(w * ratio) ||
@@ -556,19 +509,6 @@ export function garden() {
     }
     const v = sy / sx,
       u = Math.min(1, v * 0.907);
-    Object.assign(lawn.style, {
-      width: 9 * sx + "px",
-      height: sy * 5 + "px",
-      top: center + "px",
-      filter: [
-        "none",
-        "hue-rotate(65deg) brightness(.65) saturate(.78)",
-        "hue-rotate(110deg) saturate(.43) brightness(1.27)",
-      ][g.config.biome],
-    });
-    for (let j = 0; j < 45; j++)
-      lawn.children[j].className =
-        j % 9 === hover[0] && Math.floor(j / 9) === hover[1] ? "focus" : "";
     Object.assign(cam, {
       left: -w / sx / 2,
       right: w / sx / 2,
@@ -710,11 +650,5 @@ export function garden() {
     mesh.flush();
     r.render(scene, cam);
   }
-  return {
-    draw,
-    observeBattle,
-    pick,
-    cell: (x:number,y:number)=>[innerWidth/2+(x-4)*sx,center+(y-2)*sy,Math.min(sx,sy)],
-    highlight: (x: number, y: number) => (hover = pick(x, y)),
-  };
+  return {draw,dispose(){r.dispose();r.forceContextLoss();}};
 }

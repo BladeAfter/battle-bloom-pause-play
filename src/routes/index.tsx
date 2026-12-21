@@ -1,3 +1,5 @@
+import {lite} from "@/lib/graphics";
+import phrases from "@/lib/mutabloom-locales.json";
 import {guideFn} from "@/lib/guide.functions";
 import {genesisFn} from "@/lib/genetic.functions";
 import { Awakening, type Phase } from "@/components/Awakening";
@@ -59,6 +61,7 @@ function Index() {
   const christmas = useServerFn(christmasFn);
   const saveTeam = useServerFn(updateDeckFn);
   const [walletMode, show] = useState<"guest" | "event" | "guide" | null>(null);
+  useEffect(()=>{frame.current?.contentDocument?.documentElement.toggleAttribute("data-covered",exploring||!!walletMode)},[exploring,walletMode]);
   const [progress, setProgress] = useState(1);
   const [phase, setPhase] = useState<Phase | null>("identify");
   const [attempt, setAttempt] = useState(0);
@@ -90,11 +93,14 @@ function Index() {
   const experiment = useServerFn(hybridLabFn);
   useEffect(() => {
     // A cached iframe may finish before the parent hydrates.
-    if (frame.current?.contentDocument?.readyState === "complete") connectGame();
+    window.addEventListener("mutant-runtime-ready", connectGame);
+    const doc=frame.current?.contentDocument;
+    if (doc?.documentElement.dataset["runtime"] || doc?.readyState==="complete") connectGame();
+    return ()=>window.removeEventListener("mutant-runtime-ready", connectGame);
   }, [attempt]);
   useEffect(() => {
     if (!phase || phase === "error" || phase === "telegram" || phase === "reveal") return;
-    const watchdog = window.setTimeout(() => setPhase("error"), 30000);
+    const watchdog = window.setTimeout(() => setPhase("error"), lite()?90000:30000);
     return () => clearTimeout(watchdog);
   }, [phase, attempt]);
   useEffect(() => {
@@ -149,6 +155,7 @@ function Index() {
     }
     Object.assign(target, {
       mutantCloud: {
+        phrases,
         launch: report,
         guide:(data:Parameters<typeof guide>[0]["data"])=>guide(frameRequest(data)),
         odds:async()=> (await sanctuary({data:{action:"state",request:crypto.randomUUID(),count:1,slot:0}})).weights,

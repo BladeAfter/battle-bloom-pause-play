@@ -38,7 +38,7 @@ export function readLanguage() {
 export function translate(value: string, index: number): string {
   if (index === 15 || !value || !/\p{L}/u.test(value)) return value;
   const key = value.trim().replace(/\s+/g, " ");
-  const hit = Object.hasOwn(table, key) ? table[key]?.[index] : undefined;
+  const hit = Object.prototype.hasOwnProperty.call(table, key) ? table[key]?.[index] : undefined;
   if (hit) return value.replace(value.trim(), () => hit);
   // Composite labels retain numeric values and punctuation.
   const parts = value.split(/(\s*[·•]\s*|\d+(?:[.,]\d+)?)/);

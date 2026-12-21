@@ -1,3 +1,4 @@
+import {ensureUUID} from "../lib/webview-compat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -17,6 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/hooks/use-language";
 
+ensureUUID();
 function NotFoundComponent() {
   const t = useT();
   return (

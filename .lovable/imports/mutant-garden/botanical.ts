@@ -3,7 +3,7 @@ export const flowerCell = (id: number) => (id === 22 ? 5 : id === 23 ? 1 : id);
 export function flowerArt(id: number) {
   const cell = flowerCell(id);
   return {
-    backgroundImage: "url(/bloom/plants.webp)",
+    backgroundImage: "url(/bloom/lite/plants.webp)",
     backgroundSize: "600% 400%",
     backgroundPosition: (cell % 6) * 20 + "% " + (Math.floor(cell / 6) * 100) / 3 + "%",
     ...(cell === id

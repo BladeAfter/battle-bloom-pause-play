@@ -47,7 +47,7 @@
   content: "";
   position: absolute;
   inset: -18px;
-  background: url(/bloom/atlas-small.webp) center/100% 100%;
+  background: url(/bloom/lite/atlas-small.webp) center/100% 100%;
   opacity: 0.44;
   filter: blur(12px);
   pointer-events: none;
@@ -55,7 +55,7 @@
 .terrain {
   background:
     url(/bloom/atlas.webp) center/cover,
-    url(/bloom/atlas-small.webp) center/cover;
+    url(/bloom/lite/atlas-small.webp) center/cover;
   will-change: transform;
 }
 .terrain canvas {
@@ -220,3 +220,4 @@
 .atlasBar {
   z-index: 2;
 }
+html[data-quality="0"] .worldMap .terrain{background-image:url(/bloom/lite/atlas-small.webp)}

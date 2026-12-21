@@ -333,7 +333,7 @@ footer button {
   margin: auto;
   width: min(6.8vh, 95%);
   aspect-ratio: 1;
-  background-image: url("./bloom/plants.webp");
+  background-image: url("./bloom/lite/plants.webp");
   background-size: 600% 400%;
   filter: drop-shadow(0 2px 1px #45280069);
 }
@@ -420,7 +420,7 @@ body:before {
   inset: -35px;
   background:
     linear-gradient(#082a26a1, #0c241aea),
-    var(--garden) center/cover;
+    #14392e;
   filter: blur(11px);
 }
 .seed {
@@ -541,7 +541,7 @@ body:before {
 }
 :root {
   --cover: url(COVER_URL);
-  --garden: url(LAWN_URL);
+  --garden: radial-gradient(ellipse,#518544,#183b2b);
   --icons: url(ICONS_URL);
 }
 .seed,
@@ -2565,7 +2565,7 @@ section article {
 .intermission article>.go{width:64%;margin-left:4%}
 @media(max-height:430px){.intermission h2{padding-top:14px;font-size:24px}.pause-stage{padding-bottom:7px;margin-bottom:4px}.intermission p{margin:6px 0}.campaign-board h2{display:none}.campaign-board .map-surface{height:clamp(151px,calc(94dvh - 178px),242px)}.campaign-board .sector-switch{justify-content:flex-start}.destination{min-height:50px;padding-top:6px}.campaign-panel article>.go{margin-bottom:8px}}
 .base-health{width:clamp(151px,20vw,194px);padding:7px 10px 8px 33px;border-radius:22px 12px 12px 22px;background:linear-gradient(#21423dea,#091f22ed);border:1px solid #d8b36a;box-shadow:inset 0 2px #ffffff20,0 3px 7px #0006;left:7px;top:max(6px,env(safe-area-inset-top))}
-.base-health:before{content:"";position:absolute;left:3px;top:4px;width:27px;height:27px;background:url(./bloom/plants.webp) 60% 0/600% 400%}
+.base-health:before{content:"";position:absolute;left:3px;top:4px;width:27px;height:27px;background:url(./bloom/lite/plants.webp) 60% 0/600% 400%}
 .base-health>div:first-child{flex-direction:row;justify-content:space-between;align-items:center}
 .base-health span{font-size:9px;letter-spacing:0}
 .base-health span small{font-size:8px;margin-left:0}
@@ -2649,7 +2649,7 @@ section article {
 @media(max-height:430px){.campaign-board .map-surface{height:clamp(151px,calc(94dvh - 178px),242px)}}
 
 /* Battle controls */
-.relic{display:block;background:url(./bloom/hud.webp) 0 0/300% 200%;aspect-ratio:1;flex:none;filter:drop-shadow(0 2px 2px #001a25b5)}
+.relic{display:block;background:url(./bloom/lite/hud.webp) 0 0/300% 200%;aspect-ratio:1;flex:none;filter:drop-shadow(0 2px 2px #001a25b5)}
 .top.battle-hud{--dial:clamp(36px,6.5vh,54px);position:fixed;z-index:18;top:max(5px,env(safe-area-inset-top));gap:clamp(5px,1vw,12px);padding:0;border:none;box-shadow:none;background:none;width:max-content;text-shadow:0 2px 2px #031724;font-size:14px}
 .battle-hud>div,.battle-hud button{margin:0;height:var(--dial);display:flex;justify-content:center;align-items:center;gap:5px;background:linear-gradient(160deg,#23504c,#082a31 58%,#051a23);border:1.5px solid #edc67e;border-radius:calc(var(--dial) * .36);box-shadow:0 0 0 1px #4f3417,0 3px 0 #201d16cc,inset 0 2px 1px #ffffff38,0 5px 9px #00141a66;padding:0 10px;color:#fff3cf;text-shadow:0 2px 2px #052022}
 .battle-hud .charge-bank{border-radius:30px 13px 13px 30px;padding:0 11px 0 0;gap:2px;text-align:left}
@@ -2670,7 +2670,7 @@ footer.hand:not(.home){--h:clamp(61px,15.6vh,121px);bottom:max(3px,env(safe-area
 footer.hand:not(.home) .row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(96vw,calc(var(--h) * 7.75));gap:clamp(2px,.5vw,7px);margin:0 auto;align-items:end}
 .hand .tip{display:flex;align-items:center;gap:9px;max-width:96%;border-radius:16px;padding:4px 12px;background:linear-gradient(#153c38f5,#052027f5);border:1px solid #dfbd79a6;box-shadow:0 3px 7px #0004;color:#fff6dc;text-shadow:0 1px #000;margin:0 auto max(6px,1vh);font-size:clamp(10px,1.6vh,14px);font-weight:700}
 .hand .tip b{white-space:nowrap;filter:brightness(1.32)}
-.hand .row button.seed{position:relative;isolation:isolate;display:block;container-type:inline-size;padding:0;margin:0;min-width:0;max-width:none;width:100%;height:var(--h);border:none;background:transparent url(./bloom/hud.webp) 0 100%/300% 200% no-repeat;box-shadow:none;text-shadow:0 2px 2px #001713;filter:drop-shadow(0 3px 2px #011e15b3);overflow:visible;transition:transform .15s,filter .2s}
+.hand .row button.seed{position:relative;isolation:isolate;display:block;container-type:inline-size;padding:0;margin:0;min-width:0;max-width:none;width:100%;height:var(--h);border:none;background:transparent url(./bloom/lite/hud.webp) 0 100%/300% 200% no-repeat;box-shadow:none;text-shadow:0 2px 2px #001713;filter:drop-shadow(0 3px 2px #011e15b3);overflow:visible;transition:transform .15s,filter .2s}
 .hand .row button.pulse-tool{background-position:50% 100%}
 .hand .row button.remove-tool{background-position:100% 100%}
 .hand .seed>*{pointer-events:none}
@@ -2693,7 +2693,7 @@ footer.hand:not(.home) .row{display:grid;grid-template-columns:repeat(8,minmax(0
 @media(max-width:350px){.battle-hud .tempo{padding-inline:5px}.top.battle-hud{--dial:38px;gap:5px}.hand .tip{font-size:10px}}
 @media(min-width:540px) and (max-width:690px) and (orientation:landscape){.top.battle-hud{left:auto;right:8px;transform:none}.base-health{top:6px;transform:scale(.85);transform-origin:top left}}
 @media(orientation:landscape) and (max-height:440px){.hand .tip{max-width:99%;font-size:clamp(8px,1.55vw,10px);padding-inline:6px}}
-.base-health:before{background:url(./bloom/wall.webp) 0 50%/500% 340%}
+.base-health:before{background:url(./bloom/lite/wall.webp) 0 50%/500% 340%}
 .base-health span{letter-spacing:0;font-size:9px;text-transform:none}
 .base-health>div:first-child{gap:6px}
 .hand .pulse-tool.cooling>.relic{filter:brightness(.82) saturate(.95) drop-shadow(0 0 4px #e0a5ff)!important}
@@ -2788,7 +2788,7 @@ html:not(.missing-icons) .game-art[data-art="2"]{clip-path:inset(0 0 0 10%)}
 .haven .haven-bar button.resource-pill:not(:first-child,:last-child){--edge:#67eab1;--shine:#184733;flex:none;padding:0 clamp(8px,2vw,16px) 0 5px;gap:5px;min-height:clamp(30px,5dvh,43px);border:1px solid transparent;background:linear-gradient(var(--shine),#031b20 77%) padding-box,linear-gradient(#ffe9a7,#7e5b34 62%,#cbb177) border-box;color:#fff5c8;box-shadow:0 3px 5px #0007,inset 0 2px 3px #fff2;font-variant-numeric:tabular-nums}
 .haven .haven-bar button.amber-pill:not(:first-child,:last-child){--shine:#553619;--edge:#ffba35}
 .haven-bar .resource-pill :is(i,svg){width:clamp(20px,3.9dvh,34px);height:clamp(20px,3.9dvh,34px);color:#b7ff70;filter:drop-shadow(0 0 3px var(--edge));transform:rotate(28deg)}
-.haven-bar .amber-pill i{background:url(./bloom/genesis.webp) 0 0/300% 200%;transform:none}
+.haven-bar .amber-pill i{background:url(./bloom/lite/genesis.webp) 0 0/300% 200%;transform:none}
 canvas.organism{position:static;display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}
 .lab-modes,.gene-tabs,.gene-input,.gene-strip{display:flex;gap:5px;min-width:0}
 .lab-modes{grid-column:1/-1;padding:4px 0;flex:none}
@@ -2819,7 +2819,7 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 .garden-badge:focus-visible{outline:2px solid #ffeb94}
 .garden-face{height:100%;aspect-ratio:1;display:inline-grid;place-items:center;position:relative;flex:none;border:1px solid;border-radius:50%;background:radial-gradient(#449981,#051920);box-shadow:0 0 0 2px #eeb859,0 0 8px #ffcf6980}
 .garden-face>i,.garden-face>img,.garden-face>canvas.organism{position:absolute;z-index:1;inset:11% 13% 15%;width:74%;height:74%;object-fit:contain;pointer-events:none}
-.garden-face:after{content:"";position:absolute;inset:-14%;background:url(./bloom/genesis.webp) 100% 0/300% 200%;pointer-events:none}
+.garden-face:after{content:"";position:absolute;inset:-14%;background:url(./bloom/lite/genesis.webp) 100% 0/300% 200%;pointer-events:none}
 .garden-badge span{flex:1;min-width:0}
 .haven-bar .garden-badge small{display:flex;align-items:center;gap:5px;color:#ffe6a2;font-size:10px;margin-top:3px}
 .garden-badge progress,.player-sheet progress{position:static;width:100%;min-width:0;height:7px;border:none;background:#04181a;border-radius:5px;overflow:hidden;accent-color:#91f33b;flex:1}
@@ -2835,7 +2835,7 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 .avatar-grid .garden-face{height:50px;display:grid;margin:6px auto 13px;width:50px}
 .player-stats b{display:block;font-size:17px;color:#ffda87}
 .level-up{position:fixed;z-index:160;left:50%;top:25%;transform:translateX(-50%);background:#082d27ed;border:1px solid #ffda69;box-shadow:0 0 30px #ffc52c99;border-radius:25px;padding:14px;pointer-events:none;color:#ffdf76}
-.level-up i{position:absolute;left:50%;top:50%;width:13px;height:13px;background:url(./bloom/genesis.webp) 0 0/300% 200%;animation:award 1.3s ease-out 2}
+.level-up i{position:absolute;left:50%;top:50%;width:13px;height:13px;background:url(./bloom/lite/genesis.webp) 0 0/300% 200%;animation:award 1.3s ease-out 2}
 @keyframes award{to{transform:translateX(120px) rotate(180deg);opacity:0}}
 .workshop .genome .gene-strip button{border-radius:12px;padding:5px 8px}
 .workshop .genome .gene-categories button{min-height:32px;min-width:auto;display:block;white-space:nowrap}
@@ -3057,3 +3057,24 @@ canvas.organism{position:static;display:block;width:100%;height:auto;aspect-rati
 .haven .royal-go{width:100%;margin-top:12px;border-radius:20px;padding:11px;color:#401507;background:linear-gradient(#fff494,#ffa51f);font-size:15px}
 @media(max-aspect-ratio:1/1){.haven .haven-title{top:12%;height:16%}}
 @media(min-aspect-ratio:1/1) and (min-width:600px){.royal{left:calc(2% + 182px);top:calc(max(1vh, env(safe-area-inset-top)) + 3.5vh - 17px)}}
+
+body>canvas[hidden]{display:none!important}
+#lawn:empty:before,body:not(:has(.battle-hud)) #lawn:before{background-image:none}
+html[data-quality="0"] {--garden:radial-gradient(ellipse,#518544,#183b2b)}
+html[data-quality="0"] .haven *,html[data-quality="0"] .ly-dust,html[data-quality="0"] .hand *{animation:none!important;backdrop-filter:none!important}
+html[data-quality="0"] .haven .vista svg{display:none}
+html[data-battle="yes"]:not([data-quality="0"]) { --garden: url(LAWN_URL); }
+html[data-covered] * {animation-play-state:paused!important}
+.lite-info{display:block;color:#afffe0;font:600 12px system-ui;margin:4px}
+html[data-quality="0"][data-battle] body:before {
+  inset:0;
+  background:linear-gradient(#031f23aa,#12351f54,#041718c9),url(./bloom/lite/raid-duel.webp) center/cover;
+  filter:none;
+}
+html[data-quality="0"] #lawn:before {
+  inset:-5% -6%;
+  border-radius:10%;
+  background:radial-gradient(ellipse,#578e41f2,#21462ae8 67%,#102e23a6);
+  box-shadow:inset 0 0 16px #071c16,0 5px 16px #0215157a;
+}
+html[data-quality="0"] #lawn i {border:1px solid #deffb014}

@@ -64,7 +64,7 @@ export function Awakening({
       </div>
       <div className="bloomOpening">
         <div>
-          <img alt="Muta Bloom" src="/bloom/mutabloom.webp" fetchPriority="high" />
+          <img alt="Muta Bloom" src="/bloom/lite/mutabloom.webp" fetchPriority="high" />
         </div>
         <span>EVOLUTION HAS NO LIMITS</span>
       </div>

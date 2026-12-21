@@ -153,7 +153,7 @@ export function renderBattle(canvas: HTMLCanvasElement, get: () => Scene) {
   return animate(canvas, get().reduced, (c, width, height, t, delta, sparse) => {
     const s = get(),
       b = s.battle,
-      low = s.reduced;
+      low = sparse || s.reduced;
     const prep = s.stage === "prepare",
       intro = s.stage === "intro",
       end = s.stage === "results";

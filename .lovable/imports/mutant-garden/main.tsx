@@ -1,3 +1,5 @@
+import {ensureUUID} from "../../../src/lib/webview-compat";
+import {graphics,applyGraphics} from "../../../src/lib/graphics";
 import {path,type GuideEvent,type Guide} from "../../../src/lib/guide";
 import {Coach,Lesson,lyra,say} from "./mentor";
 import {Christmas,Meadow,Team,type Collection} from "./season"
@@ -34,7 +36,8 @@ import {
   spawn,
   type Game,
 } from "./game.ts";
-import { garden, colors } from "./garden.ts";
+import { garden, colors } from "./board.ts";
+ensureUUID();
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
@@ -100,14 +103,6 @@ const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.diff
 let syncing=false;
 let opening=true;
 let revealOnPaint=false;
-async function prepareGarden(){
-  let decoded=0;
-  await Promise.all(["haven","mutabloom","garden-store","garden-lab","garden-green"].map(name=>{
-    const image=new Image();
-    image.src="./bloom/"+name+".webp";
-    return image.decode().then(()=>cloud()?.launch?.("garden",70+5*++decoded));
-  }));
-}
 let syncFailure="";
 let retries=0;
 let retryTimer:number|undefined;
@@ -138,7 +133,7 @@ async function syncCloud() {
         bridge.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined).finally(advance),
         bridge.identity(null).catch(()=>undefined).finally(advance)
       ]);
-      saved.q=account.preferences.quality; sound=account.preferences.sound;
+      saved.q=graphics(account.preferences.quality);applyGraphics(saved.q); sound=account.preferences.sound;
       saved.friends=account.friends;
       chooseLanguage(account.preferences.language);
       stage=account.preferences.stage;
@@ -151,7 +146,7 @@ async function syncCloud() {
     }
     if(opening && cloud()?.launch){
       cloud()?.launch?.("garden",70);
-      await prepareGarden();
+
       cloud()?.launch?.("prepare",98);
       revealOnPaint=true;
     }
@@ -179,8 +174,9 @@ let saved = {
   findings: [] as Finding[],pending:-1,
   deck: base,
   last: Date.now(),
-  q: 1,
+  q: graphics(),
 };
+applyGraphics(saved.q);
 // The previous mg1 save stays untouched for a reviewed legacy import.
 // A guest can try combat, but cannot earn or spend account resources.
 function player():Player{
@@ -1132,7 +1128,7 @@ function UI({prepared}: {prepared:boolean}) {
                         className={saved.q === i ? "chosen" : ""}
                         key={i}
                         onClick={() => {
-                          saved.q = i;
+                          saved.q = i;applyGraphics(i,true);if(!i)view.drop();
                           persist();
                         }}
                       >
@@ -1140,6 +1136,7 @@ function UI({prepared}: {prepared:boolean}) {
                       </button>
                     ))}
                     </div>
+                    {(saved.q===0||view.failed())&&<small className="lite-info">{view.failed()&&saved.q>0?say("3D indisponível · usando 2D","3D unavailable · using 2D"):say("2D · 20 FPS · economia de dados","2D · 20 FPS · data saver")}</small>}
                     <label className="language-select">
                       Idioma
                       <select value={locale()} onChange={e=>{chooseLanguage(e.currentTarget.value);persist()}}>
@@ -1205,7 +1202,7 @@ document.onvisibilitychange = () => {
 let previousLevel=0,celebrateUntil=0,previousOwner=""
 function frame(t: number) {
   requestAnimationFrame(frame);
-  if (document.hidden) return;
+  if (document.hidden || document.documentElement.hasAttribute("data-covered")) {last=t;return;}
   const guide=account?.guide;
   if(guide&&!dismissed&&!syncing&&!opening&&!guide.skipped&&!guide.paused&&!guide.finished&&lesson<0&&mode==="home")openLesson(guide.at);
   if(lesson===6&&!saving&&!lessonError){
@@ -1258,11 +1255,11 @@ function frame(t: number) {
     }
   }
   last = t;
-  if (t - render >= 1000 / (saved.q < 2 ? 30 : 60) - 1) {
+  if (t - render >= 1000 / (saved.q===0?20:saved.q===1?30:60) - 1) {
     view.draw(g, g.t + (ws ? 0 : acc / 1000), saved.q, !["play", "pause"].includes(mode));
     render = t;
   }
-  if (t - ui > 65) {
+  if (t - ui > (mode==="play"?65:saved.q===0?150:95)) {
     if(!syncing&&(mode==="home"||mode==="lab"||g.end)){
      const profile=player(),n=profile.progress.level
      if(profile.identity.tag!==previousOwner){previousOwner=profile.identity.tag;previousLevel=0}
@@ -1293,3 +1290,7 @@ if (
   });
 }
 requestAnimationFrame(frame);
+
+// Let authentication start before slow image downloads finish.
+document.documentElement.dataset["runtime"]="ready";
+if(window.parent!==window)try{window.parent.dispatchEvent(new Event("mutant-runtime-ready"))}catch{}

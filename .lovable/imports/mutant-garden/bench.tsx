@@ -13,7 +13,7 @@ import {
 } from "./fusion.ts";
 import { rarities, plantStats } from "./genetics.ts";
 import { seeds } from "./game.ts";
-import { colors } from "./plant-anatomy.ts";
+import { colors } from "./colors.ts";
 const traits: Record<number, string> = {
   0: "Queimadura",
   1: "Gelo",

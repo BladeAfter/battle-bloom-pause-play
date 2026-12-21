@@ -2,13 +2,8 @@ import * as T from "three";
 import { rarities } from "./genetics.ts";
 import { F } from "./plant-geometries.ts";
 
-export const colors = [
-  "#ff582d", "#5eeaff", "#f9da37", "#cb9262", "#bf65eb", "#ffbc18",
-  "#ed2956", "#ff427b", "#9870ed", "#ff9225", "#73f5ff", "#fb4724",
-  "#b1f451", "#d4aeff", "#6ff090", "#caff29", "#be874e", "#a7aaff",
-  "#f354bd", "#9476ff", "#fff2ed", "#61ffd7", "#76ffbc", "#de9cff",
-];
-
+import {colors} from "./colors";
+export {colors};
 /** Height, in plant units, where each species releases its projectile. */
 export const muzzle = [
   0.66, 0.68, 0.62, 0.5, 0.78, 0.7, 0.62, 0.74, 0.62, 0.84, 0.6,
