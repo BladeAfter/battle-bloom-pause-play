@@ -144,7 +144,7 @@ export function Wallet({
     const account=connector?.account;
     if(!s?.withdraw||pending||!account||account.chain!==TON_CHAIN)return;
     if (!destination || account.address !== displayedAccount) return;
-    if(!window.confirm(`${t("Confirmar saque")}\n${destination}\n${formatTon(withdrawalQuote(BigInt(input||0)).net)}`))return;
+    if(!window.confirm(`${t("Confirmar saque")}\n${formatTon(withdrawalQuote(BigInt(input||0)).net)}`))return;
     mark(true);note("");
     withdrawalId.current??=crypto.randomUUID();
     try {
@@ -503,7 +503,6 @@ export function Wallet({
                 {s?.limits && <p role="status">{remaining < 1000000000n || n*100000n > remaining
                   ? t("Limite disponível abaixo do saque")
                   : n > BigInt(s.ep) ? t("Saldo insuficiente") : n > 0n && n < 10000n ? t("Mínimo")+" 1 TON" : ""}</p>}
-                {online&&destination&&<code style={{overflowWrap:"anywhere"}}>{destination}</code>}
                 <button className="vault-action" disabled={!destination||!s?.withdraw||!online||wrongNetwork||pending||n<10000n||n>available}
                    onClick={()=>void requestWithdrawal()}>
                  <Currency kind="ep"/>
@@ -515,7 +514,7 @@ export function Wallet({
               <>
                 {s.manualRequests?.map(o=><details className="vault-event withdraw" key={o.id}>
                   <summary><Upload/>{t("Saque manual")} · {formatTon(BigInt(o.net_nano))}</summary>
-                  <p>{o.ep} EP · {t(({pending:"Pendente",paid:"Pago",rejected:"Recusado",cancelled:"Cancelado",canceled:"Cancelado"} as Record<string,string>)[o.status] ?? o.status)}</p><p>{o.address}</p>
+                  <p>{o.ep} EP · {t(({pending:"Pendente",paid:"Pago",rejected:"Recusado",cancelled:"Cancelado",canceled:"Cancelado"} as Record<string,string>)[o.status] ?? o.status)}</p>
                   <p>{t("Taxa")} 10% · {formatTon(BigInt(o.fee_nano))}</p>
                   <p>{t("Aviso ao administrador")} · {t(o.notification_status==="sent"?"Enviado":"Pendente")}</p><small>ID {o.id}</small>
                 </details>)}
