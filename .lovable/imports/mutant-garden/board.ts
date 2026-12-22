@@ -270,7 +270,7 @@ export function garden() {
     }
     if (g.n < count(g)) {
       ctx.fillStyle = "#ffad55";
-      ctx.fillText("◀", X(4) + 4.65 * sx, Y(lane(g.n)));
+      ctx.fillText("◀", X(4) + 4.65 * sx, Y(g.firstDefense ? 2 : lane(g.n)));
     }
   }
   return {

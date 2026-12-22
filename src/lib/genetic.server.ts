@@ -89,7 +89,10 @@ export async function readGarden(db:Db,userId:string) {
     db.from("game_config").select("value").eq("key","difficulty").single(),
   ]);
   if (rules.error) throw Error("Dificuldade indisponível");
-  return {...roster.garden,difficulty:difficultySchema.parse(rules.data.value)};
+  const prefs=roster.profile.game_preferences;
+  const languageUnset=!(prefs && typeof prefs==="object" && "selectedAtLevel" in prefs);
+  const firstDay=Date.parse(roster.profile.created_at)>Date.now()-86400000;
+  return {...roster.garden,languageUnset,firstDay,difficulty:difficultySchema.parse(rules.data.value)};
 }
 
 export async function readGeneticState(db: Db, userId: string): Promise<GeneticState> {
@@ -144,9 +147,18 @@ export async function readGeneticState(db: Db, userId: string): Promise<GeneticS
   };
 }
 
+// A single credit reference for the short first win, even across concurrent devices.
+export async function firstWinRef(owner:string) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("first-defense/v1/"+owner)));
+  bytes[6] = (bytes[6]! & 15) | 80;
+  bytes[8] = (bytes[8]! & 63) | 128;
+  return Array.from(bytes.slice(0,16),(x,i)=>([4,6,8,10].includes(i)?"-":"")+x.toString(16).padStart(2,"0")).join("");
+}
 export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, rules: { healthPerStage: number; baseEnemies: number }, baseLevel = 1, raid=-1, weights?:number[]) {
   const valid = victoryInputSchema.parse(input);
   const game = start(valid.deck, valid.stage, genetics, rules, baseLevel,raid);
+  if (valid.firstDefense && !game.firstDefense) throw Error("Invalid first defense");
+  let defended = false;
   const audit=measure(game);
   let cursor = 0;
   let previousTick = -1;
@@ -163,12 +175,14 @@ export function replayVictory(input: VictoryInput, genetics: GeneticSnapshot, ru
       const action = valid.actions[cursor]!;
       const {power,pulse}=game,n=game.p.length;
       act(game, action.i, action.x, action.y);
+      if (game.firstDefense && game.p.length>n && action.i===0 && action.y===2) defended=true;
       audit.action(action.i,action.x,action.y,power,pulse,n);
       cursor++;
     }
     if (valid.actions[cursor] && valid.actions[cursor]!.tick < game.step) throw new Error("Ação em um passo inválido");
     tick(game,audit.meter);
   }
+  if (game.firstDefense && !valid.loss && !defended) throw Error("Plante Brasa na fileira central");
   if (cursor !== valid.actions.length) throw new Error("Existem ações depois do encerramento");
   if (valid.loss ? game.base.hp > 0 || game.end !== "Base destruída" : game.end !== "Jardim protegido" || game.base.hp <= 0 || game.n !== count(game)) {
     throw new Error("O replay não comprova uma vitória");

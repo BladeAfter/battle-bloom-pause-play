@@ -51,6 +51,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if(new URL(request.url).pathname==="/internal/guardian-reminders"){
+        const {dispatchReminders}=await import("./lib/reminders.server");
+        return await dispatchReminders(request);
+      }
       if(new URL(request.url).pathname===manifestPath)return tonManifest(request);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

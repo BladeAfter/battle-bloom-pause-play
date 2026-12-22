@@ -35,12 +35,9 @@ const result = await build({
 const output = result.outputFiles[0];
 if (!output) throw new Error("O jogo não gerou o JavaScript esperado.");
 
-const world = "./bloom/lite/haven.webp";
 const icons = asset("mutant-premium-icons.webp");
 const html =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="theme-color" content="#102f27"><title>Muta Bloom</title><link rel="icon" href="./mutabloom-192.png"><link rel="preload" as="image" href="' +
-  world +
-  '"><link rel="preload" as="image" href="' +
   "./bloom/lite/mutabloom.webp" +
   '"><style>' +
   fs.readFileSync("sanctuary.css","utf8") +

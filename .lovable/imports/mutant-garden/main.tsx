@@ -1,6 +1,9 @@
 import {ensureUUID} from "../../../src/lib/webview-compat";
 import {graphics,applyGraphics,slowLink,economyFPS,preferredQuality} from "../../../src/lib/graphics";
 import {path,type GuideEvent,type Guide} from "../../../src/lib/guide";
+import {JourneyScreen} from "./journey";
+import {remaining,timer,type Season} from "./incubation";
+import {nextGift,type JourneyCommand,type Journey} from "../../../src/lib/journey";
 import {Coach,Lesson,lyra,say} from "./mentor";
 import {Christmas,Meadow,Team,type Collection} from "./season"
 import {Guardians} from "./guardians";
@@ -41,6 +44,7 @@ ensureUUID();
 const view = garden(),
   root = createRoot(document.getElementById("root")!);
 type CloudAccount = {
+  firstDefense?:boolean;
   recovered?: string[];
   guide?: Guide|null;
   vip?: import("../../../src/lib/vip").Vip | null;
@@ -56,6 +60,9 @@ let identity:Identity|undefined;
 let receipt:import("./rewards").Receipt|undefined, xpEarned=0;
 let ambassadorUntil=0
 type CloudBridge = {
+ planted?:()=>void;
+ journey?:(action:JourneyCommand)=>Promise<Journey|null>;
+ region?:(id:number)=>void;
  guide?:(data:GuideEvent)=>Promise<Guide>; guideWallet?:()=>void;guideMode?:(mode:number)=>void; odds?:()=>Promise<number[]|undefined>;
  launch?:(phase:"restore"|"garden"|"prepare"|"reveal"|"telegram"|"error",percent?:number)=>void;
  explore:(daily?:boolean)=>void;
@@ -84,7 +91,7 @@ let account: CloudAccount | null = null,
   defeatUntil = 0;
 const cloud = () => (window as any).mutantCloud as CloudBridge | undefined;
 function battleGenetics(): GeneticSnapshot {
-  const snapshot: GeneticSnapshot = { starterJourney:account?.profile.starterJourney,growth: [], rarity: [], implant: [] };
+  const snapshot: GeneticSnapshot = { starterJourney:account?.profile.starterJourney,firstDefense:account?.firstDefense,growth: [], rarity: [], implant: [] };
   for (const plant of account?.plants ?? []) {
     if(plant.representative===false)continue;
     snapshot.growth[plant.species] = plant.geneticStage;
@@ -101,8 +108,35 @@ function battleGenetics(): GeneticSnapshot {
   return snapshot;
 }
 const newBattle = () => start(saved.deck, stage, battleGenetics(), account?.difficulty, account?.profile.baseLevel ?? 1);
+let trail:Season|null=null;
+let trailSequence=0;
+let previewTrail=false;
+async function journeyCommand(action:JourneyCommand) {
+  const owner=account;
+  const seq=++trailSequence;
+  const state=await cloud()?.journey?.(action);
+  if(!state)throw Error("No journey");
+  if(owner!==account||seq!==trailSequence)throw Error("Refresh journey");
+  trail={...state,received:performance.now()};
+  if(action.op==="claim"){
+    if(action.day===1 && state.trained!=null && state.trained>=0){
+      const trained=account?.plants.find(p=>p.species===state.trained && p.representative!==false);
+      if(trained && trained.geneticStage===0)trained.geneticStage=1;
+    }
+    void syncCloud();
+  }
+}
+function refreshTrail() {
+  if(account?.profile.starterJourney && account.profile.highestStage>0)
+    void journeyCommand({op:"read"}).catch(()=>{});
+  else trail=null;
+}
+window.addEventListener("journey-refresh",refreshTrail);
 let syncing=false;
 let opening=true;
+let deferredHome=false;
+let guiding=false;
+let autoStart=false;
 let revealOnPaint=false;
 let syncFailure="";
 let retries=0;
@@ -121,6 +155,7 @@ async function syncCloud() {
     if(!current&&account)throw Error("garden-load");
 
     account=current;
+    refreshTrail();
     // Upgrade an open preview only if the player is still in the shop.
     if (account && mode === "store") cloud()?.go("/loja");
     if (account) {
@@ -128,12 +163,18 @@ async function syncCloud() {
       let restored=0;
       const advance=()=>cloud()?.launch?.("restore",45+6*++restored);
       const bridge = cloud()!;
-      [amber,records,library,identity] = await Promise.all([
-        bridge.amber().catch(()=>null).finally(advance),
+      const direct = opening && mode==="home" && account.firstDefense && account.profile.welcomePending &&
+        !account.guide?.at && !account.guide?.paused && !account.guide?.skipped && !account.guide?.finished;
+      if (!direct) {
+      const owner=account;
+      void bridge.amber().then(value=>{if(account===owner)amber=value}).catch(()=>{});
+      [records,library,identity] = await Promise.all([
+
         bridge.experiment("list",0,0,0).catch(()=>records).finally(advance),
         bridge.mutants({action:"list",id:crypto.randomUUID(),slot:-1}).catch(()=>undefined).finally(advance),
         bridge.identity(null).catch(()=>undefined).finally(advance)
       ]);
+      }
       saved.q=graphics(account.preferences.quality);applyGraphics(saved.q); sound=account.preferences.sound;
       saved.friends=account.friends;
       chooseLanguage(account.preferences.language);
@@ -142,12 +183,17 @@ async function syncCloud() {
       saved.level = account.profile.highestStage;
       saved.deck = [...account.profile.selectedDeck];
       saved.dna = account.profile.dnaSamples;
-      stage = account.profile.welcomePending?0:Math.min(stage, saved.level);
+      stage = account.profile.welcomePending && !saved.level?0:Math.min(stage, saved.level);
       if(account.recovered?.includes(matchId) && g.end==="Jardim protegido"){
         victoryState="Vitória já registrada.";
         if(g.raid<0 && saved.level>g.stage) nextStage=g.stage+1;
       }
-      if(mode!=="play")g = newBattle();
+      if(direct){
+        dismissed=true;
+        deferredHome=true;
+        play();
+      }else if(mode!=="play")g = newBattle();
+      if(!direct)deferredHome=false;
     }
     if(opening && cloud()?.launch){
       cloud()?.launch?.("garden",70);
@@ -295,6 +341,8 @@ function home() {
     ws = undefined;
   }
   mode = "home";help=false;
+  if(g.firstDefense)applyGraphics(saved.q);
+  if(deferredHome&&!syncing)queueMicrotask(()=>{if(mode==="home"&&deferredHome)void syncCloud()});
   if(syncFailure&&retries<2) queueMicrotask(retrySync);
   duoMatch = false;
   invite = "";
@@ -310,6 +358,9 @@ function play(raid=-1) {
   acc = 0;
   matchId = crypto.randomUUID();
   if(raid>=0)g=start(saved.deck,stage,battleGenetics(),account?.difficulty,account?.profile.baseLevel??1,raid)
+  guiding=g.firstDefense;
+  autoStart=g.firstDefense;
+  if(guiding){sel=5;applyGraphics(0)}
   if(account)void cloud()?.begin?.({matchId,stage,deck:saved.deck,mutantId:g.mutant?.id,raid}).catch(()=>note("Não foi possível iniciar a validação"))
   recordedActions = [];
   victoryState = "";receipt=undefined;xpEarned=0;
@@ -532,7 +583,7 @@ function GuideLayer() {
   if (lesson < 0) {
     if ((mode === "missions" || mode === "lab") && account)
       return <LocalHint key={mode} topic={mode === "lab" ? "lab" : "missions"} />;
-    if (mode !== "home" || opening || syncing) return null;
+    if (mode !== "home" || opening || syncing || previewTrail) return null;
     if (!help)
       return (
         <button
@@ -662,6 +713,10 @@ function place(e: { clientX: number; clientY: number }) {
   let [x, y] = view.pick(e.clientX, e.clientY);
   if (y < 0 || y > 4 || x < 0 || x > 8) return;
   if(lesson>=0)return trainPlace(x,y);
+  if(guiding && autoStart){
+    const lotus = g.p.some(p=>p.i===5);
+    if(y!==2 || x!==(lotus?2:0) || sel!==(lotus?0:5))return;
+  }
   if (sel >= 0 && g.p.some((p) => p.x === x && p.y === y))
     return note("Posição ocupada");
   if (sel >= 0 && g.power < combatSeed(g,sel)[2]) return note("Energia insuficiente");
@@ -670,7 +725,13 @@ function place(e: { clientX: number; clientY: number }) {
   if (ws) ws.send(JSON.stringify([sel, x, y]));
   else {
     if (account) recordedActions.push({ tick: g.step, seq: recordedActions.length, i: sel, x, y });
+    const initial=!g.p.length;
     act(g, sel, x, y);
+    if(account && g.stage===0 && g.raid<0 && initial && g.p.length)cloud()?.planted?.();
+    if(g.firstDefense){
+      if(sel===5 && guiding)sel=0;
+      if(g.p.some(p=>p.i===0 && p.y===2))autoStart=false;
+    }
   }
   tone(sel === -1 ? 140 : 420);
   if (sel < 0) sel = g.deck[0];
@@ -716,6 +777,14 @@ function share(text: string) {
   else window.prompt(t("Copie o convite"), text);
 }
 function go(v: string) {
+  if(v==="journey"){
+    if(!account?.profile.highestStage)return go("checkin");
+    previewTrail=true;
+    if(!trail || performance.now()-trail.received>15000)refreshTrail();
+    return;
+  }
+  if(v==="evolve")return cloud()?.go("/metamorfose");
+  if(["lands","raid","arena","clan"].includes(v))return cloud()?.region?.(({lands:0,raid:2,arena:4,clan:5})[v]!);
   if(v==="explore" || v==="checkin")return cloud()?.explore(v==="checkin");
   tone(480);
   if (v === "store") {
@@ -904,8 +973,9 @@ function UI({prepared}: {prepared:boolean}) {
     revealOnPaint=false;
     requestAnimationFrame(()=>cloud()?.launch?.("reveal",100));
   },[prepared]);
+  if(opening && window.parent!==window && !prepared)return null;
   if(lesson>=0&&(lesson<3||lesson>6))return null;
-  if(!dismissed&&!account?.guide&&account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
+  if(!dismissed&&!account?.guide&&!saved.level&&account?.profile.welcomePending&&!syncing)return <Guardians begin={async()=>{
     if(!account||!cloud()||syncing)throw Error("Busy")
     await cloud()!.welcome()
     account.profile.welcomePending=false
@@ -922,6 +992,12 @@ function UI({prepared}: {prepared:boolean}) {
   const baseRatio = Math.max(0, g.base.hp / g.base.maxHp);
   const baseCondition = baseRatio <= 0 ? "destroyed" : baseRatio <= .25 ? "critical" : baseRatio <= .5 ? "damaged" : baseRatio <= .75 ? "worn" : "intact";
   if (g.end === "Base destruída" && !defeatUntil) defeatUntil = performance.now() + 1400;
+  const teach=g.firstDefense && guiding && !g.end;
+  const hasLotus=g.p.some(p=>p.i===5);
+  const aim=autoStart?(hasLotus?2:0):6;
+  const [left,top,size]=view.cell(aim,2);
+  const [scoutX,scoutY,scoutSize]=view.cell(8,lane(g.n));
+  if(previewTrail)return <JourneyScreen state={trail} command={journeyCommand} go={go} close={()=>{previewTrail=false;home()}}/>;
   const battleVisible = playing && (!g.end || performance.now() < defeatUntil);
   return (
     <>
@@ -937,6 +1013,8 @@ function UI({prepared}: {prepared:boolean}) {
         "store", "missions", "events", "invites",
       ].includes(mode) && (
         <Lobby
+          trail={trail}
+          beginner={!!account?.profile.starterJourney && !account.vip?.level && saved.level<3}
           vip={account?.vip ?? null}
           player={player()}
           income={income}
@@ -968,16 +1046,32 @@ function UI({prepared}: {prepared:boolean}) {
             <div><span>Muralha Viva <small>Nv. {g.base.level}</small></span><b>{Math.ceil(g.base.hp).toLocaleString(locale())} / {g.base.maxHp.toLocaleString(locale())} HP</b></div>
             <div className="base-track"><i style={{ width: `${baseRatio * 100}%` }} /></div>
           </div>
-          <div className="scout">
+          {trail?.scout!=null && !ws && lesson<0 && g.raid<0 && g.n<count(g) &&
+            <div className="sprout-lane" aria-hidden style={{left:scoutX,top:scoutY,width:scoutSize,height:scoutSize}}>
+              <i style={flowerArt(trail.scout)}/>
+            </div>}
+          {teach ? <>
+            <div className="first-coach" role="status">
+              {lyra(autoStart?0:2)}
+              <span><b>LYRA · {t("Fase")} 1</b>
+              {autoStart ? hasLotus ? t("Toque no alvo para plantar Brasa. Ela ataca sozinha!") :
+                t("Toque no círculo. Lótus vai gerar energia para nós!") :
+                g.pulse>0 ? t("Defenda o jardim até o último zumbi!") :
+                g.e.length ? t("Use Pulso na fileira central para atingir os zumbis.") : t("Brasa dispara. Prepare o Pulso!")}</span>
+              <button aria-label={t("Pular")} onClick={()=>{guiding=false;autoStart=false}}>×</button>
+            </div>
+            {(autoStart || (sel===-1 && !g.pulse && g.e.length>0)) &&
+              <div className="ly-ring first-aim" style={{left,top,width:size,height:size}}/>}
+          </> : <div className="scout">
             <small>{stageName(g.stage)}</small>
             <div>
               {g.n < count(g)
-                ? t(enemies[enemyKind(g.n, count(g), g.stage)]!.name) +
+                ? t(enemies[g.firstDefense?0:enemyKind(g.n, count(g), g.stage)]!.name) +
                   t(" • Fileira ") +
-                  (lane(g.n) + 1)
+                  ((g.firstDefense?2:lane(g.n)) + 1)
                 : "Última onda"}
             </div>
-          </div>
+          </div>}
           {g.bossIntro > g.t && boss && (
             <div className="alpha-intro"><small>ABERRAÇÃO ALFA</small><strong>{enemies[boss.k]!.name}</strong><span>Fase {g.stage + 1} · prepare sua formação</span></div>
           )}
@@ -1001,18 +1095,20 @@ function UI({prepared}: {prepared:boolean}) {
               {lesson<0&&<button className="pause-dial" aria-label="Pausa" onClick={()=>mode="pause"}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg></button>}</>:<button onClick={home}>Sair</button>}
           </div>
           <footer ref={view.observeBattle} className="hand">
-            {lesson>=0?<LessonActions/>:<div className="tip">
+            {lesson>=0?<LessonActions/>:teach?<div className="tip">{autoStart?
+              (hasLotus?t("Brasa"):t("Lótus")):speed===2?"2×":t("Toque em 1× para acelerar a batalha.")}</div>:<div className="tip">
               {sel>=0&&<b style={{color:rarities[g.genetics.rarity[sel]??0]!.color}}>{rarities[g.genetics.rarity[sel]??0]!.name} · Nv. {(g.genetics.growth[sel]??0)+1}</b>}
               {sel===-1?"Toque na fileira para causar 120 de dano":sel===-2?"Retire uma planta e recupere 25%":g.tutorial&&g.t<55?(g.t<10?"Posicione Lótus atrás para gerar energia.":g.t<25?"Proteja cada fileira com Brasa.":g.t<40?"Brasa incendeia o alvo por 4 segundos.":"Use o pulso contra grupos de inimigos."):g.t<12?"Arraste ou toque na planta e no gramado.":g.n===count(g)-1?enemies[enemyKind(g.n,count(g),g.stage)]!.name+" chega na fileira "+(lane(g.n)+1):sel===6&&g.genetics.forms[6]!=null?"Mordida com queimadura por 4 s":combatSeed(g,sel)[8]}
             </div>}
             <div className="row">
               {[...g.deck,...Array.from({length:6-g.deck.length},(_,j)=>-3-j),-1,-2].map(i=>{
+                if(i<-2&&teach)return null;
                 if(i<-2)return <span className="openSlot" key={i} aria-label="Espaço livre">+</span>;
                 const cd=Math.ceil((i===-1?g.pulse:i===-2?0:g.cd[i]??0)-g.t);
                 const rank=rarities[g.genetics.rarity[i]??0]!;
                 const label=i===-1?"Pulso":i===-2?"Retirar":combatSeed(g,i)[1];
                 const cost=i<0?0:combatSeed(g,i)[2];
-                return <button data-lesson={i} key={i} aria-pressed={sel===i} aria-label={label+(i>=0?", "+rank.name+", "+cost+" de energia":"")+(cd>0?", recarga "+cd+" segundos":"")}
+                return <button disabled={teach&&autoStart&&i!==(hasLotus?0:5)} data-nudge={teach&&!autoStart&&!g.pulse&&!!g.e.length&&i===-1} data-lesson={i} key={i} aria-pressed={sel===i} aria-label={label+(i>=0?", "+rank.name+", "+cost+" de energia":"")+(cd>0?", recarga "+cd+" segundos":"")}
                   style={{"--tier":rank.color} as React.CSSProperties}
                   className={"seed "+(i===-1?"pulse-tool":i===-2?"remove-tool":"flower")+(sel===i?" chosen":"")+(cd>0?" cooling":g.power<cost?" expensive":"")}
                   onPointerDown={e=>dragSeed(e,i)} onClick={e=>{if(e.detail===0)sel=i}}>
@@ -1122,7 +1218,7 @@ function UI({prepared}: {prepared:boolean}) {
                     {receipt&&<span className="victoryLoot">
                     <img alt="" src="./bloom/mission-3.webp"/>
                     {xpEarned>0&&<b>+{xpEarned} XP </b>}
-                    <b>+{receipt.ep ?? 0} EP </b>
+                    {(!g.firstDefense||Number(receipt.ep)>0)&&<b>+{receipt.ep ?? 0} EP </b>}
                     {!!receipt.cores&&<b> +{receipt.cores} {t("Núcleos Alfa")} · +{receipt.crystals} {t("Cristais")}</b>}
                     {!!receipt.damage&&<b>{t("Dano pessoal")} {receipt.damage}</b>}
                     {!!receipt.points&&<small>{t("Pontos de batalha")} +{receipt.points} {!!receipt.bonus&&<> · {t("Bônus de desempenho")} +{receipt.bonus}</>} · {t("Apuração diária em UTC")}</small>}
@@ -1160,8 +1256,16 @@ function UI({prepared}: {prepared:boolean}) {
                     </p>
                   </>
                 )}
-                {g.tutorial&&g.end&&account&&<div className="firstSteps"><p>Colete DNA na estufa para evoluir suas plantas.</p><button onClick={()=>go("green")}>Estufa</button><button onClick={()=>cloud()!.go("/metamorfose")}>Evoluir plantas</button><button className="go" onClick={()=>go("store")}>Loja</button></div>}
-                <button onClick={home}>{mode==="settings"?"Voltar ao jardim":"Início"}</button>
+                {g.tutorial&&!g.firstDefense&&g.end&&account&&<div className="firstSteps"><p>Colete DNA na estufa para evoluir suas plantas.</p><button onClick={()=>go("green")}>Estufa</button><button onClick={()=>cloud()!.go("/metamorfose")}>Evoluir plantas</button><button className="go" onClick={()=>go("store")}>Loja</button></div>}
+                {g.firstDefense && nextStage!==null && <>
+                  {trail&&<button className="first-prize" onClick={()=>go("journey")}>
+                    <b>{nextGift(trail)===1&&!trail.substitute?t("Primeira evolução grátis"):nextGift(trail)?t("Coletar recompensa"):t("Incubadora")}</b>
+                    <span>{t("Semente misteriosa")} · {timer(remaining(trail))}</span>
+                  </button>}
+                  {(!trail?.available || trail.substitute || trail.claimed.includes(1)) &&
+                    <button onClick={()=>go("evolve")}>{t("Evoluir")}</button>}
+                </>}
+                <button onClick={()=>{if(g.firstDefense&&mode==="pause"&&account?.profile.welcomePending)void cloud()?.welcome().catch(()=>{});home()}}>{mode==="settings"?"Voltar ao jardim":"Início"}</button>
                 {mode === "pause" && (
                   <button className="go" onClick={() => (mode = "play")}>
                     Continuar
@@ -1179,7 +1283,7 @@ function UI({prepared}: {prepared:boolean}) {
                     Próxima fase · {nextStage + 1}
                   </button>
                 )}
-                {g.end && !duoMatch && (
+                {g.end && !duoMatch && (!g.firstDefense || nextStage===null) && (
                   <button disabled={victoryPending} className={nextStage === null ? "go" : ""} onClick={()=>{
                     stage = g.stage;
                     play(g.raid);
@@ -1214,7 +1318,7 @@ function frame(t: number) {
   requestAnimationFrame(frame);
   if (document.hidden || document.documentElement.hasAttribute("data-covered")) {last=t;return;}
   const guide=account?.guide;
-  if(guide&&!dismissed&&!syncing&&!opening&&!guide.skipped&&!guide.paused&&!guide.finished&&lesson<0&&mode==="home")openLesson(guide.at);
+  if(guide && (guide.at>0 || (!account?.firstDefense && account?.profile.welcomePending && !saved.level)) && !dismissed&&!syncing&&!opening&&!guide.skipped&&!guide.paused&&!guide.finished&&lesson<0&&mode==="home")openLesson(guide.at);
   if(lesson===6&&!saving&&!lessonError){
     acc+=Math.min(200,t-(last||t))*speed;
     while(acc>=50&&(g.step<248||impactUntil>0)){tick(g);acc-=50}
@@ -1222,7 +1326,7 @@ function frame(t: number) {
     if(impactUntil&&t>=impactUntil){impactUntil=0;pass(2)}
   }
   if (lesson<0&&mode === "play" && !g.end && !ws) {
-    acc += Math.min(250, t - (last || t)) * speed;
+    if(!autoStart)acc += Math.min(250, t - (last || t)) * speed;
     while (acc >= 50 && !g.end) {
       let k = g.kills,
         b = g.b.length;
@@ -1234,7 +1338,7 @@ function frame(t: number) {
 
     if (g.end && g.base.hp <= 0 && !defeatUntil){
       defeatUntil=performance.now()+1400
-      if(account)void cloud()!.recordVictory({matchId,loss:true,mutantId:g.mutant?.id,stage:g.stage,deck:saved.deck,actions:recordedActions}).then(syncCloud).catch(()=>note("Estatísticas não sincronizadas"))
+      if(account)void cloud()!.recordVictory({firstDefense:g.firstDefense||undefined,matchId,loss:true,mutantId:g.mutant?.id,stage:g.stage,deck:saved.deck,actions:recordedActions}).then(syncCloud).catch(()=>note("Estatísticas não sincronizadas"))
     }
     if (g.end && g.base.hp > 0) {
       saved.stage = -1;
@@ -1242,7 +1346,7 @@ function frame(t: number) {
         victoryState = "Verificando vitória no servidor…";
         victoryPending = true;
         const before=player().progress.total,ref=matchId,finished=g;
-        void cloud()!.recordVictory({ matchId,mutantId:g.mutant?.id, stage: g.stage, deck: saved.deck, actions: recordedActions }).then(async (result) => {
+        void cloud()!.recordVictory({ firstDefense:g.firstDefense||undefined,matchId,mutantId:g.mutant?.id, stage: g.stage, deck: saved.deck, actions: recordedActions }).then(async (result) => {
           if(ref!==matchId)return;
           if(!result.duplicate)receipt=result;
           victoryState = result.raid?"Chefão mundial":result.duplicate ? "Vitória já registrada." : ["Vitória confirmada: +", String(result.reward), " ", "Biomoedas, +", String(result.bioenergy), " ", "Bioenergia e +1 Semente."];
@@ -1271,7 +1375,7 @@ function frame(t: number) {
   }
   last = t;
   if (t - render >= 1000 / (saved.q===0?economyFPS():saved.q===1?30:60) - 1) {
-    view.draw(g, g.t + (ws ? 0 : acc / 1000), saved.q, !["play", "pause"].includes(mode));
+    view.draw(g, g.t + (ws ? 0 : acc / 1000), g.firstDefense ? 0 : saved.q, !["play", "pause"].includes(mode));
     render = t;
   }
   if (t - ui > (mode==="play"?65:saved.q===0?150:95)) {

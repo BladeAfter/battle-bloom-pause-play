@@ -9,7 +9,7 @@ const ledger = z.object({
   credited: z.number().int(),
   dna: z.number().int(),
 });
-async function bot(method: string, body: object): Promise<unknown> {
+export async function bot(method: string, body: object): Promise<unknown> {
   const gateway = process.env["LOVABLE_API_KEY"],
     key = process.env["TELEGRAM_API_KEY"];
   if (!gateway || !key) {

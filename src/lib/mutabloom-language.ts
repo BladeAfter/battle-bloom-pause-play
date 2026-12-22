@@ -19,6 +19,11 @@ export const languages = [
   ["zh-CN", "简体中文"],
   ["pt-BR", "Português (Brasil)"],
 ] as const;
+// Telegram sends short codes, Android/iOS may supply regional BCP-47 variants.
+export function deviceLanguage(code?:string) {
+  const base = code?.split(/[-_]/)[0]?.toLowerCase();
+  return languages.find(([name])=>name.split("-")[0]===base)?.[0] ?? "en";
+}
 export const languageKey = "mutabloom.language";
 const table: Record<string, string[]> = phrases;
 export function languageIndex(code: string | null) {

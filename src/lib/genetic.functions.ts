@@ -11,16 +11,18 @@ export const getGardenFn = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { readGarden } = await import("./genetic.server");
     const {readVip,syncVipPatrol}=await import("./vip.server");
-    const vip=await readVip(context.userId).catch(()=>null);
+    const {syncFlowers}=await import("./flower-mining.server");
+    const [vip]=await Promise.all([readVip(context.userId).catch(()=>null),syncFlowers(context.userId)]);
     if(vip && context.claims.app_metadata?.["telegram_id"]){
       await syncVipPatrol(context.userId,vip).catch(()=>console.warn("VIP patrol deferred"));
     }
-    const {syncFlowers}=await import("./flower-mining.server");
-    await syncFlowers(context.userId);
     const garden=await readGarden(context.supabase, context.userId);
     const {guardianState}=await import("./guide.server");
     const guide=await guardianState(context.userId,!!garden.profile.welcomePending).catch(()=>null);
-    return {...garden,vip,guide};
+    const {scoring}=await import("./garden-rpc.server");
+    const firstDefense = !scoring() && garden.profile.starterJourney && garden.profile.highestStage===0 &&
+      garden.profile.selectedDeck.length===2 && [0,5].every(i=>garden.profile.selectedDeck.includes(i));
+    return {...garden,vip,guide,firstDefense};
   });
 
 export const getGeneticStateFn = createServerFn({ method: "GET" })
@@ -88,7 +90,7 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
   .inputValidator(victoryInputSchema)
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
-    const { loadBattleRules, replayVictory } = await import("./genetic.server");
+    const { loadBattleRules, replayVictory, firstWinRef } = await import("./genetic.server");
     const {gardenRpc,scoring}=await import("./garden-rpc.server");
     const {matchId,loss,stage,deck,mutantId}=data; const roster={stage,deck,mutantId};
     const secured=scoring();
@@ -103,15 +105,24 @@ export const recordVictoryFn = createServerFn({ method: "POST" })
       battle.genetics.mutant=active;
     }
     if (data.stage > battle.highestStage) throw new Error("Esta fase ainda está bloqueada");
+    if (data.firstDefense) {
+      if (secured || !battle.genetics.starterJourney || data.stage!==0 || data.mutantId || deck.length!==2 ||
+          !deck.includes(0) || !deck.includes(5)) throw Error("Invalid first defense");
+      if (battle.highestStage>0) return {duplicate:true,reward:0};
+      battle.genetics.firstDefense=true;
+    }
     const replay=replayVictory(data, battle.genetics, battle.rules, battle.baseLevel,ticket?.raid,ticket?.weights);
     if(ticket)return gardenRpc<import("../../.lovable/imports/mutant-garden/rewards").Receipt>("reward_action",{
       u:context.userId,op:"finish",v:{matchId,roster,loss:!!loss,...replay}
     });
     const { gardenRpc: commit } = await import("./garden-rpc.server");
+    const creditRef = data.firstDefense && !loss ? await firstWinRef(context.userId) : data.matchId;
     const result = await commit<{duplicate:boolean;reward:number;bioenergy?:number;seeds?:number}>("record_cloud_match", {
-      u:context.userId,ref:data.matchId,s:data.stage,actions:data.actions.length,k:replay.kills,won:!data.loss,
+      u:context.userId,ref:creditRef,s:data.stage,actions:data.actions.length,k:replay.kills,won:!data.loss,
     });
-    const depositReward = result.duplicate || data.loss ? { ep: "0" } : await commit<{ep:string}>("deposit_victory_receipt", {u:context.userId,ref:data.matchId});
+    if (!loss && battle.highestStage===0 && battle.genetics.starterJourney)
+      await context.supabase.rpc("welcome_guardians").then(({error})=>{if(error)console.warn("Welcome sync deferred")});
+    const depositReward = result.duplicate || data.loss ? { ep: "0" } : await commit<{ep:string}>("deposit_victory_receipt", {u:context.userId,ref:creditRef});
     return {...result,ep:depositReward.ep};
   });
 

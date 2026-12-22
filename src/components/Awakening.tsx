@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { readLanguage, translate } from "@/lib/mutabloom-language";
+import { miniApp } from "@/lib/telegram";
+import { deviceLanguage, languageIndex, languageKey, readLanguage, translate } from "@/lib/mutabloom-language";
 
 import "./awakening.css";
 
@@ -28,7 +29,12 @@ export function Awakening({
 }) {
   const [language, setLanguage] = useState(0);
   const failed = phase === "error" || phase === "telegram";
-  useEffect(() => setLanguage(readLanguage()), [phase]);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(languageKey)) return setLanguage(readLanguage());
+    } catch { /* WebView storage disabled */ }
+    setLanguage(languageIndex(deviceLanguage(miniApp()?.initDataUnsafe?.user?.language_code || navigator.language)));
+  }, [phase]);
   useEffect(() => {
     if (phase === "reveal") close();
   }, [phase, close]);

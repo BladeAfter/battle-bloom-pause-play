@@ -90,6 +90,37 @@ const details: Record<string, [string, string]> = {
     "History lists account activity. Close this guide without moving funds.",
   ],
 };
+const spanish: Record<keyof typeof tips, string> = {
+  resources: "Toca un recurso sobre la colección para saber cómo usarlo.",
+  evolution:
+    "Elige una planta y compara sus atributos y materiales antes de confirmar. La evolución consume recursos reales.",
+  map: "Arrastra el mapa y acerca la vista. Toca un edificio para visitar la región. Te guiaré en cada destino.",
+  lands:
+    "Toca una duración. Cada ruta muestra el nivel necesario, el poder recomendado, la afinidad y la experiencia posible.",
+  tower:
+    "Prepara tu equipo y sube piso a piso. Entrena en pisos anteriores y consulta tu récord semanal.",
+  raid: "La vida del jefe es compartida. Revisa los intentos y aprovecha su debilidad. Tu daño cuenta para la clasificación. La vista previa es gratis.",
+  garden:
+    "Elige una planta y toca una parcela. Regresa para recoger experiencia y ampliar el jardín.",
+  arena:
+    "Guarda una defensa antes de buscar rivales. Consulta tu división y elige una táctica de ataque.",
+  clan: "Únete a una colonia o funda la tuya. Participa en la misión semanal para avanzar en la investigación.",
+  archive: "Consulta las especies registradas y descubre qué mutaciones te faltan.",
+  patrol: "Revisa los requisitos de la patrulla antes de activar el progreso sin conexión.",
+  checkin: "Revisa el día actual y toca la recompensa disponible para recogerla.",
+  wallet:
+    "La cartera TON es opcional. Los depósitos añaden saldo interno. Antes de retirar, revisa los EP disponibles, la conversión, el mínimo, la comisión, el límite y el historial. No hay ganancias garantizadas.",
+};
+const detailsEs: Record<string, string> = {
+  coins: "Las biomonedas de las batallas sirven para mejorar.",
+  energy: "La bioenergía se usa para evolucionar. La energía de combate solo sirve para plantar.",
+  seed: "Aquí puedes ver cuántas semillas genéticas tienes.",
+  dna: "El ADN del invernadero sirve para metamorfosis y experimentos.",
+  core: "Los núcleos alfa de los jefes permiten evoluciones avanzadas.",
+  "0": "Los depósitos son opcionales. Comprueba la red y el saldo interno antes de enviar TON.",
+  "1": "Revisa el mínimo, el límite restante, la comisión y el importe neto. No necesitas retirar fondos.",
+  "2": "El historial muestra tus operaciones. Puedes cerrar la guía sin mover fondos.",
+};
 export function LyraHelp({
   topic,
   force = false,
@@ -122,7 +153,9 @@ export function LyraHelp({
       target.removeEventListener("click", explain);
     };
   }, [shown, topic]);
-  const pt = locale().startsWith("pt");
+  const pt = locale().startsWith("pt"),
+    es = locale() === "es";
+  const title = pt ? "Guia do Guardião" : es ? "Guía del Guardián" : "Guardian Guide";
   useEffect(() => {
     let current = true;
     if (!force && topic !== "wallet")
@@ -162,13 +195,17 @@ export function LyraHelp({
       <aside className="lyAdvisor" role="status">
         <i />
         <div>
-          <strong>LYRA</strong> · {pt ? "Guia do Guardião" : "Guardian Guide"}
+          <strong>LYRA</strong> · {title}
           <p>
             {route
-              ? pt
-                ? "Selecione plantas livres. Apenas a partida real ocupa a equipe. O servidor guarda a viagem offline. Ao terminar, toque em Receber equipe."
-                : "Select free plants. Only real trips occupy the team. The server tracks time offline. Collect the team when the trip ends."
-              : (details[detail] ?? tips[topic])[pt ? 0 : 1]}
+              ? es
+                ? "Selecciona plantas libres. Solo las expediciones reales ocupan al equipo. El servidor guarda el viaje sin conexión. Recoge al equipo a su regreso."
+                : pt
+                  ? "Selecione plantas livres. Apenas a partida real ocupa a equipe. O servidor guarda a viagem offline. Ao terminar, toque em Receber equipe."
+                  : "Select free plants. Only real trips occupy the team. The server tracks time offline. Collect the team when the trip ends."
+              : es
+                ? (detailsEs[detail] ?? spanish[topic])
+                : (details[detail] ?? tips[topic])[pt ? 0 : 1]}
           </p>
           {preview && (
             <button
@@ -177,18 +214,14 @@ export function LyraHelp({
                 preview();
               }}
             >
-              {pt ? "Prévia da arena" : "Arena preview"}
+              {pt ? "Prévia da arena" : es ? "Vista previa" : "Arena preview"}
             </button>
           )}
-          <button onClick={close}>{pt ? "Entendi" : "Got it"}</button>
+          <button onClick={close}>{pt ? "Entendi" : es ? "Entendido" : "Got it"}</button>
         </div>
       </aside>
     ) : (
-      <button
-        className="lyAsk"
-        aria-label={pt ? "Guia do Guardião" : "Guardian Guide"}
-        onClick={() => show(true)}
-      >
+      <button className="lyAsk" aria-label={title} onClick={() => show(true)}>
         ?
       </button>
     ),

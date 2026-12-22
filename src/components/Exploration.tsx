@@ -72,6 +72,7 @@ export default function Exploration({
   close,
   daily,
   initialGuideMode,
+  initialRegion,
   onVisit,
   refreshBalances,
 }: {
@@ -80,6 +81,7 @@ export default function Exploration({
   onVisit?: (mode: number) => void;
   daily?: boolean;
   initialGuideMode?: number | null;
+  initialRegion?: number | null;
 }) {
   const [name, setName] = useState(""),
     [description, describe] = useState(""),
@@ -88,7 +90,7 @@ export default function Exploration({
   const client = useQueryClient();
   const call = useServerFn(exploreFn);
   const [data, set] = useState<World>();
-  const [mode, open] = useState(daily ? 8 : (initialGuideMode ?? -1)),
+  const [mode, open] = useState(daily ? 8 : (initialRegion ?? initialGuideMode ?? -1)),
     [zone, choose] = useState(0),
     [stance, plan] = useState(0),
     [team, select] = useState<string[]>([]);

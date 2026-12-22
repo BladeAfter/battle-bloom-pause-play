@@ -1,5 +1,8 @@
 import {VipBadge} from "./vip-badge";
-import {locale} from "./language";
+import {Aurora} from "./journey";
+import {remaining,timer,type Season} from "./incubation";
+import {nextGift} from "../../../src/lib/journey";
+import {locale,t} from "./language";
 import {Badge,type Player} from "./player.tsx"
 import React from "react";
 const paths = {
@@ -65,7 +68,7 @@ export function Art({ id }: { id: number }) {
     </span>
   );
 }
-export function Lobby({player, vip,
+export function Lobby({player, vip, trail, beginner,
   go,
   dna,
   income,
@@ -75,6 +78,7 @@ export function Lobby({player, vip,
   account,
   amber,
 }: {
+  trail:Season|null; beginner:boolean;
   vip:import("../../../src/lib/vip").Vip|null;
   player:Player;go: (v: string) => void;
   dna: number;
@@ -95,6 +99,7 @@ export function Lobby({player, vip,
   React.useEffect(() => {
     if (more) dialog.current?.showModal();
   }, [more]);
+  const ready=trail && (nextGift(trail)>0 || (trail.scout==null && !remaining(trail)));
   const moving = motion && !low;
   const exploreLogin = React.useRef<HTMLDialogElement>(null);
   const navigate = (key: string) => {
@@ -124,7 +129,8 @@ export function Lobby({player, vip,
     );
   }
   return (
-    <main className={"haven " + (moving ? "alive" : "")}>
+    <main className={"haven " + (moving ? "alive" : "")+(trail?.claimed.includes(5)?" has-aurora":"")}>
+      {trail?.claimed.includes(7)&&<Aurora/>}
       <div className="vista">
         <img src="./bloom/lite/haven.webp" fetchPriority="high" alt="" />
         <svg preserveAspectRatio="none" viewBox="0 0 1672 941" aria-hidden="true">
@@ -172,13 +178,13 @@ export function Lobby({player, vip,
           <Icon id="gear" />
         </button>
       </div>
-      <VipBadge vip={vip} wallet={()=>go("wallet")}/>
+      {!beginner&&<VipBadge vip={vip} wallet={()=>go("wallet")}/>}
       <img className="haven-title" src="./bloom/lite/mutabloom.webp" alt="MUTA BLOOM" />
       <button className="salute" aria-label="Cumprimentar Brasa" onClick={() => setGreeting(!greeting)}>
         {greeting && <><span>O jardim conta com você!</span>{[0,1,2,3,4,5].map(n=><i key={n} aria-hidden="true" style={{left:(n%2?92:1)+"%",top:(18+Math.floor(n/2)*28)+"%",animationDelay:n*.07+"s"}}/>)}</>}
       </button>
       <div className="exploreBeacon">{shortcut(8)}</div>
-      {account && <div className="exploreBeacon dailyBeacon"><button onClick={()=>go("checkin")}><img src="./bloom/checkin.webp" alt=""/>Check-in</button></div>}
+      {account && !beginner && <div className="exploreBeacon dailyBeacon"><button onClick={()=>go("checkin")}><img src="./bloom/checkin.webp" alt=""/>Check-in</button></div>}
       {!account && (
         <dialog ref={exploreLogin} className="garden-menu" aria-labelledby="explore-login-title">
           <button onClick={() => exploreLogin.current?.close()} aria-label="Fechar">✕</button>
@@ -198,17 +204,24 @@ export function Lobby({player, vip,
           BATALHAR
         </button>
       </div>
-      <nav aria-label="Jardim">
+      <nav aria-label="Jardim" className={beginner?"trail-nav":""}>
+        {beginner?<>
+          <button onClick={()=>navigate("account")}><Icon id="leaf"/>{t("Minhas plantas")}</button>
+          <button onClick={()=>navigate("journey")}><Icon id="gift"/>{t("Recompensas")}
+            {ready && <sup>!</sup>}
+          </button>
+          <button onClick={()=>navigate("evolve")}><Icon id="dna"/>{t("Evoluir")}</button>
+        </>:<>
         {[0, 4, 5].map(shortcut)}
         <button translate="no" onClick={() => navigate("wallet")}>
           <img src="./bloom/lite/wallet-lock.webp" alt="" draggable={false} />
           Wallet
-        </button>
+        </button></>}
         <button onClick={() => setMore(true)}>
           <span aria-hidden="true" className="more-glyph">
             •••
           </span>
-          Mais
+          Mais{!beginner && ready && <sup>!</sup>}
         </button>
       </nav>
       {more && (
@@ -220,7 +233,9 @@ export function Lobby({player, vip,
             <small>◆ Setor {Math.floor(stage / 10) + 1} ◆</small>
             Meu jardim
           </h2>
-          <div className="gardenShortcuts">{[1, 2, 3, 6, 7, 8].map(shortcut)}</div>
+          {account&&stage>=0&&trail&&<button onClick={()=>navigate("journey")}>{t(trail.available?"Jornada do Guardião":"Incubadora")} · {ready?t("Coletar"):trail.scout?(trail.available?trail.claimed.length+"/7":t("Pronta")):timer(remaining(trail))}</button>}
+          <div className="gardenShortcuts">{(beginner?[0,1,2,3,4,5,6,7,8]:[1,2,3,6,7,8]).map(shortcut)}</div>
+          {beginner&&<><button onClick={()=>navigate("wallet")}>{t("Carteira")}</button><button onClick={()=>navigate("checkin")}>Check-in</button></>}
           {account && <button onClick={() => navigate("account")}>Laboratório genético</button>}
           <p>
             {account ? "Vitória validada" : "Vitória solo"} <strong>{account ? "+ recursos" : "+2 DNA"}</strong>

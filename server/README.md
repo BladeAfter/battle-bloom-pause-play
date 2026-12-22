@@ -110,3 +110,30 @@ Aplique `server/exploration.sql` no Lovable Cloud em uma transação antes de di
 O servidor cria o identificador em `raid_begin` e salva a equipe no histórico. A primeira rodada confirmada cria uma única entrada `raid` para a tentativa. As demais atualizam a contribuição e creditam apenas a diferença de XP. Os registros `raid_turn` deduplicam requisições. O cliente fornece o identificador, a rodada esperada e a posição da habilidade, com zero para o ataque básico. A última luta do dia pode ser retomada ou consultada por `read` até a troca do chefe à meia-noite UTC. Nunca limpe esses registros durante o evento.
 
 Execute `node server/exploration.test.mjs` em ambiente local para verificar a reaplicação do SQL, as tentativas, a recuperação e o último golpe de duas contas.
+
+## Primeira defesa e Jornada do Guardião
+
+A primeira defesa usa as mesmas regras determinísticas no iframe e no servidor. O caminho curto exige uma conta da jornada inicial, a primeira fase ainda não vencida e a dupla de espécies 0 e 5. A primeira vitória curta tem uma referência por jogador. Uma segunda entrega da mesma partida não gera crédito. A modalidade competitiva do ambiente de testes continua usando o ingresso e as regras de pontuação originais.
+
+### Ativação no Lovable Cloud
+
+1. Confira os pré-requisitos de produção em `starters.sql`, `exploration.sql` e `flower-mining.sql`. Peça ao Lovable para aplicar uma vez `server/journey.sql` e `server/retention-metrics.sql` no projeto correto. Os dois arquivos são fontes para o Lovable. As funções novas são exclusivas do papel de serviço e usam o ID autenticado no servidor.
+2. Publique o servidor e o cliente da mesma revisão. Antes da instalação da função da jornada, apenas a companhia sem valor financeiro pode ser revelada, usando a primeira vitória validada e o metadado protegido `bloom_scout`. A instalação preserva as revelações anteriores. A confirmação da vitória e a liberação da fase 2 independem das métricas, dos lembretes e da jornada.
+3. Para habilitar avisos, configure no Lovable o conector Telegram do bot do Muta Bloom e um segredo aleatório `BLOOM_REMINDER_KEY` exclusivo do agendador. São necessários `LOVABLE_API_KEY` e `TELEGRAM_API_KEY` no servidor. Agende a cada cinco minutos um POST HTTPS para `/internal/guardian-reminders` com o cabeçalho `Authorization: Bearer <BLOOM_REMINDER_KEY>`. Guarde a chave no cofre do agendador. O agendamento é opcional. Sem ele, mantenha a chave ausente.
+4. Teste primeiro com uma conta de homologação e consentimento explícito. A função reserva até dez avisos por lote, exclui contas ativas nos últimos cinco minutos e só considera sementes maduras ainda fechadas ou viagens encerradas e pendentes de coleta. Cada conta tem limite de uma tentativa de envio por 24 horas, mesmo após falha do conector. Desative o agendamento para interromper envios.
+
+### Regras da jornada
+
+O relógio parte da primeira vitória confirmada da fase 1. A semente abre após quatro horas. A companhia indica a próxima fileira, sem alterar o inventário ou a produção de EP. Um novo objetivo fica disponível a cada 24 horas, até o sétimo dia. O jogador pode cumprir atividades antecipadamente e resgatar objetivos anteriores sem reiniciar a sequência.
+
+O prêmio inicial evolui uma única Brasa ou Lótus original do nível 1 ao 2. O servidor exige uma planta titular livre e impede que uma segunda solicitação evolua a outra. Se as duas iniciais já não estiverem no nível de entrada, o prêmio alternativo é 2 DNA. Os demais prêmios são 2 DNA, um fragmento de Brasa, 20 Bioenergia, moldura, 2 DNA e flor cosmética. Os seis resgates anteriores são obrigatórios para a flor. A função não cria depósitos, planos de EP ou créditos de carteira.
+
+### Medição
+
+Na área `/admin`, abra **Retorno dos jogadores** e toque em **Consultar retenção**. O servidor confere a função de administrador em cada consulta e entrega apenas números agregados. Se a função da nova jornada ainda não estiver instalada, o painel mostra D1 e D7 da visão `bloom_retention`. O grupo nesse histórico reúne as primeiras sessões registradas em uma mesma data UTC. As parcelas de sessões curtas e longas são somadas antes da divisão. Esse grupo tem definição diferente do grupo de cadastros do relatório novo. Compare datas dentro da mesma fonte.
+
+Com acesso de serviço, consulte `select * from public.guardian_retention(current_date-29)` e considere as datas a partir da ativação dos sinais. Cada linha agrupa novas contas de Telegram por dia UTC de criação. A entrada é o primeiro perfil autenticado. Aberturas abandonadas antes da autenticação ficam fora dessa contagem. Carregamento, início da defesa, primeira planta e entrada na fase 2 são sinais de interface enviados em lotes, sujeitos a perdas de conexão. A mediana de carregamento usa o tempo até a primeira tela visível, limitado a dez minutos. O servidor contabiliza a primeira vitória em até 24 horas pela tabela de partidas verificadas e só conta entrada na segunda fase com vitória confirmada.
+
+Os percentuais D1, D3 e D7 usam contas com sessão visível no respectivo dia UTC divididas pelo total de entradas do grupo. Um dia que ainda não terminou aparece como nulo. Compare grupos anteriores e posteriores em períodos completos. Os sinais não servem para definir prêmios, ranking ou saldo.
+
+Para validar sem acesso à produção, execute `node server/journey.test.mjs` com PGlite e `node_modules/.bin/vitest run`. A suíte usa um conector simulado e não envia mensagens reais.

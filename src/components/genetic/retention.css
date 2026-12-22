@@ -1,0 +1,72 @@
+.retention-report {
+  max-width: 740px;
+  margin: 20px auto;
+  padding: clamp(14px, 4vw, 24px);
+  background: #092721;
+  color: #fcf4df;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.retention-report small {
+  color: #99e9c0;
+  letter-spacing: 0.1em;
+}
+.retention-report h2 {
+  margin: 5px 0 14px;
+  font-size: clamp(19px, 5vw, 26px);
+}
+.retention-report :is(button, select) {
+  background: #17483b;
+  border: 1px solid #58a687;
+  color: inherit;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 7px 12px;
+  font: inherit;
+}
+.retention-report label {
+  display: block;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.retention-report select {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+}
+.retention-report dl {
+  display: flex;
+  text-align: center;
+  gap: 6px;
+}
+.retention-report dl div {
+  flex: 1;
+  background: #10382f;
+  border-radius: 10px;
+  padding: 10px 4px;
+}
+.retention-report dd {
+  margin: 0;
+  color: #a3f9c1;
+  font-weight: 800;
+  font-size: clamp(17px, 4vw, 25px);
+}
+.retention-report p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c2d8cd;
+}
+.retention-step {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.retention-step progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #75e8a1;
+}

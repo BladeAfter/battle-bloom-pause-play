@@ -7,8 +7,8 @@ import { analyze, initial, options } from "./mutant";
 import { Organism } from "./organism";
 import { Avatar, type Player } from "./player";
 import { locale, t } from "./language";
-const en = () => !locale().startsWith("pt");
-export const say = (pt: string, english: string) => (en() ? english : pt);
+import {lyraEs} from "../../../src/lib/lyra-es";
+export const say = (pt: string, english: string) => locale()==="es" ? lyraEs[pt] ?? english : locale().startsWith("pt") ? pt : english;
 export const line = () => [
   say(
     "Durante milhares de anos, a natureza evoluiu em silêncio. Até que uma misteriosa energia genética despertou, transformando plantas comuns em criaturas extraordinárias.",
@@ -105,7 +105,7 @@ function Intro({ start }: { start: () => void }) {
       <div
         className="ly-land"
         key={scene}
-        style={{ backgroundImage: "url(./bloom/" + scenes[scene] + ".webp)" }}
+        style={{ backgroundImage: "url(./bloom/" + (lite()?"lite/haven":scenes[scene]) + ".webp)" }}
       />
       <Dust />
       <div className="ly-story">
@@ -374,7 +374,7 @@ export function Lesson({
   ];
   return (
     <>
-      <div className="ly-land" style={{ backgroundImage: "url(./bloom/" + art + ".webp)" }} />
+      <div className="ly-land" style={{ backgroundImage: "url(./bloom/" + (lite()?"lite/haven":art) + ".webp)" }} />
       <Dust />
       <div className="ly-content">
         <div className="ly-talk">

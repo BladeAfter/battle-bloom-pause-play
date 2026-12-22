@@ -9,6 +9,7 @@ const openTelegram = createServerFn({ method: "POST" })
   });
 type Insets = Partial<Record<"top" | "left" | "bottom" | "right", number>>;
 type MiniApp = {
+  requestWriteAccess?: (callback:(ok:boolean)=>void)=>void;
   shareMessage?: (id: string) => void;
   isVersionAtLeast?: (v: string) => boolean;
   openTelegramLink?: (url: string) => void;
@@ -16,6 +17,7 @@ type MiniApp = {
     user?: {
       id: number;
       first_name: string;
+      language_code?: string;
       last_name?: string;
       username?: string;
       photo_url?: string;

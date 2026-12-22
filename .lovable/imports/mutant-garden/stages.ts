@@ -24,6 +24,8 @@ export const alphaNames = [
 ];
 export type StageRules = { healthPerStage: number; baseEnemies: number };
 export const defaultRules: StageRules = { healthPerStage: 0.12, baseEnemies: 45 };
+// One center lane, five real targets. Replays use the normal campaign schedule.
+export const firstWave = [1, 7, 13, 18, 23] as const;
 export function getStageConfig(stage: number, rules: StageRules = defaultRules) {
   const safeStage = Math.max(0, Math.floor(stage));
   const sector = Math.floor(safeStage / 10);

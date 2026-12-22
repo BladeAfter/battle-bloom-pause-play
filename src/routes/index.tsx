@@ -1,6 +1,8 @@
 import { pending, replayQueue } from "@/lib/pending-match";
 import {lite} from "@/lib/graphics";
+import {deviceLanguage} from "@/lib/mutabloom-language";
 import phrases from "@/lib/mutabloom-locales.json";
+import {journeyFn,milestonesFn} from "@/lib/journey.functions";
 import {guideFn} from "@/lib/guide.functions";
 import {genesisFn} from "@/lib/genetic.functions";
 import { Awakening, type Phase } from "@/components/Awakening";
@@ -9,7 +11,7 @@ import {rewardFn} from "@/lib/economy.functions";
 import { allianceFn,prepareInviteFn } from "@/lib/alliance.functions";
 import { ambassadorFn } from "@/lib/ambassador.functions";
 import { communityFn } from "@/lib/community.functions";
-import { Wallet } from "@/components/genetic/Wallet";
+
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,7 +34,7 @@ import type { z } from "zod";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    links: [{rel:"preload", as:"image", href:"/bloom/awakening.webp"}],
+    links: [{rel:"preload", as:"image", href:"/bloom/lite/mutabloom.webp"}],
     meta: [
       { title: "Muta Bloom" },
       {
@@ -51,10 +53,12 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const Wallet = lazy(()=>import("@/components/genetic/Wallet").then(({Wallet})=>({default:Wallet})));
 const Exploration=lazy(()=>import("@/components/Exploration"));
 function Index() {
   const [exploring,explore]=useState(false);
   const visited=useRef<number|null>(null);
+  const [region,setRegion]=useState<number|null>(null);
   const [guideMode,setGuideMode]=useState<number|null>(null);
   const [daily,setDaily]=useState(false);
   // Old device-only progress is erased; the account on the server is the only source.
@@ -73,6 +77,8 @@ function Index() {
   const prepare=useServerFn(prepareInviteFn);
   const rewards=useServerFn(rewardFn);
   const alliance=useServerFn(allianceFn),ambassador=useServerFn(ambassadorFn),community=useServerFn(communityFn);
+  const milestones=useServerFn(milestonesFn);
+  const journey=useServerFn(journeyFn);
   const guide=useServerFn(guideFn);
   const sanctuary=useServerFn(genesisFn);
   const welcome=useServerFn(welcomeGuardiansFn);
@@ -150,8 +156,25 @@ function Index() {
     if (!target || target.location.href === "about:blank" || attached.current === target.document) return;
     const doc = target.document;
     attached.current = doc;
+    // The opening denominator is the authenticated profile creation. Batch the
+    // first visible frame and immediate battle together, never await telemetry.
+    type Milestone=Parameters<typeof milestones>[0]["data"][number];
+    const seen=new Set<Milestone["event"]>();
+    let batch:Milestone[]=[], eligible=false, revealed=false;
+    function track(event:Milestone["event"]){
+      if(!eligible || seen.has(event))return;
+      seen.add(event);
+      batch.push({event,ms:Math.min(600000,Math.round(performance.now()))});
+      if(!revealed)return;
+      window.setTimeout(()=>{
+        if(!batch.length || frame.current?.contentDocument!==doc)return;
+        const data=batch.splice(0);
+        void milestones({data}).catch(()=>{});
+      },200);
+    }
     function report(next: Phase, percent?: number) {
       if (frame.current?.contentDocument === doc) {
+        if(next==="reveal"){revealed=true;track("loaded")}
         if (percent !== undefined) setProgress(previous => Math.max(previous, percent));
         setPhase(previous => previous === null || previous === "reveal" ? previous : next);
       }
@@ -161,10 +184,27 @@ function Index() {
     Object.assign(target, {
       mutantCloud: {
         phrases,
+        journey:async(data:Parameters<typeof journey>[0]["data"])=>{
+          if(data.op==="enable"){
+            const app=miniApp();
+            if(!app?.requestWriteAccess || !app.isVersionAtLeast?.("6.9"))throw Error("Telegram");
+            const ok=await new Promise<boolean>(resolve=>{
+              const timer=window.setTimeout(()=>resolve(false),30000);
+              app.requestWriteAccess!(granted=>{window.clearTimeout(timer);resolve(granted)});
+            });
+            if(!ok)throw Error("Declined");
+          }
+          const state=await journey(frameRequest(data));
+          if(data.op==="claim")void queryClient.invalidateQueries({queryKey:["genetic-state"]});
+          if(!state)return null;
+          const app=miniApp();
+          return {...state,canNotify:state.canNotify && !!app?.requestWriteAccess && !!app.isVersionAtLeast?.("6.9")};
+        },
         launch: report,
         guide:(data:Parameters<typeof guide>[0]["data"])=>guide(frameRequest(data)),
         odds:async()=> (await sanctuary({data:{action:"state",request:crypto.randomUUID(),count:1,slot:0}})).weights,
         guideMode:(m:number)=>{visited.current=null;setGuideMode(m);setDaily(false);explore(true)},
+        region:(id:number)=>{setRegion(id);setGuideMode(null);setDaily(false);explore(true)},
         explore:(checkin=false)=>{setGuideMode(null);setDaily(checkin);explore(true)},
         save: async (data: Parameters<typeof saveGame>[0]["data"]) => {
           const result=await saveGame(frameRequest(data));
@@ -173,7 +213,14 @@ function Index() {
         },
         welcome:async()=>{await welcome();void queryClient.invalidateQueries({queryKey:["genetic-state"]})},
         rewards:async()=>{const state=await rewards({data:null});if(!state)throw Error("Inativo");return state},
-        begin:(data:Parameters<typeof rewards>[0]["data"])=>rewards(frameRequest(data)),
+        planted:()=>track("planted"),
+        begin:(data:Parameters<typeof rewards>[0]["data"])=>{
+          if(data && data.raid===-1){
+            if(data.stage===0)track("battle");
+            if(data.stage===1)track("stage2");
+          }
+          return rewards(frameRequest(data));
+        },
         alliance:async (tier:number,offset:number)=>alliance({data:{tier,offset}}),
         ambassador:async (op:"verify"|"claim")=>{
           await connected();
@@ -252,6 +299,10 @@ function Index() {
               void queryClient.invalidateQueries({queryKey:["genetic-state"]});
               void queryClient.invalidateQueries({queryKey:["genetic-leaderboard"]});
             }
+            eligible=state.firstDay && state.profile.starterJourney && state.profile.highestStage<=1;
+            if (state.languageUnset && state.profile.starterJourney && state.preferences.language==="en" && !state.guide?.at) {
+              state.preferences.language = deviceLanguage(miniApp()?.initDataUnsafe?.user?.language_code || navigator.language);
+            }
             setOnline(true);
             return {...state,recovered};
           } catch {
@@ -301,14 +352,16 @@ function Index() {
         setProgress(1);
         setAttempt(n => n + 1);
       }} />}
-      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration initialGuideMode={guideMode} onVisit={m=>{visited.current=m}} refreshBalances={()=>frame.current?.contentWindow?.dispatchEvent(new Event("mutant-cloud-ready"))} daily={daily} close={()=>{
+      {exploring && <Suspense fallback={<div className="money">…</div>}><Exploration initialRegion={region} initialGuideMode={guideMode} onVisit={m=>{visited.current=m}} refreshBalances={()=>frame.current?.contentWindow?.dispatchEvent(new Event("mutant-cloud-ready"))} daily={daily} close={()=>{
         explore(false);
+        setRegion(null);
+        frame.current?.contentWindow?.dispatchEvent(new Event("journey-refresh"));
         if(guideMode===-1 && visited.current!==null)frame.current?.contentWindow?.dispatchEvent(new CustomEvent("guardian-visit",{detail:visited.current}))
       }}/></Suspense>}
-      {walletMode && <Wallet guide={walletMode==="guide"} guest={walletMode==="guest"} close={() => {
+      {walletMode && <Suspense fallback={<div className="money">…</div>}><Wallet guide={walletMode==="guide"} guest={walletMode==="guest"} close={() => {
         show(null);
         frame.current?.contentWindow?.dispatchEvent(new Event("wallet-closed"));
-      }} />}
+      }} /></Suspense>}
     </main>
   );
 }

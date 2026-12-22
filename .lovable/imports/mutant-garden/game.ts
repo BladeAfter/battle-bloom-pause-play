@@ -1,7 +1,7 @@
 import {analyze,describe} from "./mutant.ts";
 import {burst,damagePlant,fields,impact,pulse,roll,type Field} from "./ascension.ts";
 import { applyStatus, advanceStatus, HZ, type StatusEffects } from "./status-effects.ts";
-import { getStageConfig, type StageRules } from "./stages.ts";
+import { firstWave, getStageConfig, type StageRules } from "./stages.ts";
 import { emptyGenetics, plantStats, type GeneticSnapshot } from "./genetics.ts";
 import { baseStats, BASE_DEFENSE_INTERVAL, enemyBaseDamage, enemyBaseInterval } from "./base.ts";
 
@@ -134,12 +134,14 @@ export function start(
   const config=getStageConfig(stage,rules);
   const tutorial=!!genetics.starterJourney&&stage<3&&raid===-1;
   if(tutorial)config.enemyCount=Math.min(config.enemyCount,[16,25,36][stage]!);
+  const firstDefense=tutorial && stage===0 && genetics.firstDefense===true && !m && team.includes(0) && team.includes(5);
+  if(firstDefense)config.enemyCount=firstWave.length;
   if(raid>=0){
     config.alpha=true;config.alphaIndex=raid;config.alphaName=enemies[9+raid]!.name;
     config.enemyCount=24;config.enemyScale=1+raid*.04;
   }
   return {
-    raid,tutorial,
+    raid,tutorial,firstDefense,
     deck:team,custom,mutation,mutant:m,
     stage,
     config,
@@ -244,7 +246,7 @@ export function spawn(g: Game, k: number, n = g.n) {
   const shield = enemy.shield * scale;
   g.e.push({
     x: 9,
-    y: lane(n),
+    y: g.firstDefense ? 2 : lane(n),
     k: kind,
     h,
     m: h,
@@ -317,7 +319,9 @@ export function tick(g: Game,meter?:ReplayMeter) {
   for (const e of g.e) e.h -= advanceStatus(e.effects, g.step);
   fields(g,wound);
   g.power = Math.min(999, g.power + battleEnergy.passivePerSecond / HZ);
-  if (g.n < count(g) && t >= (g.tutorial?10:5) + (g.n * (g.tutorial?105+25*g.stage:175)) / count(g)) {
+  const arrival = g.firstDefense ? firstWave[g.n] ?? Infinity :
+    (g.tutorial?10:5) + (g.n * (g.tutorial?105+25*g.stage:175)) / count(g);
+  if (g.n < count(g) && t >= arrival) {
     const n = g.n++;
     spawn(g, g.tutorial&&n<8?0:g.raid>=0 && n===count(g)-1?9+g.raid:enemyKind(n, count(g), g.stage), n);
   }

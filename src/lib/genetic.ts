@@ -71,6 +71,7 @@ export const victoryActionSchema = z.object({
   y: z.number().int().min(0).max(4),
 });
 export const victoryInputSchema = z.object({
+  firstDefense:z.literal(true).optional(),
   loss:z.boolean().optional(),
   mutantId:z.string().uuid().optional(),
   matchId: z.string().uuid(),
